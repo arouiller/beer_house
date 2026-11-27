@@ -44,7 +44,7 @@ Registro de respuestas del dueño, decisiones y verificaciones de la plataforma.
 | Q-04 | Cuenta impaga | Cliente que se va sin pagar: la cuenta pasa a `deuda`, sale de la mesa y queda en la lista de deudas. No bloquea cierres de turno. Cobro posterior pendiente (Q-45). | RF-37, DER, CU-23, flujo 7 |
 | Q-05 | Caja del gerente | El gerente abre un turno de caja propio. | RF-21, CU-21, DER TURNO_CAJA |
 | Q-06 | Cierre de turno con cuentas abiertas | No cierra con cuentas abiertas (abierta, pidió cuenta, por cobrar). Las deudas no bloquean. | RF-23, CU-14, flujo 9 |
-| Q-09 | Matriz D-06 | Se aprueban las once filas (24 a 34). Ajustes: incobrable sólo gerente; reporte del propio turno para mesero y gerente. | D-06 |
+| Q-09 | Matriz D-06 | Se aprueban las once filas (24 a 34). Ajustes: pasar a deuda sólo gerente; reporte del propio turno para mesero y gerente. | D-06 |
 | Q-14 | Avisos de ítems listos y anulaciones | Cambio visual con sonido opcional; la anulación queda hasta que la estación la confirme. | RF-08, flujo 4 |
 | Q-16 | Neto menor a lo pagado | Se impide con error. | R-12, CU-07, CU-08 |
 | Q-17 | Cortesía y rondas nuevas | La cortesía cubre el monto que había al aplicarla. | CU-08, DESCUENTO |
@@ -84,7 +84,7 @@ Registro de respuestas del dueño, decisiones y verificaciones de la plataforma.
 | 14 | Anular pago (con motivo) | Mesero, gerente |
 | 15 | Cambiar precio | Gerente |
 | 16 | Abrir y cerrar turno general | Gerente |
-| 17 | Abrir y cerrar turno de mozo | Mesero (propio), gerente |
+| 17 | Abrir y cerrar turno de caja | Mesero (propio), gerente |
 | 18 | Registrar ingreso, retiro o gasto de caja | Mesero (propio), gerente |
 | 19 | Ver reportes | Gerente |
 | 20 | Ver bitácora | Gerente |

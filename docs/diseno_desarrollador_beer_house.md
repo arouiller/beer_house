@@ -16,7 +16,7 @@
 - `docs/requerimientos_beer_house.md` (v0.25): qué debe hacer el sistema.
 - `docs/casos_de_uso_beer_house.md` (v0.13): cómo se usa.
 - `docs/flujos_operacion_mesero_beer_house.md` (v0.9): flujo del mesero.
-- `docs/der_beer_house.md` (v0.13): modelo de datos y reglas R-01 a R-29.
+- `docs/der_beer_house.md` (v0.14): modelo de datos y reglas R-01 a R-29.
 - `docs/arquitectura_beer_house.md` (v0.16): decisiones (AD) y stack.
 - `docs/decisiones_beer_house.md` (v0.8): respuestas del dueño.
 
@@ -330,6 +330,6 @@ Niveles:
 
 1. Verificar en el panel de Hostinger: SSL activo y conexión interna a la base (sección 2).
 2. Prueba de concepto (arquitectura, paso 3): sitio Node.js de prueba, base MariaDB, `mysql2`, argon2, polling y carga del flujo de pedidos. Ver `fase0_prueba_plataforma_beer_house.md`.
-3. Generar `001_inicial.sql` a partir del DER v0.13.
+3. Generar `001_inicial.sql` a partir del DER v0.14.
 4. Escribir el contrato OpenAPI con los endpoints de la sección 8 y el de polling.
 5. Armar los criterios de aceptación por caso de uso (entregable 5 de la arquitectura).

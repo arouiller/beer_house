@@ -18,8 +18,8 @@ Si dos documentos se contradicen, manda el de número más bajo. Se informa la c
 | 1 | Requerimientos | v0.25 | Qué debe hacer el sistema (RF, RNF, supuestos, riesgos). |
 | 2 | Casos de uso | v0.13 | Cómo se usa el sistema, con flujos y criterios. |
 | 3 | Flujos de operación del mesero | v0.9 | Secuencia real de trabajo del mesero. |
-| 4 | DER | v0.13 | Modelo de datos, reglas de integridad R-01 a R-27 y matriz de permisos por entidad. |
-| 5 | Arquitectura | v0.16 | Decisiones (AD), stack, restricciones de plataforma y riesgos. |
+| 4 | DER | v0.14 | Modelo de datos, reglas de integridad R-01 a R-29 y matriz de permisos por entidad. |
+| 5 | Arquitectura | v0.17 | Decisiones (AD), stack, restricciones de plataforma y riesgos. |
 | 6 | Decisiones | v0.8 | Respuestas del dueño, verificaciones de plataforma y matriz de permisos aprobada (D-06). |
 | 7 | Diseño del desarrollador | v0.5 | Cómo se implementa: estructura, convenciones, sesión, transacciones, pantallas y despliegue. |
 

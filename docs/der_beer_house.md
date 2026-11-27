@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.14 | 2026-11-27 | Especialista en bases de datos | Tercera ronda (Q-70, Q-74): R-01 y R-02 usan los estados que ocupan mesa o nombre de barra; textos de turno de caja en glosario, entidades y relación R5. |
 | v0.13 | 2026-11-27 | Especialista en bases de datos | Renombrada TURNO_MOZO a TURNO_CAJA (Q-67): tabla, columnas `turno_caja_id` y acciones `apertura_turno_caja` y `cierre_turno_caja`. Referencias a `docs/` actualizadas. |
 | v0.12 | 2026-11-27 | Especialista en bases de datos | Matriz por entidad (sección 7) alineada con D-06 tras la segunda ronda (Q-65). |
 | v0.11 | 2026-11-27 | Especialista en bases de datos | Respuestas del dueño aplicadas (Q-01 a Q-31): estado `deuda` de CUENTA (RF-37), turno de caja del gerente, MOVIMIENTO_CAJA sólo en efectivo, cobros QR y transferencia por cuenta de mozo, día operativo y precios, PIN no único (R-20 quitada), reglas R-28 y R-29, acciones `cuenta_a_deuda`, `cambio_pin` y `desactivacion_usuario` en bitácora. Referencias a `docs/`. |
@@ -164,7 +165,7 @@ Jornada del local. La abre y la cierra el gerente (RF-21, A-9).
 
 #### TURNO_CAJA
 
-Turno de un mozo dentro del turno general, con fondo inicial (RF-21, RF-23, CU-01, CU-14).
+Turno de un mesero o del gerente dentro del turno general, con fondo inicial (RF-21, RF-23, CU-01, CU-14).
 
 | Atributo | Tipo | Oblig. | Descripción |
 |---|---|---|---|
@@ -179,7 +180,7 @@ Turno de un mozo dentro del turno general, con fondo inicial (RF-21, RF-23, CU-0
 
 #### MOVIMIENTO_CAJA
 
-Ingresos, retiros y gastos durante un turno de mozo (RF-22).
+Ingresos, retiros y gastos durante un turno de caja (RF-22).
 
 | Atributo | Tipo | Oblig. | Descripción |
 |---|---|---|---|
@@ -222,7 +223,7 @@ Mesa física del local. Hay 12 mesas en dos zonas (RF-01, P-01).
 | zona | text | sí | `interior` o `exterior`. |
 | activa | boolean | sí | Si es falso, la mesa no aparece en el plano. |
 
-El estado de la mesa se deriva de su cuenta abierta. Sin cuenta no cerrada: **libre**. Con cuenta en `abierta`: **ocupada**. Con cuenta en `pidio_cuenta`: **pidió cuenta**. Con cuenta en `por_cobrar`: **por cobrar** (RF-01). Una cuenta en `deuda` no ocupa la mesa (RF-37).
+El estado de la mesa se deriva de su cuenta abierta. Sin cuenta en `abierta`, `pidio_cuenta` ni `por_cobrar`: **libre**. Con cuenta en `abierta`: **ocupada**. Con cuenta en `pidio_cuenta`: **pidió cuenta**. Con cuenta en `por_cobrar`: **por cobrar** (RF-01). Una cuenta en `deuda` no ocupa la mesa (RF-37).
 
 #### CUENTA
 
@@ -447,7 +448,7 @@ El saldo vigente de la cuenta se calcula como `total_neto − Σ pagos vigentes`
 | R2 | USUARIO – SESION | 1 a N | Muchas sesiones a lo largo del tiempo, pero una sola abierta (R-23). |
 | R3 | ROL – SESION | 1 a N | Cada sesión tiene un rol activo, que determina los permisos (R-07). |
 | R4 | USUARIO – BITACORA | 1 a N (opcional) | Nulo en intentos fallidos con usuario desconocido. |
-| R5 | TURNO_GENERAL – TURNO_CAJA | 1 a N | El turno general contiene los turnos de mozo. |
+| R5 | TURNO_GENERAL – TURNO_CAJA | 1 a N | El turno general contiene los turnos de caja. |
 | R6 | USUARIO – TURNO_CAJA | 1 a N | Muchos turnos a lo largo del tiempo, pero sólo uno abierto a la vez (R-04). |
 | R7 | TURNO_CAJA – MOVIMIENTO_CAJA | 1 a N | Movimientos de caja del turno. |
 | R8 | TURNO_CAJA – CUADRE_MEDIO | 1 a N | Un cuadre por medio de pago al cerrar el turno. |
@@ -479,11 +480,11 @@ Estas reglas deben cumplirse en la base de datos (restricciones, índices único
 
 | Regla | Descripción | Implementación en MariaDB | Origen |
 |---|---|---|---|
-| R-01 | Una mesa tiene como máximo una cuenta con `estado <> cerrada`. | Columna generada `CUENTA.mesa_abierta` con `UNIQUE`. | RF-02, CU-02 |
-| R-02 | El `nombre_barra` es único entre cuentas de barra no cerradas. | Columna generada `CUENTA.barra_nombre_abierto` con `UNIQUE`. | RF-04, CU-03 |
+| R-01 | Una mesa tiene como máximo una cuenta en estado `abierta`, `pidio_cuenta` o `por_cobrar`. Una cuenta en `deuda` no ocupa mesa (R-28). | Columna generada `CUENTA.mesa_abierta` con `UNIQUE`. | RF-02, CU-02 |
+| R-02 | El `nombre_barra` es único entre cuentas de barra en estado `abierta`, `pidio_cuenta` o `por_cobrar`. | Columna generada `CUENTA.barra_nombre_abierto` con `UNIQUE`. | RF-04, CU-03 |
 | R-03 | Si `tipo = mesa`, `mesa_id` y `comensales > 0` son obligatorios y `nombre_barra` es nulo. Si `tipo = barra`, `nombre_barra` es obligatorio y `mesa_id` es nulo. | `CHECK` en CUENTA. | RF-02, RF-04 |
 | R-04 | Un usuario tiene como máximo un TURNO_CAJA abierto. | Columna generada `TURNO_CAJA.usuario_turno_abierto` con `UNIQUE`. | RF-21, CU-01 |
-| R-05 | Sólo hay un TURNO_GENERAL abierto. Un TURNO_CAJA sólo se abre dentro de un turno general abierto. El turno general sólo se cierra si no quedan turnos de mozo ni cuentas abiertas. | Columna generada `TURNO_GENERAL.abierto_unico` con `UNIQUE`. Lo demás, en la aplicación. | RF-21, CU-21 |
+| R-05 | Sólo hay un TURNO_GENERAL abierto. Un TURNO_CAJA sólo se abre dentro de un turno general abierto. El turno general sólo se cierra si no quedan turnos de caja ni cuentas abiertas. | Columna generada `TURNO_GENERAL.abierto_unico` con `UNIQUE`. Lo demás, en la aplicación. | RF-21, CU-21 |
 | R-06 | El rol `administrador` no puede combinarse con roles operativos (`mesero`, `barra`, `cocina`, `gerente`). | Aplicación. | CU-17, flujo 2b |
 | R-07 | El rol activo de una SESION debe pertenecer a los roles asignados al usuario en USUARIO_ROL. Cada acción se autoriza según el permiso del rol activo de la SESION (A-5 cerrado). La matriz aprobada está en la sección 7. | Aplicación (clave compuesta en USUARIO_ROL + FK). | RF-33, RF-31, CU-18 |
 | R-08 | El `precio_unitario` de un ítem se copia del precio vigente al momento del pedido y no cambia después. | Aplicación. | CU-16 |

@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.17 | 2026-11-27 | Arquitecto de sistemas | Tercera ronda (Q-74): textos de turno de caja, cuenta en deuda y referencia al DER v0.14. |
 | v0.16 | 2026-11-27 | Arquitecto de sistemas | Renombre TURNO_MOZO a TURNO_CAJA (Q-67). DER v0.13 y decisiones v0.8. |
 | v0.15 | 2026-11-27 | Arquitecto de sistemas | Tabla de estado de documentos y fuentes actualizadas (Q-64). |
 | v0.14 | 2026-11-27 | Arquitecto de sistemas | Respuestas del dueño aplicadas: plan con una sola base de datos (Q-34), ramas `main` y `prueba` (Q-35), referencias a `docs/`. Entorno de prueba sin base propia pendiente (Q-47). |
@@ -21,7 +22,7 @@
 | v0.2 | 2026-11-27 | Arquitecto de sistemas | Web en fase 1, PIN de 4 dígitos, sesión única, opción A para cortes, respaldo de 6 meses, entrega a un tercero. |
 | v0.1 | 2026-11-27 | Arquitecto de sistemas | Primera propuesta de arquitectura. |
 
-**Fuentes:** `docs/requerimientos_beer_house.md` (v0.25), `docs/casos_de_uso_beer_house.md` (v0.13), `docs/flujos_operacion_mesero_beer_house.md` (v0.9), `docs/der_beer_house.md` (v0.13), `docs/decisiones_beer_house.md` (v0.7), `docs/diseno_desarrollador_beer_house.md` (v0.5).
+**Fuentes:** `docs/requerimientos_beer_house.md` (v0.25), `docs/casos_de_uso_beer_house.md` (v0.13), `docs/flujos_operacion_mesero_beer_house.md` (v0.9), `docs/der_beer_house.md` (v0.14), `docs/decisiones_beer_house.md` (v0.7), `docs/diseno_desarrollador_beer_house.md` (v0.5).
 
 **Estado:** aprobada para construcción. Quedan sólo verificaciones de plataforma en la prueba de concepto.
 
@@ -91,7 +92,7 @@ flowchart LR
 | Módulo | Responsabilidad | Entidades del DER | Requerimientos |
 |---|---|---|---|
 | Seguridad y sesiones | Inicio de sesión con nombre y PIN, topes de intentos, rol activo, cambio de rol, vencimiento, sesión única, altas y asignaciones de roles | USUARIO, ROL, USUARIO_ROL, SESION, BITACORA | RF-28 a RF-36 |
-| Caja y turnos | Turno general, turno de mozo con fondo inicial, movimientos de caja, cuadre | TURNO_GENERAL, TURNO_CAJA, MOVIMIENTO_CAJA, CUADRE_MEDIO | RF-21 a RF-23, RF-27 |
+| Caja y turnos | Turno general, turno de caja con fondo inicial (mesero o gerente), movimientos de caja, cuadre | TURNO_GENERAL, TURNO_CAJA, MOVIMIENTO_CAJA, CUADRE_MEDIO | RF-21 a RF-23, RF-27 |
 | Mesas y cuentas | Plano por zona, cuenta de mesa o de barra, mover a mesa libre, transferir entre meseros, reabrir | MESA, CUENTA, HISTORIAL_CUENTA | RF-01 a RF-04 |
 | Pedidos y comandas | Rondas, ítems, estación, preparado y entregado, anulación con motivo | RONDA, ITEM_PEDIDO, ITEM_MODIFICADOR | RF-05 a RF-10 |
 | Menú y precios | Categorías, productos, tamaños, precios con vigencia, modificadores, disponibilidad | CATEGORIA, PRODUCTO, PRODUCTO_TAMANO, PRECIO, MODIFICADOR | RF-11 a RF-14 |
@@ -289,11 +290,11 @@ Verificaciones de plataforma, en la prueba de concepto o en el panel: acceso int
 |---|---|---|
 | Requerimientos | v0.25 | Tope móvil de 60 minutos por dispositivo y usuario (A-18). Cortesía (S-03). Sin combos (S-04). Gerente carga el menú (P-02). Respaldo diferido. |
 | Casos de uso | v0.13 | CU-08 con cortesía. CU-16 con carga inicial del gerente. CU-22 con tope móvil de 60 minutos. |
-| Flujos del mesero | v0.9 | Descuento y cortesía en el flujo 5. Referencias actualizadas. Dos puntos pendientes de confirmación. |
-| DER | v0.13 | MariaDB 11.8.9 verificada. Sin combos. Cortesía sobre ítem o cuenta. Matriz de permisos aprobada. Tope móvil de 60 minutos. |
+| Flujos del mesero | v0.9 | Descuento y cortesía en el flujo 5. Cuenta en deuda en los flujos 1, 7 y 9. Referencias actualizadas. |
+| DER | v0.14 | MariaDB 11.8.9 verificada. Sin combos. Cortesía sobre ítem o cuenta. Matriz de permisos aprobada. Tope móvil de 60 minutos. Turno de caja (Q-05, Q-67). Cuenta en deuda (R-28, R-29). |
 | Decisiones | v0.8 | Respuestas del dueño, D-01 a D-06, A-18, P-02, S-03, S-04, verificación V-01. |
 | Diseño del desarrollador | v0.5 | Plataforma verificada, stack aprobado, versión de MariaDB verificada. |
-| Arquitectura | v0.16 | Esta versión. |
+| Arquitectura | v0.17 | Esta versión. |
 
 ## 14. Entregables para el agente y el tercero
 
@@ -313,4 +314,4 @@ El agente que construye el código depende de estos entregables. Si falta alguno
 1. Verificar en el panel de Hostinger Business: SSL activo y conexión interna a la base (la versión de MariaDB ya está verificada).
 2. Prueba de concepto en Hostinger Business: memoria, procesos, latencia de confirmación, demora del polling, compilación de argon2, compatibilidad de `mysql2` con MariaDB. Si no cumple, pasar a VPS (AD-17) o usar `bcryptjs`.
 3. Validar RNF-11 con un prototipo de las pantallas de mesas, pedido y cierre de turno en celular.
-4. Generar `001_inicial.sql` a partir del DER v0.13 e incorporarlo a los entregables.
+4. Generar `001_inicial.sql` a partir del DER v0.14 e incorporarlo a los entregables.
