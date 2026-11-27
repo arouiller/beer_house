@@ -18,7 +18,7 @@
 | v0.2 | 2026-11-27 | Analista de sistemas | CU-09 con tres flujos independientes. Se agregan A-6 a A-8. |
 | v0.1 | 2026-11-27 | Analista de sistemas | Primer borrador de casos de uso. 20 casos de uso con actores, precondiciones, flujos y postcondiciones. |
 
-**Referencias:** requerimientos v0.25 (`docs/requerimientos_beer_house.md`), flujos del mesero v0.9 (`docs/flujos_operacion_mesero_beer_house.md`), decisiones v0.7 (`docs/decisiones_beer_house.md`). Los números RF, RNF y P se refieren a esos documentos.
+**Referencias:** requerimientos v0.25 (`docs/requerimientos_beer_house.md`), flujos del mesero v0.9 (`docs/flujos_operacion_mesero_beer_house.md`), decisiones v0.8 (`docs/decisiones_beer_house.md`). Los números RF, RNF y P se refieren a esos documentos.
 
 ## 1. Actores
 

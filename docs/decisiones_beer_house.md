@@ -4,8 +4,8 @@ Registro de respuestas del dueño, decisiones y verificaciones de la plataforma.
 
 ## Control de versiones
 
-| Versión | Fecha | Cambios |
-|---|---|---|
+| Versión | Fecha | Autor | Cambios |
+|---|---|---|---|
 | v0.8 | 2026-11-27 | Arquitecto de sistemas | Renombre TURNO_MOZO a TURNO_CAJA aprobado (Q-67). Fila de decisión añadida. |
 | v0.7 | 2026-11-27 | Arquitecto de sistemas | Corregido el rango de filas de D-06 (24 a 34) y el nombre de la fila 34, que pasa a "Pasar cuenta a deuda" (Q-66). |
 | v0.6 | 2026-11-27 | Respuestas del dueño a las consultas Q-01 a Q-44 aplicadas: matriz D-06 (filas 5, 10, 22, 24 a 34), reapertura por mozo y gerente, cuenta en deuda (RF-37), turno de caja del gerente, cobros QR y transferencia por cuenta de mozo, redondeo, día operativo, administración de usuarios. Datos de conexión retirados del documento (Q-43). Plan sin segunda base de datos (Q-34). |

@@ -18,7 +18,7 @@
 | v0.2 | 2026-11-27 | Especialista en bases de datos | `sesion_id` opcional en BITACORA. Relación R27 y regla R-22. |
 | v0.1 | 2026-11-27 | Especialista en bases de datos | Primer DER derivado de requerimientos v0.19, casos de uso v0.7 y flujos del mesero v0.6. |
 
-**Fuentes:** `docs/requerimientos_beer_house.md` (v0.24), `docs/casos_de_uso_beer_house.md` (v0.12), `docs/flujos_operacion_mesero_beer_house.md` (v0.8), `docs/decisiones_beer_house.md` (v0.6).
+**Fuentes:** `docs/requerimientos_beer_house.md` (v0.25), `docs/casos_de_uso_beer_house.md` (v0.13), `docs/flujos_operacion_mesero_beer_house.md` (v0.9), `docs/decisiones_beer_house.md` (v0.8).
 
 **Estado:** propuesta aprobada por el dueño en sus puntos de negocio. Pendiente sólo la validación técnica del analista (sección 9).
 
@@ -58,8 +58,8 @@
 | Comanda | Ítems de una ronda agrupados por estación (barra o cocina). No es una entidad: es una vista. |
 | Estación | Destino de un producto: `barra` (cerveza) o `cocina` (comidas). Lo define el producto (RF-06). |
 | Turno general | Jornada del local. La abre y cierra el gerente (RF-21, CU-21). |
-| Turno de mozo | Turno de un mozo, dentro del turno general. Tiene fondo inicial y cierre con cuadre (RF-21, RF-23). |
-| Cuadre | Comparación entre lo esperado y lo declarado en cada medio de pago al cerrar el turno de mozo. |
+| Turno de caja (TURNO_CAJA) | Turno de un mesero o del gerente, dentro del turno general. Tiene fondo inicial y cierre con cuadre (RF-21, RF-23, Q-05, Q-67). |
+| Cuadre | Comparación entre lo esperado y lo declarado en cada medio de pago al cerrar el turno de caja. |
 | Pago declarado | Cobro que registra el mozo con su medio declarado. El sistema no lo procesa ni valida (RF-18). |
 | Cortesía | Descuento del 100 % sobre un ítem o sobre la cuenta completa, con motivo obligatorio (RF-26). |
 | Saldo pendiente | Monto que queda sin cobrar cuando la cuenta pasa a "por cobrar" (flujo 7, decisión 3). |

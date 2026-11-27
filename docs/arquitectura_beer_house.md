@@ -291,7 +291,7 @@ Verificaciones de plataforma, en la prueba de concepto o en el panel: acceso int
 | Casos de uso | v0.13 | CU-08 con cortesía. CU-16 con carga inicial del gerente. CU-22 con tope móvil de 60 minutos. |
 | Flujos del mesero | v0.9 | Descuento y cortesía en el flujo 5. Referencias actualizadas. Dos puntos pendientes de confirmación. |
 | DER | v0.13 | MariaDB 11.8.9 verificada. Sin combos. Cortesía sobre ítem o cuenta. Matriz de permisos aprobada. Tope móvil de 60 minutos. |
-| Decisiones | v0.7 | Respuestas del dueño, D-01 a D-06, A-18, P-02, S-03, S-04, verificación V-01. |
+| Decisiones | v0.8 | Respuestas del dueño, D-01 a D-06, A-18, P-02, S-03, S-04, verificación V-01. |
 | Diseño del desarrollador | v0.5 | Plataforma verificada, stack aprobado, versión de MariaDB verificada. |
 | Arquitectura | v0.16 | Esta versión. |
 
