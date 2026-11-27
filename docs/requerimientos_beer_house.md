@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.24 | 2026-11-27 | Analista de sistemas | Respuestas del dueño aplicadas (Q-01 a Q-31): reapertura por mozo y gerente (RF-18), mozo marca preparado en barra (RF-08), cuenta en deuda (RF-37), turno de caja del gerente (RF-21), cobros QR y transferencia por mozo (RF-18), redondeo (RF-14, RF-20), reapertura solo en turnos abiertos, administración de usuarios (RF-29), aviso de vencimiento (RF-35), cada tirador es un producto (RF-12). Referencias a `docs/`. |
 | v0.23 | 2026-11-27 | Analista de sistemas | **Tope de intentos fallidos de PIN con ventana móvil de 60 minutos** (A-18 cerrado): 10 intentos en los últimos 60 minutos, por dispositivo y por usuario. El bloqueo se libera cuando los intentos bajan de 10 (RF-32). **Cortesía** sobre un ítem o sobre la cuenta completa, con motivo (S-03, opción 3; RF-17). **Sin combos** (S-04; RF-13). **El gerente carga el menú y los precios** (P-02; RF-14). **Montos con centavos** (D-03; RF-20). Se cierran P-02, P-04 y A-18. |
 | v0.22 | 2026-11-27 | Analista de sistemas | **Cambio de rol:** el usuario opera con los permisos del rol que selecciona (confirmado; A-5 cerrado). Se quita el supuesto de RF-31. **Tope de intentos por usuario aceptado** (P-32). **Respaldo diferido a una fase posterior** por decisión del dueño: RNF-07 no se cumple en esta fase, riesgo confirmado. Se cierra P-30 en esa parte. |
 | v0.21 | 2026-11-27 | Analista de sistemas | El tope de intentos fallidos de PIN se cuenta por **dispositivo**, no por IP. P-31 respondida. Se agrega RF-32 con el identificador de dispositivo generado por la aplicación y guardado en el navegador. |
@@ -92,7 +93,7 @@ Gestionar la operación diaria del beer house Juan Griego: tomar pedidos en mesa
 | Cocina (1 persona) | Ve las comandas de cocina y las marca como preparadas. Trabaja exclusivamente en cocina. | Sí. |
 | Cliente | No interactúa con el sistema en v1 (**[SUPUESTO]**). | No aplica. |
 
-Los roles y sus permisos se definen en la matriz aprobada en `claude/decisiones_beer_house.md` (D-06). Un usuario puede tener uno o más roles asignados y cambiar entre ellos, y al hacerlo cambian sus permisos (RF-31).
+Los roles y sus permisos se definen en la matriz aprobada en `docs/decisiones_beer_house.md` (D-06). Un usuario puede tener uno o más roles asignados y cambiar entre ellos, y al hacerlo cambian sus permisos (RF-31).
 
 ## 5. Requerimientos funcionales
 
@@ -106,31 +107,31 @@ Los roles y sus permisos se definen en la matriz aprobada en `claude/decisiones_
 - RF-05: Tomar pedidos por ítem, con cantidad, modificadores (sin hielo, con limón, sin cebolla) y notas.
 - RF-06: Enrutar automáticamente cada ítem a su estación: cerveza a barra, comida a cocina.
 - RF-07: Mostrar las comandas de cocina en la pantalla de cocina. Las comandas de barra se muestran en el dispositivo del mozo; no hay pantalla de barra. No hay impresión de comandas.
-- RF-08: Marcar ítems como preparado o entregado, y ver el tiempo de espera por comanda.
+- RF-08: Marcar ítems como preparado o entregado, y ver el tiempo de espera por comanda. Los ítems de barra los puede marcar como preparados el mozo, además del rol barra (Q-03). El aviso al mozo de un ítem listo es visual, con sonido opcional (Q-14).
 - RF-09: Enviar una segunda ronda a la misma mesa sin perder el historial.
-- RF-10: Anular un ítem con motivo. Pueden hacerlo los roles de mesero y gerente. El sistema pide confirmación explícita antes de aplicar la anulación, también después de enviar el ítem a cocina o barra.
+- RF-10: Anular un ítem con motivo. Pueden hacerlo los roles de mesero y gerente. El sistema pide confirmación explícita antes de aplicar la anulación, también después de enviar el ítem a cocina o barra. La anulación es del ítem completo; si la cantidad era mayor que uno, se vuelve a pedir la cantidad correcta (Q-13). Sólo se puede anular si la cuenta no está cerrada (Q-12).
 
 ### 5.3 Cerveza tirada
 - RF-11: Catálogo de cervezas de barril con tamaños de servicio (por ejemplo, 250 ml, 500 ml, 1 L o jarra) y precio por tamaño. El catálogo concreto lo carga el gerente desde la aplicación (P-02).
-- RF-12: Marcar una cerveza o tirador como "fuera de servicio" y reactivarlo, sin registrar cantidades.
+- RF-12: Marcar una cerveza o tirador como "fuera de servicio" y reactivarlo, sin registrar cantidades. Cada tirador es un producto; la marca de fuera de servicio se aplica al tirador (S-05, Q-31).
 
 ### 5.4 Menú y comidas
 - RF-13: Menú con categorías, productos, precios y disponibilidad (agotado hoy). **No hay combos:** cada producto se vende por separado (S-04). Menú mínimo inicial: empanadas, hamburguesas y papas fritas.
-- RF-14: Cambios de precio con fecha de vigencia, historial y registro de quién los hizo. Los precios pueden cambiar con frecuencia por inflación, así que la actualización masiva por porcentaje ayuda. **Sólo el gerente puede cambiar precios y configurar el menú, incluida su carga inicial (P-02).** El administrador no tiene acceso al menú (R-06).
+- RF-14: Cambios de precio con fecha de vigencia, historial y registro de quién los hizo. Un precio nuevo entra en vigencia con el turno general siguiente (Q-25). Los precios pueden cambiar con frecuencia por inflación, así que la actualización masiva por porcentaje ayuda. El redondeo es al centavo, mitad hacia arriba, sin redondeo a múltiplos de 10 (Q-18). **Sólo el gerente puede cambiar precios y configurar el menú, incluida su carga inicial (P-02).** El administrador no tiene acceso al menú (R-06).
 
 ### 5.5 Cuenta y cobro
 - RF-15: Ver la cuenta en tiempo real por mesa o por cuenta de barra.
-- RF-16: Dividir cuenta: por ítem, en partes iguales, o por persona.
-- RF-17: Aplicar descuentos con motivo. Pueden hacerlo los roles de mesero y gerente. No hay umbral de monto que requiera confirmación adicional. También se puede aplicar una **cortesía** (descuento del 100 %) sobre un ítem o sobre la cuenta completa, con motivo obligatorio (S-03, opción 3). Las cortesías se reportan por separado (RF-26).
-- RF-18: Registrar el cobro de la cuenta con uno o varios medios de pago declarados por el mozo: efectivo, QR, transferencia. En efectivo, el sistema calcula el vuelto. El sistema no procesa ni valida el pago. Aplica igual a mesas y a cuentas de barra.
+- RF-16: Dividir cuenta: por ítem, en partes iguales, o por persona. La división es sólo una ayuda de pantalla; lo que queda registrado son los pagos (Q-19). En partes iguales, el centavo sobrante va a la primera parte (Q-18).
+- RF-17: Aplicar descuentos con motivo. Pueden hacerlo los roles de mesero y gerente. No hay umbral de monto que requiera confirmación adicional. También se puede aplicar una **cortesía** (descuento del 100 %) sobre un ítem o sobre la cuenta completa, con motivo obligatorio (S-03, opción 3). Las cortesías se reportan por separado (RF-26). Una cortesía sobre la cuenta cubre el monto que había al aplicarla; las rondas posteriores se cobran normal (Q-17). No se permite una operación que deje el neto por debajo de lo pagado (Q-16).
+- RF-18: Registrar el cobro de la cuenta con uno o varios medios de pago declarados por el mozo: efectivo, QR, transferencia. En efectivo, el sistema calcula el vuelto. El sistema no procesa ni valida el pago. Aplica igual a mesas y a cuentas de barra. Los cobros con QR y transferencia se registran en la cuenta del mozo responsable (Q-24).
 - RF-18 (corrección): una cuenta cerrada puede reabrirse para corregirla, aunque tenga pagos registrados (mozo o gerente, con motivo obligatorio). Dentro de la cuenta reabierta, se puede anular un pago registrado, con motivo. El pago anulado queda registrado como tal, sin borrarse, y se vuelven a registrar los cobros correctos. Cada anulación de pago queda en la bitácora (RF-30).
 - RF-19: Mostrar en pantalla el resumen de la cuenta antes de cerrarla.
 - RF-20: Precios y cobros sólo en pesos argentinos (ARS), **con centavos** (D-03). No se muestran valores de referencia en dólar.
 
 ### 5.6 Caja y turnos
-- RF-21: El turno general del local lo abre y cierra el gerente (P-25). Cada mozo abre su turno con fondo inicial dentro del turno general.
+- RF-21: El turno general del local lo abre y cierra el gerente (P-25). Cada mozo abre su turno con fondo inicial dentro del turno general. El gerente también abre su propio turno de caja, con fondo inicial, dentro del turno general (Q-05).
 - RF-22: Registrar movimientos de caja: ingresos, retiros, gastos.
-- RF-23: Cada mozo cierra su propio turno con cuadre entre lo esperado y lo contado, por medio de pago. Antes de cerrar, si tiene cuentas abiertas, las transfiere a otro mozo en turno o al gerente, indicando a cuál. Si no hay nadie en turno que pueda recibirlas, el sistema no permite el cierre.
+- RF-23: Cada mozo cierra su propio turno con cuadre entre lo esperado y lo contado, por medio de pago. Antes de cerrar, si tiene cuentas abiertas, las transfiere a otro mozo en turno o al gerente, indicando a cuál. Las cuentas abiertas son las que están en estado abierta, pidió cuenta o por cobrar; las cuentas en deuda no bloquean el cierre (Q-06, RF-37). Si no hay nadie en turno que pueda recibir las cuentas abiertas, el sistema no permite el cierre.
 
 ### 5.7 Reportes
 - RF-24: Ventas del día, semana y mes, por categoría, producto y medio de pago declarado. **Acceso: sólo gerente.**
@@ -140,8 +141,8 @@ Los roles y sus permisos se definen en la matriz aprobada en `claude/decisiones_
 
 ### 5.8 Usuarios, sesión y seguridad
 - RF-28: Usuarios con **PIN numérico de 4 dígitos** para entrar rápido en turnos. No se usan contraseñas.
-- RF-29: Permisos por rol (sección 4). La alta de usuarios y la asignación de roles son exclusivas del administrador.
-- RF-30: Bitácora de acciones sensibles: anulaciones, anulaciones de pagos, descuentos, cortesías, cambios de precio, reaperturas de cuentas, transferencias de cuentas entre mozos o gerente, cierre de caja, cambios de rol, inicio y cierre de sesión con rol elegido, intentos fallidos de PIN, límites de intentos alcanzados, alta de usuarios, asignación de roles y carga de menú. **Acceso: sólo gerente.**
+- RF-29: Permisos por rol (sección 4). La alta de usuarios, la asignación y quita de roles, el cambio de PIN y la desactivación de usuarios son exclusivos del administrador (Q-27). No se desactiva a un usuario con turno abierto; si tiene sesión abierta, la sesión se cierra.
+- RF-30: Bitácora de acciones sensibles: anulaciones, anulaciones de pagos, descuentos, cortesías, cambios de precio, reaperturas de cuentas, transferencias de cuentas entre mozos o gerente, cierre de caja, cambios de rol, inicio y cierre de sesión con rol elegido, intentos fallidos de PIN, límites de intentos alcanzados, alta de usuarios, asignación de roles y carga de menú. Los movimientos de mesa y las transferencias de cuenta quedan en la bitácora y en el historial de la cuenta (Q-15). **Acceso: sólo gerente.**
 - RF-31: **Cambio de rol activo.** Cada usuario puede tener asignados uno o más roles de los siguientes: mesero, barra, cocina y gerente. Desde la aplicación, el usuario puede cambiar su rol activo entre los roles asignados, en cualquier momento y sin límite de duración. **El usuario opera con los permisos del rol que selecciona.** El cambio no requiere la aprobación de otra persona ni volver a ingresar el PIN. El rol de administrador no participa de este cambio. Cada cambio queda en la bitácora con usuario, rol anterior, rol nuevo, fecha y hora (RF-30).
 - RF-32: **Intentos fallidos de PIN.** Un PIN incorrecto no penaliza al usuario: el sistema informa el error y permite reintentar, sin esperas ni bloqueo de la cuenta. Cada intento fallido se registra en la bitácora (RF-30). Hay dos topes, ambos de **10 intentos fallidos en los últimos 60 minutos** (ventana móvil, A-18 cerrado):
   - **Tope por dispositivo:** desde un mismo dispositivo. El dispositivo se identifica con un identificador que la aplicación genera la primera vez que se abre en el navegador y guarda en él.
@@ -150,8 +151,10 @@ Los roles y sus permisos se definen en la matriz aprobada en `claude/decisiones_
   **No se usa la dirección IP**, para no bloquear a todo el personal cuando el local comparte una misma IP. Al alcanzar cualquiera de los topes, el sistema rechaza nuevos intentos desde ese dispositivo o sobre ese usuario, y registra el evento en la bitácora (`limite_intentos_pin`). El bloqueo se libera cuando los intentos de los últimos 60 minutos bajan de 10. **[RIESGO]** Un atacante que prueba nombres de usuario distintos, o que borra el identificador del navegador, sigue pudiendo repartir intentos. El personal debe saber que, si se equivoca de PIN varias veces, queda bloqueado hasta que sus intentos salgan de la ventana de 60 minutos.
 - RF-33: **Elección de rol al iniciar sesión.** Al iniciar sesión, el usuario debe elegir su rol activo entre los roles asignados antes de operar. No se puede operar sin rol activo. Si el usuario tiene un solo rol, el sistema lo activa automáticamente. **Confirmado por el dueño.**
 - RF-34: **Cierre de sesión con turno abierto.** Un mozo puede cerrar la sesión aunque tenga su turno abierto. El turno queda registrado como abierto y puede retomarse al volver a iniciar sesión. **Confirmado por el dueño.**
-- RF-35: **Vencimiento de sesión por inactividad.** La sesión vence a **1 hora** de la última interacción del usuario. Cada acción renueva ese plazo. Al vencer, el sistema cierra la sesión, lo registra en la bitácora con motivo `vencimiento` y el turno abierto no se cierra (RF-34). **Confirmado por el dueño.** La pantalla de cocina sigue la misma regla. Las consultas automáticas de actualización de pantalla no renuevan el plazo.
+- RF-35: **Vencimiento de sesión por inactividad.** La sesión vence a **1 hora** de la última interacción del usuario. Cada acción renueva ese plazo. Al vencer, el sistema cierra la sesión, lo registra en la bitácora con motivo `vencimiento` y el turno abierto no se cierra (RF-34). **Confirmado por el dueño.** La pantalla de cocina sigue la misma regla y, al vencer, muestra un aviso visible de sesión cerrada (Q-30). Las consultas automáticas de actualización de pantalla no renuevan el plazo. Un aviso aparece 5 minutos antes del vencimiento; tocar "seguir" renueva la sesión (Q-29).
 - RF-36: **Sesión única.** Un usuario sólo puede tener una sesión activa. Si inicia sesión en otro dispositivo, la sesión anterior queda invalidada, se registra con motivo `nueva_sesion` y el dispositivo anterior informa el cierre. Los pedidos y cobros ya confirmados no se pierden.
+- RF-37: **Cuentas en deuda.** Cuando el cliente se va sin pagar, el gerente pasa la cuenta a estado deuda, con motivo obligatorio. La cuenta sale de la mesa, que queda libre, y pasa a la lista de deudas. Las deudas no bloquean el cierre de turnos (Q-04, Q-06). El cobro posterior de una deuda queda pendiente de definir (Q-45).
+- RF-38: **Reporte de saldos y deudas**, sólo para el gerente, con los saldos pendientes y las deudas (Q-26).
 
 ## 6. Arquitectura y requerimientos no funcionales
 
@@ -184,7 +187,7 @@ Los roles y sus permisos se definen en la matriz aprobada en `claude/decisiones_
 - Cobros: no hay integración con QR, POS ni pasarelas de pago. El sistema sólo registra lo declarado por el mozo (RF-18).
 - Facturación: fuera de alcance. No hay integración con ARCA ni con controlador fiscal.
 - Migración de datos: no aplica. No hay sistema previo.
-- Hosting: Hostinger Business, con Node.js (confirmado). Base de datos MariaDB 11.8.9 (informada por el dueño; la versión se verifica en el panel).
+- Hosting: Hostinger Business, con Node.js (confirmado). Base de datos MariaDB 11.8.9 (verificada con `SELECT VERSION();`).
 
 ## 8. Datos principales (modelo conceptual)
 
@@ -231,6 +234,7 @@ Los roles y sus permisos se definen en la matriz aprobada en `claude/decisiones_
 - P-30: Retención de respaldos de 6 meses. Pérdida máxima aceptada: 24 horas. **La retención y el respaldo externo se difieren a una fase posterior** (RNF-07). Riesgo confirmado por el dueño.
 - P-31: El tope de intentos de PIN se cuenta por dispositivo, no por IP. (RF-32.)
 - P-32: Tope de intentos por usuario, sin penalizarlo, aceptado. (RF-32.)
+- Q-01 a Q-31 de `exchanges/consultas_documentacion_beer_house.md`: respuestas del dueño aplicadas en la v0.24. Pendientes: Q-32, Q-37, Q-40, Q-45, Q-46 y Q-47 (ver `exchanges/respuestas_consultas_beer_house.md`).
 - A-5: Cambio de rol: el usuario opera con los permisos del rol que selecciona. (RF-31.)
 - A-18: **Cerrada.** Tope de 10 intentos fallidos en los últimos 60 minutos, con ventana móvil. (RF-32.)
 - S-03: **Cerrada.** Cortesía sobre un ítem o sobre la cuenta completa, con motivo obligatorio. (RF-17, RF-26.)

@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.2 | 2026-11-27 | Arquitecto de sistemas | Ramas `main` para producción y `prueba` para el sitio de prueba (Q-35). Rutas `docs/`. |
 | v0.1 | 2026-11-27 | Arquitecto de sistemas | Primera versión. Orden de lectura, reglas de trabajo, fases y criterios de entrega. |
 
 ## 1. Qué es este proyecto
@@ -59,7 +60,7 @@ El arquitecto puede corregir el DDL o el contrato si la fase 0 o las pruebas lo 
 
 ## 6. Qué se entrega y cómo
 
-- Repositorio en GitHub, cuenta **arouiller**. Trabajo en ramas y pedidos de cambio (pull requests) revisados.
+- Repositorio en GitHub, cuenta **arouiller**. Trabajo en ramas y pedidos de cambio (pull requests) revisados. Ramas de despliegue: `main` para producción y `prueba` para el sitio de prueba (Q-35).
 - Cada entrega trae: código, DDL, contrato, pruebas y una nota corta que diga qué se hizo, qué quedó pendiente y qué se decidió.
 - Antes de cada entrega, las pruebas pasan en local y en el sitio de prueba de Hostinger.
 - El despliegue a producción lo aprueba el dueño.

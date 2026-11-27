@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.4 | 2026-11-27 | Arquitecto de sistemas | Respuestas del dueño aplicadas: sitio de prueba sin base propia (Q-34, Q-47), ramas `main` y `prueba` (Q-35), matriz D-06 con las once filas aprobadas (Q-09), referencias a `docs/`. |
 | v0.3 | 2026-11-27 | Arquitecto de sistemas | Versión de MariaDB verificada con `SELECT VERSION();` (`11.8.9-MariaDB-log`, V-01). Referencias actualizadas: requerimientos v0.23, casos de uso v0.11, flujos del mesero v0.7, DER v0.10, arquitectura v0.13, decisiones v0.5. |
 | v0.2 | 2026-11-27 | Arquitecto de sistemas | Decisiones del dueño aplicadas: D-01 a D-06, A-18, P-02, S-03 y S-04. Montos con centavos. Plan Business confirmado. Repositorio en la cuenta arouiller. Matriz de permisos aprobada. Se elimina el tipo combo. |
 | v0.1 | 2026-11-27 | Arquitecto de sistemas | Primera versión, con verificación de Hostinger Business contra su documentación. |
@@ -11,12 +12,12 @@
 **Estado:** listo para que el desarrollador empiece. Los puntos que sólo se resuelven en la prueba de concepto están marcados **[VERIFICAR]**.
 
 **Documentos de referencia (fuente de verdad):**
-- `claude/requerimientos_beer_house.md` (v0.23): qué debe hacer el sistema.
-- `claude/casos_de_uso_beer_house.md` (v0.11): cómo se usa.
-- `claude/flujos_operacion_mesero_beer_house.md` (v0.7): flujo del mesero.
-- `claude/der_beer_house.md` (v0.10): modelo de datos y reglas R-01 a R-27.
-- `claude/arquitectura_beer_house.md` (v0.13): decisiones (AD) y stack.
-- `claude/decisiones_beer_house.md` (v0.5): respuestas del dueño.
+- `docs/requerimientos_beer_house.md` (v0.24): qué debe hacer el sistema.
+- `docs/casos_de_uso_beer_house.md` (v0.12): cómo se usa.
+- `docs/flujos_operacion_mesero_beer_house.md` (v0.8): flujo del mesero.
+- `docs/der_beer_house.md` (v0.11): modelo de datos y reglas R-01 a R-27.
+- `docs/arquitectura_beer_house.md` (v0.14): decisiones (AD) y stack.
+- `docs/decisiones_beer_house.md` (v0.6): respuestas del dueño.
 
 Si dos documentos se contradicen, gana el de la lista de arriba hacia abajo: requerimientos, casos de uso, flujos, DER, arquitectura, decisiones y, por último, este documento. Se informa la contradicción antes de implementar.
 
@@ -183,7 +184,7 @@ Ver arquitectura, sección 6, y el contrato OpenAPI.
 
 - Cada endpoint declara el permiso que requiere (por ejemplo `cobro.registrar`).
 - El servidor toma el **rol activo de la sesión** (`SESION.rol_activo_id`) y comprueba que tenga el permiso. Ocultar botones en la interfaz no reemplaza esta comprobación.
-- La matriz aprobada por acción está en `claude/decisiones_beer_house.md` (D-06). El desarrollador la implementa tal cual. Notar en particular que **el mesero puede aplicar descuentos y cortesías**, y que el gerente carga el menú.
+- La matriz aprobada por acción está en `docs/decisiones_beer_house.md` (D-06). El desarrollador la implementa tal cual. Notar en particular que **el mesero puede aplicar descuentos y cortesías**, y que el gerente carga el menú.
 - Cambio de rol (CU-18): no pide PIN. Actualiza `rol_activo_id` y registra `cambio_rol` con el rol anterior y el nuevo en `detalle`. Desde ese momento los permisos son los del rol nuevo (R-07, A-5).
 
 ---
@@ -264,12 +265,12 @@ Niveles:
 
 ## 10. Despliegue
 
-1. El repositorio está en GitHub, en la cuenta **arouiller** (D-04). Hostinger Business despliega desde la rama elegida con build automático.
+1. El repositorio está en GitHub, en la cuenta **arouiller** (D-04). Hostinger Business despliega con build automático: producción desde `main` y el sitio de prueba desde `prueba` (Q-35).
 2. El build instala dependencias, compila TypeScript y compila la interfaz con Vite.
 3. La interfaz compilada se sirve desde el mismo sitio. **[VERIFICAR]** cómo combinar la API Express y los archivos estáticos en un solo proceso Node.js con la forma de despliegue de Hostinger.
 4. Antes de iniciar el servidor se ejecuta el runner de migraciones con el usuario de migraciones.
 5. Variables de entorno del sitio: cadena de conexión, usuario de aplicación, secreto de sesión, entorno. Sin valores en el repositorio.
-6. Dos sitios Node.js: **producción** y **prueba**, cada uno con su base. Cuentan dentro de los 5 sitios del plan Business.
+6. Dos sitios Node.js: **producción** y **prueba**. El plan tiene una sola base de datos (Q-34), así que el sitio de prueba no tiene base propia; la forma de probarlo queda pendiente (Q-47). Cuentan dentro de los 5 sitios del plan Business.
 7. Acceso al repositorio: el dueño es titular y tiene acceso (D-04).
 
 ---

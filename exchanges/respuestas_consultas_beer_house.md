@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.2 | 2026-11-27 | Arquitecto de sistemas | Respuestas del dueño aplicadas a los documentos (Q-01 a Q-44). Añadidas Q-45 a Q-47. Estado final por consulta en la sección "Estado final". Q-43: se retiran los valores de conexión de este documento. |
 | v0.1 | 2026-11-27 | Arquitecto de sistemas (respuesta preparada) | Respuesta a las consultas Q-01 a Q-44 de `consultas_documentacion_beer_house.md` (v0.1). Cada consulta queda con una respuesta propuesta y con quién debe confirmarla. |
 
 **Cómo leer este documento:**
@@ -14,7 +15,67 @@
 - Nada de este documento cambia la precedencia del índice. Hasta que el dueño confirme, las decisiones aprobadas (D-06, S-03, S-04, etc.) siguen vigentes.
 - Los cambios en los documentos de referencia se harán en una nueva versión (v1.0.1) después de las confirmaciones pendientes.
 
+## Estado final
+
+Este cuadro es la referencia vigente. El resumen de más abajo refleja el estado antes de las respuestas del dueño.
+
+| Consulta | Tema | Resultado | Dónde se aplicó | Estado |
+|---|---|---|---|---|
+| Q-01 | Reapertura de cuenta cerrada | Mozo y gerente | RF-18, CU-12, flujo 8, D-06 fila 10 | Aplicada (dueño) |
+| Q-02 | Cobro de cuenta de barra | Mismo ciclo de estados | Flujo 2 | Resuelta por documento |
+| Q-03 | Preparado de barra | El mozo también | RF-08, flujo 2, D-06 fila 5 | Aplicada (dueño) |
+| Q-04 | Cuenta impaga | Estado `deuda`, sale de la mesa, no bloquea cierres | RF-37, CU-23, DER, flujo 7, D-06 fila 34 | Aplicada (dueño) |
+| Q-05 | Caja del gerente | Turno de caja propio | RF-21, CU-21, DER | Aplicada (dueño) |
+| Q-06 | Bloqueo circular al cerrar | No cierra con cuentas abiertas; deudas no bloquean | RF-23, CU-14, R-17, flujo 9 | Aplicada (dueño) |
+| Q-07 | Primer usuario | Carga en el script inicial | Sin cambio en esta versión | Propuesta, confirmar |
+| Q-08 | Versión para polling | Sin respuesta del dueño | Sin cambio | Propuesta, confirmar |
+| Q-09 | Filas de D-06 | Se aprueban las once filas, con ajustes | Decisiones, D-06 filas 24 a 34 | Aplicada (dueño) |
+| Q-10 | Autor del DDL y contrato | Desarrollador, con revisión del arquitecto | Sin cambio en esta versión | Propuesta, confirmar |
+| Q-11 | Ronda nueva tras "pidió cuenta" | Vuelve a `abierta` | CU-10, flujo 3 | Propuesta aplicada, confirmar |
+| Q-12 | "Ítem ya cobrado" | Cuenta no cerrada | RF-11, CU-11, flujo 4 | Resuelta por documento |
+| Q-13 | Anulación parcial | Se anula el ítem completo y se vuelve a pedir cantidad | RF-11, CU-07, flujo 4 | Propuesta aplicada, confirmar |
+| Q-14 | Aviso de ítem listo y anulaciones | Visual con sonido opcional; queda hasta confirmar | RF-08, flujo 4 | Aplicada (dueño) |
+| Q-15 | Mover y transferir cuenta | Queda en bitácora e historial | RF-09, CU-20 | Resuelta por documento |
+| Q-16 | Neto por debajo de lo pagado | Se impide con error | RF-20, CU-07, CU-08, R-12 | Aplicada (dueño) |
+| Q-17 | Cortesía y rondas nuevas | Cubre el monto al aplicarla | CU-08, RF-26, flujo 5 | Aplicada (dueño) |
+| Q-18 | Redondeo | Al centavo, mitad hacia arriba; sin múltiplos de 10 | RF-14, RF-16, diseño | Aplicada (dueño) |
+| Q-19 | División en el modelo | Sólo ayuda de pantalla; quedan los pagos | RF-16, DER | Propuesta aplicada, confirmar |
+| Q-20 | Modificadores con precio | Sin cambio en esta versión | Sin cambio | Propuesta, confirmar |
+| Q-21 | Reapertura en turnos cerrados | Sólo turnos abiertos | CU-12, R-29, flujo 8 | Aplicada (dueño) |
+| Q-22 | Cuentas por cobrar y cierre | Por cobrar bloquea; deuda no | R-17, CU-14 | Resuelta por documento (con Q-06) |
+| Q-23 | Movimientos de caja | Sólo efectivo | DER | Aplicada (dueño) |
+| Q-24 | Cobros QR y transferencia | Cuenta del mozo responsable | RF-18, DER, flujos 7 y 9 | Aplicada (dueño) |
+| Q-25 | Día operativo y precios | Fecha de apertura del turno general; precio con turno siguiente | DER, RF-14, R-09 | Aplicada (dueño) |
+| Q-26 | Reporte de saldos y deudas | Sí, sólo gerente | RF-26, RF-38 | Aplicada (dueño) |
+| Q-27 | Administración de usuarios | Cambia PIN, quita roles, desactiva | RF-29, CU-17, D-06 fila 22 | Aplicada (dueño) |
+| Q-28 | PIN único | Se quita R-20; PIN no único | DER, CU-17 | Propuesta aplicada, confirmar |
+| Q-29 | Aviso de vencimiento | 5 minutos antes; "seguir" renueva | RF-35, CU-22 | Aplicada (dueño) |
+| Q-30 | Sesión de cocina | Puede vencer, con aviso | RF-35, RF-07 | Aplicada (dueño) |
+| Q-31 | Tirador | Cada tirador es un producto | RF-12, S-05 | Aplicada (dueño) |
+| Q-32 | Lista de mesas | Pendiente: el dueño da la lista real | Sin cambio | **Pendiente del dueño** |
+| Q-33 | Host de conexión (V-02) | Prueba de concepto; datos fuera del repositorio | Decisiones, fase 0 | Propuesta, confirmar |
+| Q-34 | Segunda base de datos | No: el plan tiene una sola base | Arquitectura, diseño, fase 0, DER | Aplicada (dueño) |
+| Q-35 | Ramas | `main` para producción y `prueba` para el sitio de prueba | Instrucciones, diseño, arquitectura | Aplicada (dueño) |
+| Q-36 | Monitoreo sin procesos | Sin cambio en esta versión | Sin cambio | Propuesta, confirmar |
+| Q-37 | Confirmación escrita de respaldo | Pendiente: fecha y medio | Sin cambio | **Pendiente del dueño** |
+| Q-38 | Idioma de nombres en código | Sin cambio en esta versión | Sin cambio | Propuesta, confirmar |
+| Q-39 | Librería de decimales | Sin cambio en esta versión | Sin cambio | Propuesta, confirmar |
+| Q-40 | Vista del mozo en barra | Pendiente: validar con el prototipo | Sin cambio | **Pendiente de prototipo** |
+| Q-41 | Rutas de los documentos | `docs/` en todo el repositorio | Todos los documentos | Aplicada |
+| Q-42 | Referencias desactualizadas | Versiones de referencias actualizadas | Todos los documentos | Aplicada |
+| Q-43 | Datos de conexión en el repositorio | Retirados; se entregan por separado | Decisiones, fase 0 | Aplicada |
+| Q-44 | Estados de mesa y de cuenta | Cuenta vuelve a `abierta`; mesa ocupada | CU-12, flujo 8 | Resuelta por documento |
+| Q-45 | Cobro o baja de deudas | Nueva: cómo y quién cobra una deuda, y si se da de baja | Pendiente (RF-37, CU-23) | **Pendiente del dueño** |
+| Q-46 | Cambio de PIN por el propio usuario | Nueva: ¿puede cada usuario cambiar su PIN? | Pendiente (RF-29, CU-17) | **Pendiente del dueño** |
+| Q-47 | Entorno de prueba sin segunda base | Nueva: cómo probar sin segunda base (ver opciones abajo) | Pendiente (fase 0, arquitectura 8) | **Pendiente del dueño** |
+
+**Nota sobre "Propuesta aplicada, confirmar":** el arquitecto aplicó la propuesta a los documentos porque la regla de este documento dice que se aplica salvo objeción. Si el dueño la rechaza, se revierte en la siguiente versión.
+
+---
+
 ## Resumen
+
+Este resumen refleja el estado antes de las respuestas del dueño (v0.1). Ver "Estado final" arriba.
 
 | Estado | Cantidad | Consultas |
 |---|---|---|
@@ -244,13 +305,42 @@
 - **Estado:** **Resuelta por documento** (corrección de redacción).
 
 ### Q-43. Datos de conexión en el repositorio
-- **Respuesta:** correcto, y hay más lugares de los que indicó el desarrollador. El host `srv688.hstgr.io` aparece en `decisiones_beer_house.md` (V-02 y control de versiones) y en `fase0_prueba_plataforma_beer_house.md` (paso 1 y pregunta 1). El usuario `u582091346_juangriego` aparece sólo en `decisiones_beer_house.md`.
-- **Acción:** se quitan host y usuario de los tres lugares y se reemplazan por "datos de conexión entregados por separado". La lista de accesos se entrega fuera del repositorio, como dice el índice.
+- **Respuesta:** correcto, y hay más lugares de los que indicó el desarrollador: `decisiones_beer_house.md` (V-02 y control de versiones) y `fase0_prueba_plataforma_beer_house.md` (paso 1 y pregunta 1). Los valores no se reproducen en este documento.
+- **Acción:** se quitan host y usuario de esos lugares y se reemplazan por "datos de conexión entregados por separado". La lista de accesos se entrega fuera del repositorio, como dice el índice. **Hecho en v0.6 de decisiones y v0.3 de fase 0.** Los commits anteriores del repositorio conservan los valores; el dueño decide si cambia la contraseña de la base por esa razón.
 - **Estado:** **Propuesta, confirmar** (arquitecto). El dueño sólo confirma que los datos ya no se necesitan en el documento.
 
 ### Q-44. Estados de mesa y de cuenta mezclados
 - **Respuesta:** correcto. En CU-12, paso 4, y flujo 8, paso 3, "ocupada" es estado de mesa; la cuenta vuelve a `abierta`. La mesa queda ocupada por la cuenta abierta.
 - **Estado:** **Resuelta por documento** (corrección de redacción).
+
+---
+
+## Consultas nuevas (v0.2)
+
+### Q-45. Cobro o baja de deudas
+- **Tipo:** hueco.
+- **Dónde:** RF-37, CU-23, DER (estado `deuda`).
+- **Problema:** el dueño decidió que una cuenta impaga queda en la lista de deudas, pero no dice cómo se cobra después ni cuándo se da de baja.
+- **Pregunta:** ¿quién cobra una deuda, con qué medio, en qué turno se registra el cobro y cuándo se da de baja una deuda sin cobrar?
+- **Opciones:** (a) el gerente cobra y da de baja, con motivo; (b) el mozo que cobra la deuda la registra en su turno, y el gerente da de baja.
+- **Recomendación:** (a), con bitácora.
+- **Responde:** dueño. **Bloquea:** el diseño del cobro de deudas; no bloquea la fase 1.
+
+### Q-46. Cambio de PIN por el propio usuario
+- **Tipo:** hueco.
+- **Dónde:** RF-29, CU-17.
+- **Problema:** el dueño decidió que el administrador cambia el PIN de otros usuarios (Q-27), pero no dice si cada usuario puede cambiar su propio PIN.
+- **Pregunta:** ¿cada usuario puede cambiar su PIN, o sólo el administrador?
+- **Recomendación:** sí, cada usuario cambia su PIN con su PIN actual.
+- **Responde:** dueño. **Bloquea:** la pantalla de cuenta de usuario; no bloquea la fase 1.
+
+### Q-47. Entorno de prueba sin segunda base
+- **Tipo:** contradicción.
+- **Dónde:** arquitectura 8 y 14, diseño 10.6, fase 0.
+- **Problema:** el plan tiene una sola base de datos (Q-34), pero el plan de pruebas supone un sitio de prueba con su propia base.
+- **Opciones:** (a) el sitio de prueba usa la misma base que producción, con tablas temporales (no recomendado: el desarrollo puede afectar datos reales); (b) el sitio de prueba no tiene base, y las pruebas de datos se hacen en local contra MariaDB 11.8, con la prueba de plataforma de fase 0 como única prueba en Hostinger; (c) otra base de pago, si el dueño lo quiere.
+- **Recomendación:** (b).
+- **Responde:** dueño. **Bloquea:** el criterio de entrega "pruebas en el sitio de prueba" de las instrucciones; no bloquea la fase 1.
 
 ---
 
@@ -283,9 +373,9 @@ Agrupado para responder de una vez. Las consultas están en el orden en que bloq
 
 ---
 
-## 5. Próximos pasos propuestos
+## 5. Próximos pasos
 
-1. El dueño responde la tabla de la sección 4. Las decisiones 1, 3 y 4 (Q-01, Q-04, Q-05) bloquean la fase 1.
-2. El arquitecto confirma las respuestas marcadas como "Propuesta, confirmar".
-3. Con eso, se publica la versión **v1.0.1** de los documentos de referencia, con los cambios de redacción (Q-41, Q-42, Q-44, Q-02, Q-12, Q-15, Q-22) y las decisiones confirmadas. Se registran en `decisiones_beer_house.md`.
-4. El desarrollador sigue con la fase 0 (Q-33 y Q-34) en paralelo, porque no depende de las decisiones de negocio.
+1. El dueño responde Q-32, Q-37, Q-40 y las consultas nuevas Q-45 a Q-47.
+2. El dueño confirma o rechaza las propuestas marcadas "Propuesta aplicada, confirmar" (Q-11, Q-13, Q-19, Q-28) y las marcadas "Propuesta, confirmar" (Q-07, Q-08, Q-10, Q-20, Q-33, Q-36, Q-38, Q-39).
+3. Con las respuestas pendientes, se actualizan los documentos afectados en una nueva versión.
+4. El desarrollador sigue con la fase 0, que ya no depende de la base separada (Q-34).

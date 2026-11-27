@@ -4,17 +4,18 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.3 | 2026-11-27 | Arquitecto de sistemas | Datos de conexión retirados del documento y entregados por separado (Q-43). Base separada resuelta: el plan no permite segunda base (Q-34); el entorno de prueba queda pendiente (Q-47). Referencias: diseño v0.4, arquitectura v0.14, DER v0.11, decisiones v0.6. Rutas `docs/`. |
 | v0.2 | 2026-11-27 | Arquitecto de sistemas | Referencias actualizadas: diseño v0.3, arquitectura v0.13, DER v0.10, decisiones v0.5. Versión de MariaDB ya verificada (`11.8.9-MariaDB-log`): el paso 2 queda como control. |
 | v0.1 | 2026-11-27 | Arquitecto de sistemas | Primera versión. Alcance, pasos, criterios de éxito y entregable de la prueba de plataforma en Hostinger Business. |
 
-**Documentos de referencia:** `claude/diseno_desarrollador_beer_house.md` (v0.3), `claude/arquitectura_beer_house.md` (v0.13), `claude/der_beer_house.md` (v0.10), `claude/decisiones_beer_house.md` (v0.5).
+**Documentos de referencia:** `docs/diseno_desarrollador_beer_house.md` (v0.4), `docs/arquitectura_beer_house.md` (v0.14), `docs/der_beer_house.md` (v0.11), `docs/decisiones_beer_house.md` (v0.6).
 
 ## 1. Objetivo
 
 Confirmar, antes de construir el sistema, que la plataforma permite lo que el diseño supone. La fase 0 **no es el sistema**: es un sitio de prueba mínimo. Su resultado puede cambiar el diseño (host, hash de PIN, pool de conexiones), por eso se hace primero.
 
 Preguntas que responde:
-1. ¿Qué host usa la aplicación desde el mismo sitio de Hostinger: `srv688.hstgr.io` o `localhost` / socket? (V-02)
+1. ¿Qué host usa la aplicación desde el mismo sitio de Hostinger: el host remoto (entregado por separado) o `localhost` / socket? (V-02)
 2. ¿`mysql2` conecta con MariaDB 11.8.9 y funcionan los tipos y las consultas que usa el diseño? (V-03)
 3. ¿Se aplican las restricciones de la base: `UNIQUE`, columnas generadas, `CHECK` y `JSON_VALID`? (DER, sección 5)
 4. ¿argon2 compila en el entorno de Hostinger? Si no, se usa `bcryptjs` (AD-20).
@@ -33,7 +34,7 @@ Preguntas que responde:
 
 ## 3. Pasos
 
-1. **Conexión.** Conectar desde el sitio con `srv688.hstgr.io` y luego con `localhost`/socket. Registrar cuál funciona y cuál no. Usar sólo variables de entorno.
+1. **Conexión.** Conectar desde el sitio con el host remoto (entregado por separado) y luego con `localhost`/socket. Registrar cuál funciona y cuál no. Usar sólo variables de entorno.
 2. **Versión.** Ejecutar `SELECT VERSION();` desde la aplicación. Debe devolver `11.8.9-MariaDB-log` (ya verificado desde el entorno del dueño; este paso confirma que la aplicación ve la misma versión).
 3. **Pool.** Configurar `mysql2` con un límite de 10 conexiones. Medir conexiones abiertas y memoria del proceso en reposo y bajo 50 peticiones concurrentes de la ruta de escritura.
 4. **Restricciones.** En una tabla de prueba (no las tablas de negocio), crear:
@@ -59,7 +60,7 @@ Preguntas que responde:
 
 ## 5. Entregable
 
-Un informe corto, en `claude/fase0_resultados_beer_house.md`, con:
+Un informe corto, en `docs/fase0_resultados_beer_house.md`, con:
 - Host de conexión que funcionó y el que no.
 - Resultado de cada criterio de la sección 4.
 - Memoria, conexiones y latencias medidas.
@@ -69,7 +70,7 @@ Un informe corto, en `claude/fase0_resultados_beer_house.md`, con:
 ## 6. Seguridad y datos
 
 - Las credenciales se cargan como variables de entorno del sitio. No van al repositorio ni al informe.
-- Usar la base del plan para la prueba. **[PREGUNTA]** ¿El plan permite una base separada para prueba, o la prueba se hace con la misma base y tablas temporales que se borran al terminar?
+- Usar la base del plan para la prueba. El plan no permite una segunda base (Q-34), así que la prueba usa la misma base con tablas temporales que se borran al terminar. Un entorno de prueba separado queda pendiente (Q-47).
 - Eliminar las tablas de prueba al final. Dejar el sitio de prueba sin datos reales.
 
 ## 7. Responsables

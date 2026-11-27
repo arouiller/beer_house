@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.14 | 2026-11-27 | Arquitecto de sistemas | Respuestas del dueño aplicadas: plan con una sola base de datos (Q-34), ramas `main` y `prueba` (Q-35), referencias a `docs/`. Entorno de prueba sin base propia pendiente (Q-47). |
 | v0.13 | 2026-11-27 | Arquitecto de sistemas | Versión de MariaDB verificada con `SELECT VERSION();` (`11.8.9-MariaDB-log`, V-01). Referencias actualizadas a requerimientos v0.23, casos de uso v0.11, flujos v0.7, DER v0.10, decisiones v0.5 y diseño v0.3. Sección 13 de estado de documentos actualizada. |
 | v0.12 | 2026-11-27 | Arquitecto de sistemas | Plan **Business** confirmado (D-05). Herramientas de migraciones y pruebas **sin librería** (D-01, D-02). Verificación de Hostinger contra su documentación: MariaDB, SSL, respaldos diarios de plataforma (no cumplen RNF-07), acceso remoto. Tope de intentos con ventana móvil de 60 minutos (A-18). Combos eliminados (S-04). Cortesía sobre ítem o cuenta (S-03). Menú cargado por el gerente (P-02). Matriz de permisos aprobada (D-06). |
 | v0.11 | 2026-11-27 | Arquitecto de sistemas | Base de datos MariaDB 11.8.9 (reemplaza "MySQL 8"). Node.js 22 aprobado. |
@@ -18,7 +19,7 @@
 | v0.2 | 2026-11-27 | Arquitecto de sistemas | Web en fase 1, PIN de 4 dígitos, sesión única, opción A para cortes, respaldo de 6 meses, entrega a un tercero. |
 | v0.1 | 2026-11-27 | Arquitecto de sistemas | Primera propuesta de arquitectura. |
 
-**Fuentes:** `claude/requerimientos_beer_house.md` (v0.23), `claude/casos_de_uso_beer_house.md` (v0.11), `claude/flujos_operacion_mesero_beer_house.md` (v0.7), `claude/der_beer_house.md` (v0.10), `claude/decisiones_beer_house.md` (v0.5), `claude/diseno_desarrollador_beer_house.md` (v0.3).
+**Fuentes:** `docs/requerimientos_beer_house.md` (v0.24), `docs/casos_de_uso_beer_house.md` (v0.12), `docs/flujos_operacion_mesero_beer_house.md` (v0.8), `docs/der_beer_house.md` (v0.11), `docs/decisiones_beer_house.md` (v0.6), `docs/diseno_desarrollador_beer_house.md` (v0.4).
 
 **Estado:** aprobada para construcción. Quedan sólo verificaciones de plataforma en la prueba de concepto.
 
@@ -98,7 +99,7 @@ flowchart LR
 | Vistas en vivo | Endpoints de lectura de estado por estación, consultados por polling | Consultas sobre RONDA, ITEM_PEDIDO, CUENTA | RF-01, RF-07, RF-08 |
 
 Reglas transversales:
-- **Autorización en el servidor**, según el rol activo de la SESION (R-07). La matriz aprobada está en `claude/decisiones_beer_house.md` (D-06). Ocultar un botón en la interfaz no basta.
+- **Autorización en el servidor**, según el rol activo de la SESION (R-07). La matriz aprobada está en `docs/decisiones_beer_house.md` (D-06). Ocultar un botón en la interfaz no basta.
 - **Reglas de integridad en la base** cuando es posible: índices `UNIQUE` sobre columnas generadas, `CHECK` y disparadores (DER, sección 5).
 - **API versionada y con contrato explícito** (OpenAPI). Es el límite entre la web de la v1 y una app futura.
 - **Ninguna tarea depende de procesos en segundo plano** (Hostinger Business). Los vencimientos se verifican en cada request (R-25).
@@ -191,7 +192,7 @@ Hostinger Business no mantiene conexiones abiertas hacia el cliente, así que lo
 - **Base de datos:** MariaDB 11.8.9, verificada con `SELECT VERSION();`: `11.8.9-MariaDB-log`. Hostinger declara MariaDB como motor de sus planes de hosting web. **[VERIFICAR]** el acceso desde la aplicación (conexión interna, sin exponer el puerto 3306).
 - **Respaldos del plan:** Business tiene respaldos diarios de la plataforma. Son útiles como red de seguridad, pero no controlamos su retención ni su restauración, así que **no cumplen RNF-07**.
 
-**Entornos:** producción y prueba, cada uno como un sitio Node.js con su base. Cuentan dentro de los 5 sitios del plan.
+**Entornos:** producción y prueba, cada uno como un sitio Node.js. El plan tiene una sola base de datos (Q-34), así que el entorno de prueba no tiene base propia; la forma de probarlo queda pendiente (Q-47). Cuentan dentro de los 5 sitios del plan.
 
 **Respaldo externo: diferido a una fase posterior** (AD-18, decisión del dueño, confirmada por escrito).
 - **Consecuencia:** RNF-07 (retención de 6 meses y RPO de 24 horas) no se cumple en esta fase. El dueño confirma que opera sin respaldo externo.
@@ -289,7 +290,7 @@ Verificaciones de plataforma, en la prueba de concepto o en el panel: acceso int
 | Flujos del mesero | v0.7 | Descuento y cortesía en el flujo 5. Referencias actualizadas. Dos puntos pendientes de confirmación. |
 | DER | v0.10 | MariaDB 11.8.9 verificada. Sin combos. Cortesía sobre ítem o cuenta. Matriz de permisos aprobada. Tope móvil de 60 minutos. |
 | Decisiones | v0.5 | Respuestas del dueño, D-01 a D-06, A-18, P-02, S-03, S-04, verificación V-01. |
-| Diseño del desarrollador | v0.3 | Plataforma verificada, stack aprobado, versión de MariaDB verificada. |
+| Diseño del desarrollador | v0.4 | Plataforma verificada, stack aprobado, versión de MariaDB verificada. |
 | Arquitectura | v0.13 | Esta versión. |
 
 ## 14. Entregables para el agente y el tercero
@@ -297,7 +298,7 @@ Verificaciones de plataforma, en la prueba de concepto o en el panel: acceso int
 El agente que construye el código depende de estos entregables. Si falta alguno, no empieza a construir:
 
 1. Requerimientos, casos de uso, flujos, DER y decisiones en sus versiones finales.
-2. Diseño del desarrollador (v0.3 o posterior).
+2. Diseño del desarrollador (v0.4 o posterior).
 3. Contrato de la API en OpenAPI, incluido el endpoint de consulta incremental del polling.
 4. Script `001_inicial.sql` de MariaDB 11.8, con columnas generadas, `UNIQUE`, `CHECK`, `JSON_VALID` y disparadores de bitácora.
 5. Criterios de aceptación por caso de uso, para pruebas.

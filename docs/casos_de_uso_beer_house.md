@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.12 | 2026-11-27 | Analista de sistemas | Respuestas del dueño aplicadas (Q-01 a Q-31): reapertura por mozo y gerente, cuenta en deuda (CU-23), anulación completa del ítem, cortesía sobre la cuenta, ronda nueva devuelve la cuenta a abierta, reapertura sólo en turnos abiertos, turno de caja del gerente, administración de usuarios, aviso de vencimiento de sesión. Referencias a `docs/`. |
 | v0.11 | 2026-11-27 | Analista de sistemas | **CU-22:** tope de intentos de 10 en los últimos 60 minutos, con ventana móvil, por dispositivo y por usuario (A-18 cerrado). **CU-08:** se agrega la cortesía, sobre un ítem o sobre la cuenta, con motivo (S-03, opción 3). **CU-16:** el gerente carga el catálogo inicial (P-02). **CU-04 y CU-05:** sin combos (S-04). Referencia a requerimientos v0.23. |
 | v0.10 | 2026-11-27 | Analista de sistemas | **CU-18:** al cambiar de rol, el usuario opera con los permisos del rol nuevo (A-5 cerrado). **CU-22:** tope de intentos por usuario, con los mismos valores que el tope por dispositivo (A-17 cerrado, P-32). |
 | v0.9 | 2026-11-27 | Analista de sistemas | El tope de intentos de PIN se cuenta por **dispositivo**, no por IP (A-16 cerrado, P-31). |
@@ -16,7 +17,7 @@
 | v0.2 | 2026-11-27 | Analista de sistemas | CU-09 con tres flujos independientes. Se agregan A-6 a A-8. |
 | v0.1 | 2026-11-27 | Analista de sistemas | Primer borrador de casos de uso. 20 casos de uso con actores, precondiciones, flujos y postcondiciones. |
 
-**Referencias:** requerimientos v0.23 (`claude/requerimientos_beer_house.md`), flujos del mesero v0.6 (`claude/flujos_operacion_mesero_beer_house.md`), decisiones v0.3 (`claude/decisiones_beer_house.md`). Los números RF, RNF y P se refieren a esos documentos.
+**Referencias:** requerimientos v0.23 (`docs/requerimientos_beer_house.md`), flujos del mesero v0.6 (`docs/flujos_operacion_mesero_beer_house.md`), decisiones v0.3 (`docs/decisiones_beer_house.md`). Los números RF, RNF y P se refieren a esos documentos.
 
 ## 1. Actores
 
@@ -57,6 +58,7 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
 | CU-20 | Operar durante un corte de luz o internet | Mesero, Gerente | RNF-01, RNF-02, P-22 |
 | CU-21 | Abrir y cerrar turno general | Gerente | RF-21 |
 | CU-22 | Iniciar y cerrar sesión | Cualquier usuario | RF-28, RF-32, RF-33, RF-34, RF-35, RF-36, RF-30 |
+| CU-23 | Registrar cuenta en deuda | Gerente | RF-37 |
 
 ---
 
@@ -140,7 +142,7 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
 ## CU-07: Anular ítem
 
 - **Actor principal:** Mesero o Gerente.
-- **Precondición:** el ítem no está cobrado.
+- **Precondición:** la cuenta no está cerrada (Q-12).
 - **Flujo principal:**
   1. El actor elige el ítem y selecciona anular.
   2. Ingresa el motivo (obligatorio).
@@ -150,6 +152,7 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
   6. El sistema registra la anulación en la bitácora (RF-30).
 - **Flujos alternativos:**
   - 3a. El actor cancela la confirmación: no se anula nada.
+- **Regla:** se anula el ítem completo. Si la cantidad era mayor que uno, se vuelve a pedir la cantidad correcta (Q-13).
 - **Postcondición:** el ítem anulado no suma al total. La anulación queda registrada.
 
 ## CU-08: Aplicar descuento o cortesía
@@ -166,6 +169,8 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
 - **Reglas:**
   - No hay umbral de monto que requiera confirmación adicional (P-15).
   - Una cortesía sobre un ítem requiere ese ítem; una cortesía sobre la cuenta no lo requiere (S-03, opción 3).
+  - Una cortesía sobre la cuenta cubre el monto que había al aplicarla; las rondas posteriores se cobran normal (Q-17).
+  - Si el descuento deja el neto por debajo de lo pagado, el sistema lo impide con error (Q-16).
 - **Postcondición:** el total de la cuenta refleja el descuento o la cortesía.
 
 ## CU-09: Mover cuenta a otra mesa
@@ -192,6 +197,7 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
   2. El mesero revisa los ítems (RF-15).
   3. Marca la mesa como "pidió cuenta". No se agregan ítems nuevos sin una nueva ronda.
   4. El sistema muestra el resumen en pantalla (RF-19).
+- **Regla:** una ronda nueva devuelve la cuenta a `abierta` (Q-11).
 - **Postcondición:** la mesa está en estado "pidió cuenta".
 
 ## CU-11: Dividir y cobrar cuenta
@@ -205,7 +211,7 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
   4. El sistema actualiza el saldo. Cuando la suma de pagos iguala el total, cierra la cuenta.
   5. El sistema libera la mesa o cierra la cuenta de barra.
 - **Flujos alternativos:**
-  - 4a. Pago parcial o el cliente se va sin pagar: la cuenta queda "por cobrar" con el saldo pendiente registrado, con fecha, hora, mesero y monto (decisión 3, flujo 7).
+  - 4a. Pago parcial: la cuenta queda "por cobrar" con el saldo pendiente registrado (decisión 3, flujo 7). Si el cliente se va sin pagar, el gerente la pasa a `deuda` (RF-37, Q-04): sale de la mesa y no bloquea el cierre de turnos.
   - 3a. Efectivo menor al monto a cobrar: el sistema no permite el registro.
   - 2a. Pago que supera el saldo pendiente: el sistema no lo permite, salvo el efectivo con vuelto.
 - **Postcondición:** la venta queda registrada con sus medios de pago y vuelto. La cuenta está cerrada o con saldo pendiente registrado.
@@ -219,12 +225,13 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
   1. El actor busca la cuenta cerrada y selecciona reabrir.
   2. Ingresa el motivo (obligatorio).
   3. El sistema verifica que la mesa esté libre o que la cuenta sea de barra.
-  4. La cuenta vuelve a estado ocupada (o abierta, si es de barra). El historial de pagos se conserva.
+  4. La cuenta vuelve a estado `abierta` y la mesa queda ocupada (Q-44). El historial de pagos se conserva.
   5. El actor corrige la cuenta. Para corregir un cobro, anula el pago registrado, con motivo obligatorio, y vuelve a registrar los medios de pago correctos (RF-18).
   6. El actor cierra la cuenta de nuevo (CU-11).
   7. El sistema registra en la bitácora la reapertura, cada anulación de pago y el nuevo cierre, con usuario, fecha y motivo (RF-30).
 - **Flujos alternativos:**
   - 3a. La mesa está ocupada por otra cuenta: el sistema no permite la reapertura hasta que la mesa esté libre.
+  - 3b. Sólo se reabren cuentas de turnos abiertos: el turno general y el turno de caja de la cuenta (Q-21).
 - **Reglas:**
   - Sólo mozo o gerente pueden reabrir.
   - Una anulación de pago no borra el registro original: queda como anulado, con motivo (A-11 cerrado).
@@ -252,13 +259,13 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
   5. El mesero confirma. El reporte de cierre queda visible en pantalla (RF-27).
   6. El sistema cierra el turno del mozo y lo registra en la bitácora.
 - **Flujos alternativos:**
-  - 1a. No hay otro mozo ni gerente en turno: el sistema no permite cerrar el turno hasta que haya alguien disponible o se cierre el turno general.
+  - 1a. Hay cuentas abiertas (abierta, pidió cuenta o por cobrar) y no hay quién las reciba: el sistema no permite cerrar el turno. Las cuentas en deuda no bloquean el cierre (Q-06, RF-37).
 - **Postcondición:** el turno del mozo está cerrado. Cada mozo cierra el suyo, dentro del turno general.
 
 ### CU-14.1: Transferir cuentas abiertas
 
 - **Actor principal:** Mesero.
-- **Precondición:** el mozo tiene cuentas abiertas a su nombre. Hay otro mozo con turno abierto o el gerente en turno.
+- **Precondición:** el mozo tiene cuentas abiertas a su nombre. Hay otro mozo con turno abierto o el gerente con turno de caja abierto (Q-05).
 - **Flujo principal:**
   1. El sistema lista las cuentas abiertas del mozo.
   2. El mesero elige la cuenta y el receptor: un mozo en turno o el gerente.
@@ -290,7 +297,7 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
 - **Flujos alternativos:**
   - 3a. Un precio resultante es menor o igual a cero: el sistema no lo permite.
   - 2a. Fecha de vigencia anterior a hoy: el sistema no la acepta.
-- **Reglas:** un cambio de precio no afecta las cuentas ya abiertas. Aplica a los pedidos nuevos desde la fecha de vigencia. El administrador no tiene acceso a este caso de uso.
+- **Reglas:** un cambio de precio no afecta las cuentas ya abiertas. Aplica a los pedidos nuevos desde el turno general siguiente a la vigencia (Q-25). El administrador no tiene acceso a este caso de uso.
 - **Postcondición:** el menú refleja los cambios y el historial queda guardado.
 
 ## CU-17: Gestionar usuarios y roles
@@ -304,7 +311,8 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
 - **Flujos alternativos:**
   - 2a. Intenta quitar el rol al último administrador activo: el sistema no lo permite.
   - 2b. Intenta asignar el rol administrador a un usuario operativo: el sistema no lo permite, porque el administrador es sólo técnico (decisión de P-24).
-  - Dos usuarios con el mismo PIN: el sistema no lo permite.
+  - Dos usuarios con el mismo PIN: permitido (Q-28).
+- **Otras acciones (Q-27):** el administrador cambia el PIN de un usuario, quita roles y desactiva usuarios, con registro en bitácora. No desactiva a un usuario con turno abierto; si tiene sesión abierta, la sesión se cierra.
 - **Postcondición:** el usuario puede ingresar con sus roles asignados.
 
 ## CU-18: Cambiar rol activo
@@ -347,10 +355,10 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
 - **Precondición:** el gerente tiene sesión iniciada con rol activo gerente (CU-22).
 - **Flujo principal (apertura):**
   1. El gerente abre el turno general del local.
-  2. El sistema lo registra en la bitácora.
+  2. El sistema lo registra en la bitácora. El gerente también abre su turno de caja, con fondo inicial (Q-05).
 - **Flujo principal (cierre):**
   1. El gerente cierra el turno general una vez que todos los turnos de mozo están cerrados.
-  2. El sistema verifica que no haya cuentas abiertas ni turnos de mozo abiertos.
+  2. El sistema verifica que no haya cuentas abiertas (abierta, pidió cuenta o por cobrar) ni turnos de mozo o de caja abiertos. Las cuentas en deuda no bloquean el cierre (Q-06).
   3. El sistema cierra el turno general y lo registra en la bitácora.
 - **Flujos alternativos:**
   - 2a. Hay turnos de mozo abiertos o cuentas abiertas: el sistema no permite el cierre y muestra cuáles son.
@@ -379,7 +387,7 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
 **Vencimiento por inactividad (RF-35):**
 - Cada interacción del usuario renueva el plazo de 1 hora. Las consultas automáticas de actualización de pantalla no lo renuevan.
 - Al vencer, el sistema cierra la sesión con motivo `vencimiento`, registra el cierre en la bitácora y vuelve a la pantalla de inicio. El turno de mozo queda abierto (RF-34).
-- El cliente avisa antes de que la sesión venza y no conserva acciones sin confirmar.
+- El cliente avisa 5 minutos antes del vencimiento; tocar "seguir" renueva la sesión (Q-29). No conserva acciones sin confirmar.
 
 **Cierre de sesión (flujo principal):**
 1. El usuario elige cerrar sesión.
@@ -397,9 +405,23 @@ Un usuario puede tener varios roles, elige uno al iniciar sesión (CU-22) y pued
 
 ---
 
+## CU-23: Registrar cuenta en deuda
+
+- **Actor principal:** Gerente.
+- **Precondición:** la cuenta tiene saldo pendiente y el cliente se fue sin pagar.
+- **Flujo principal:**
+  1. El gerente elige la cuenta y selecciona "pasar a deuda".
+  2. Ingresa el motivo (obligatorio) y confirma.
+  3. El sistema pasa la cuenta a `deuda`, la saca de la mesa (que queda libre) y registra la acción en la bitácora (`cuenta_a_deuda`).
+  4. La deuda aparece en la lista de deudas y en el reporte de saldos (RF-26, RF-37).
+- **Reglas:** la deuda no bloquea el cierre de turnos (Q-06). El cobro posterior de una deuda queda pendiente de definir (Q-45).
+- **Postcondición:** la mesa está libre y la deuda queda registrada.
+
+---
+
 ## 3. Puntos abiertos
 
-Ninguno.
+Pendientes en `exchanges/respuestas_consultas_beer_house.md`: Q-32, Q-37, Q-40, Q-45, Q-46 y Q-47.
 
 **Cerrados:**
 - A-1: se permite reabrir una cuenta con pagos registrados para corregirla. (CU-12.)

@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.11 | 2026-11-27 | Especialista en bases de datos | Respuestas del dueño aplicadas (Q-01 a Q-31): estado `deuda` de CUENTA (RF-37), turno de caja del gerente, MOVIMIENTO_CAJA sólo en efectivo, cobros QR y transferencia por cuenta de mozo, día operativo y precios, PIN no único (R-20 quitada), reglas R-28 y R-29, acciones `cuenta_a_deuda`, `cambio_pin` y `desactivacion_usuario` en bitácora. Referencias a `docs/`. |
 | v0.10 | 2026-11-27 | Especialista en bases de datos | Versión de MariaDB verificada con `SELECT VERSION();`: `11.8.9-MariaDB-log` (V-01 cerrado). Referencias actualizadas: requerimientos v0.23, casos de uso v0.11, flujos del mesero v0.7, decisiones v0.5. |
 | v0.9 | 2026-11-27 | Especialista en bases de datos | Decisiones del dueño aplicadas: **sin combos** (S-04): se elimina `PRODUCTO.tipo`. **Cortesía** sobre ítem o sobre cuenta (S-03, opción 3). **Matriz de permisos** aprobada (D-06), con descuentos para el mesero. **Tope de intentos móvil de 60 minutos** (A-18, R-24). **El gerente carga el menú** (P-02, sección 7). **Montos con centavos** (D-03). |
 | v0.8 | 2026-11-27 | Especialista en bases de datos | **Motor: MariaDB 11.8.9**, en lugar de MySQL 8. `json` como `LONGTEXT` con `JSON_VALID`. `boolean` como `TINYINT(1)`. `CHECK` desde MariaDB 10.2.1. V-01 resuelto. |
@@ -15,7 +16,7 @@
 | v0.2 | 2026-11-27 | Especialista en bases de datos | `sesion_id` opcional en BITACORA. Relación R27 y regla R-22. |
 | v0.1 | 2026-11-27 | Especialista en bases de datos | Primer DER derivado de requerimientos v0.19, casos de uso v0.7 y flujos del mesero v0.6. |
 
-**Fuentes:** `claude/requerimientos_beer_house.md` (v0.23), `claude/casos_de_uso_beer_house.md` (v0.11), `claude/flujos_operacion_mesero_beer_house.md` (v0.7), `claude/decisiones_beer_house.md` (v0.5).
+**Fuentes:** `docs/requerimientos_beer_house.md` (v0.24), `docs/casos_de_uso_beer_house.md` (v0.12), `docs/flujos_operacion_mesero_beer_house.md` (v0.8), `docs/decisiones_beer_house.md` (v0.6).
 
 **Estado:** propuesta aprobada por el dueño en sus puntos de negocio. Pendiente sólo la validación técnica del analista (sección 9).
 
@@ -60,6 +61,7 @@
 | Pago declarado | Cobro que registra el mozo con su medio declarado. El sistema no lo procesa ni valida (RF-18). |
 | Cortesía | Descuento del 100 % sobre un ítem o sobre la cuenta completa, con motivo obligatorio (RF-26). |
 | Saldo pendiente | Monto que queda sin cobrar cuando la cuenta pasa a "por cobrar" (flujo 7, decisión 3). |
+| Deuda | Cuenta de un cliente que se fue sin pagar. Sale de la mesa, que queda libre, y queda en la lista de deudas (RF-37). |
 | Rol activo | Rol con el que opera el usuario en la sesión. Determina los permisos de cada acción (RF-33, RF-31). |
 | Sesión única | Sólo una sesión activa por usuario. Iniciar en otro dispositivo invalida la anterior (RF-36). |
 | Vencimiento | Cierre automático de la sesión tras 1 hora sin interacción (RF-35). |
@@ -135,7 +137,7 @@ Registro de acciones sensibles (RF-30). Sólo de inserción. La consulta es excl
 | usuario_id | int | no | FK a USUARIO. En `pin_fallido` y `limite_intentos_pin` se completa si el nombre intentado corresponde a un usuario existente. |
 | sesion_id | int | no | FK a SESION. Nulo en intentos fallidos de PIN y en acciones sin sesión. |
 | origen | text | no | Identificador de dispositivo desde el que se hizo el intento. Obligatorio en `pin_fallido` y `limite_intentos_pin`. Es un dato personal. |
-| accion | text | sí | Valores: `anulacion_item`, `anulacion_pago`, `descuento`, `cortesia`, `cambio_precio`, `reapertura_cuenta`, `transferencia_cuenta`, `movimiento_mesa`, `apertura_turno_general`, `cierre_turno_general`, `apertura_turno_mozo`, `cierre_turno_mozo`, `movimiento_caja`, `cambio_rol`, `inicio_sesion`, `cierre_sesion`, `pin_fallido`, `limite_intentos_pin`, `sesion_invalidada`, `alta_usuario`, `asignacion_rol`, `carga_menu`. |
+| accion | text | sí | Valores: `anulacion_item`, `anulacion_pago`, `descuento`, `cortesia`, `cambio_precio`, `reapertura_cuenta`, `transferencia_cuenta`, `movimiento_mesa`, `apertura_turno_general`, `cierre_turno_general`, `apertura_turno_mozo`, `cierre_turno_mozo`, `movimiento_caja`, `cambio_rol`, `inicio_sesion`, `cierre_sesion`, `pin_fallido`, `limite_intentos_pin`, `sesion_invalidada`, `alta_usuario`, `asignacion_rol`, `carga_menu`, `cuenta_a_deuda`, `cambio_pin`, `desactivacion_usuario`. |
 | entidad | text | no | Nombre de la entidad afectada. |
 | entidad_id | bigint | no | Id de la entidad afectada. |
 | motivo | text | no | Motivo, cuando la acción lo exige. |
@@ -150,7 +152,7 @@ Jornada del local. La abre y la cierra el gerente (RF-21, A-9).
 | Atributo | Tipo | Oblig. | Descripción |
 |---|---|---|---|
 | id | int | sí | PK. |
-| fecha | date | sí | Fecha operativa de la jornada. |
+| fecha | date | sí | Fecha de apertura del turno: día operativo (Q-25). |
 | estado | text | sí | `abierto` o `cerrado`. |
 | abierto_por | int | sí | FK a USUARIO (gerente). |
 | abierto_en | datetime | sí | Apertura. |
@@ -166,7 +168,7 @@ Turno de un mozo dentro del turno general, con fondo inicial (RF-21, RF-23, CU-0
 |---|---|---|---|
 | id | int | sí | PK. |
 | turno_general_id | int | sí | FK a TURNO_GENERAL. |
-| usuario_id | int | sí | FK a USUARIO. Debe tener rol `mesero`. |
+| usuario_id | int | sí | FK a USUARIO. Rol `mesero`, o `gerente` para su turno de caja (Q-05). |
 | fondo_inicial | dec(12,2) | sí | Efectivo con el que inicia el turno. Mayor o igual a cero. |
 | estado | text | sí | `abierto` o `cerrado`. |
 | abierto_en | datetime | sí | Apertura. |
@@ -182,7 +184,7 @@ Ingresos, retiros y gastos durante un turno de mozo (RF-22).
 | id | int | sí | PK. |
 | turno_mozo_id | int | sí | FK a TURNO_MOZO. |
 | tipo | text | sí | `ingreso`, `retiro` o `gasto`. |
-| medio | text | sí | `efectivo`, `qr` o `transferencia`. |
+| medio | text | sí | `efectivo`. Sólo efectivo (Q-23). |
 | monto | dec(12,2) | sí | Mayor que cero. |
 | concepto | text | sí | Descripción del movimiento. |
 | registrado_por | int | sí | FK a USUARIO. |
@@ -203,7 +205,7 @@ Resultado del cierre de turno, por medio de pago (RF-23, CU-14).
 
 Fórmula de `esperado`:
 - Efectivo = fondo_inicial + Σ monto_aplicado de pagos vigentes en efectivo + Σ ingresos en efectivo − Σ retiros en efectivo − Σ gastos en efectivo.
-- QR o transferencia = Σ monto_aplicado de pagos vigentes de ese medio + Σ ingresos del medio − Σ retiros y gastos del medio.
+- QR o transferencia = Σ monto_aplicado de pagos vigentes de ese medio en las cuentas del mozo (Q-24). Los movimientos de caja son sólo en efectivo (Q-23).
 
 ### 3.3 Mesas y cuentas
 
@@ -218,7 +220,7 @@ Mesa física del local. Hay 12 mesas en dos zonas (RF-01, P-01).
 | zona | text | sí | `interior` o `exterior`. |
 | activa | boolean | sí | Si es falso, la mesa no aparece en el plano. |
 
-El estado de la mesa se deriva de su cuenta abierta. Sin cuenta no cerrada: **libre**. Con cuenta en `abierta`: **ocupada**. Con cuenta en `pidio_cuenta`: **pidió cuenta**. Con cuenta en `por_cobrar`: **por cobrar** (RF-01).
+El estado de la mesa se deriva de su cuenta abierta. Sin cuenta no cerrada: **libre**. Con cuenta en `abierta`: **ocupada**. Con cuenta en `pidio_cuenta`: **pidió cuenta**. Con cuenta en `por_cobrar`: **por cobrar** (RF-01). Una cuenta en `deuda` no ocupa la mesa (RF-37).
 
 #### CUENTA
 
@@ -233,13 +235,13 @@ Consumo de un cliente. Es la unidad de pedido y de cobro, tanto en mesas como en
 | comensales | int | condicional | Mayor que cero si `tipo = mesa`. |
 | mesero_id | int | sí | FK a USUARIO. Responsable actual de la cuenta. Puede cambiar (CU-14.1). |
 | turno_mozo_id | int | sí | FK a TURNO_MOZO. Turno en el que se abrió. |
-| estado | text | sí | `abierta`, `pidio_cuenta`, `por_cobrar` o `cerrada`. |
+| estado | text | sí | `abierta`, `pidio_cuenta`, `por_cobrar`, `deuda` o `cerrada`. `deuda` saca la cuenta de la mesa y no bloquea cierres (RF-37, Q-04, Q-06). |
 | moneda | char(3) | sí | Valor fijo `ARS`. |
 | abierta_en | datetime | sí | Apertura. |
 | cerrada_en | datetime | no | Cierre. |
 | cerrada_por | int | no | FK a USUARIO. |
-| mesa_abierta | int | calculado | Columna generada: `mesa_id` si `estado <> 'cerrada'`, si no `NULL`. `UNIQUE` (R-01). |
-| barra_nombre_abierto | text | calculado | Columna generada: `nombre_barra` si `tipo = 'barra'` y `estado <> 'cerrada'`, si no `NULL`. `UNIQUE` (R-02). |
+| mesa_abierta | int | calculado | Columna generada: `mesa_id` si `estado IN ('abierta','pidio_cuenta','por_cobrar')`, si no `NULL`. `UNIQUE` (R-01). |
+| barra_nombre_abierto | text | calculado | Columna generada: `nombre_barra` si `tipo = 'barra'` y `estado IN ('abierta','pidio_cuenta','por_cobrar')`, si no `NULL`. `UNIQUE` (R-02). |
 
 Atributos calculados, no almacenados: `total_bruto` (suma de ítems no anulados), `total_descuentos` (descuentos y cortesías), `total_neto` (bruto menos descuentos), `total_pagado` (suma de pagos vigentes) y `saldo` (neto menos pagado).
 
@@ -349,7 +351,7 @@ Historial de precios de cada tamaño. Un cambio de precio es un registro nuevo, 
 | creado_por | int | sí | FK a USUARIO (gerente). |
 | creado_en | datetime | sí | Momento de la carga. |
 
-El precio vigente es el registro con mayor `vigente_desde` que no supera la fecha actual.
+El precio vigente es el registro con mayor `vigente_desde` que no supera la fecha de apertura del turno general vigente. Un precio nuevo entra con el turno general siguiente (Q-25).
 
 #### MODIFICADOR
 
@@ -397,7 +399,7 @@ Descuento o cortesía sobre la cuenta o sobre un ítem, con motivo (RF-17, RF-26
 | aplicado_por | int | sí | FK a USUARIO. Mesero o gerente (D-06, fila 11 y 12). |
 | aplicado_en | datetime | sí | Momento del descuento. |
 
-Una cortesía sobre la cuenta (`item_pedido_id` nulo, `tipo = cortesia`) deja el total neto en cero. Se reporta por separado (RF-26).
+Una cortesía sobre la cuenta (`item_pedido_id` nulo, `tipo = cortesia`) deja el total neto en cero. Se reporta por separado (RF-26). Cubre el monto que había al aplicarla; las rondas posteriores se cobran normal (Q-17).
 
 #### PAGO_DECLARADO
 
@@ -483,18 +485,18 @@ Estas reglas deben cumplirse en la base de datos (restricciones, índices único
 | R-06 | El rol `administrador` no puede combinarse con roles operativos (`mesero`, `barra`, `cocina`, `gerente`). | Aplicación. | CU-17, flujo 2b |
 | R-07 | El rol activo de una SESION debe pertenecer a los roles asignados al usuario en USUARIO_ROL. Cada acción se autoriza según el permiso del rol activo de la SESION (A-5 cerrado). La matriz aprobada está en la sección 7. | Aplicación (clave compuesta en USUARIO_ROL + FK). | RF-33, RF-31, CU-18 |
 | R-08 | El `precio_unitario` de un ítem se copia del precio vigente al momento del pedido y no cambia después. | Aplicación. | CU-16 |
-| R-09 | El `vigente_desde` de un PRECIO no puede ser anterior a la fecha de carga. | Aplicación. | CU-16, flujo 2a |
+| R-09 | El `vigente_desde` de un PRECIO no puede ser anterior a la fecha de carga. Entra en vigencia con el turno general siguiente (Q-25). | Aplicación. | CU-16, flujo 2a |
 | R-10 | Un PAGO_DECLARADO nunca se borra. Si se anula, `estado = anulado` y `motivo_anulacion` es obligatorio. | `CHECK` y disparador de borrado. | RF-18, A-11 |
 | R-11 | En efectivo, `monto_recibido >= monto_aplicado` y `vuelto = monto_recibido − monto_aplicado`. En QR y transferencia, `monto_recibido = monto_aplicado` y `vuelto = 0`. | `CHECK` en PAGO_DECLARADO. | RF-18, flujo 7 |
-| R-12 | La suma de `monto_aplicado` de pagos vigentes no supera el `total_neto` de la cuenta. | Aplicación, dentro de la transacción de cobro. | CU-11, flujo alternativo 2a |
+| R-12 | La suma de `monto_aplicado` de pagos vigentes no supera el `total_neto` de la cuenta, y ninguna anulación o descuento puede dejar el neto por debajo de lo pagado (Q-16). | Aplicación, dentro de la transacción de cobro. | CU-11, flujo alternativo 2a |
 | R-13 | Una cuenta pasa a `cerrada` sólo cuando su saldo es cero. | Aplicación, dentro de la transacción de cobro. | CU-11, paso 4 |
 | R-14 | Un ítem sólo puede anularse si su cuenta no está cerrada, y requiere `motivo_anulacion` y confirmación explícita. | `CHECK` de motivo y aplicación para el estado de la cuenta. | RF-10, CU-07 |
 | R-15 | Un ítem anulado no suma al `total_bruto`. | Aplicación (cálculo). | RF-10 |
-| R-16 | La transferencia de cuenta sólo puede hacerse a un mesero con TURNO_MOZO abierto o a un usuario con rol `gerente` en turno. | Aplicación. | A-12, CU-14.1 |
-| R-17 | Un TURNO_MOZO no se cierra mientras tenga cuentas abiertas a nombre de su usuario. | Aplicación, dentro de la transacción de cierre. | RF-23, flujo 9 |
+| R-16 | La transferencia de cuenta sólo puede hacerse a un mesero con TURNO_MOZO abierto o a un gerente con turno de caja abierto (Q-05). | Aplicación. | A-12, CU-14.1 |
+| R-17 | Un TURNO_MOZO no se cierra mientras tenga cuentas en estado `abierta`, `pidio_cuenta` o `por_cobrar` a nombre de su usuario. Las cuentas en deuda no bloquean (Q-06, Q-22). | Aplicación, dentro de la transacción de cierre. | RF-23, flujo 9 |
 | R-18 | `CUENTA.mesa_id` sólo puede cambiar a una mesa libre. No hay operaciones de unir ni separar mesas. | Aplicación, con R-01 como respaldo. | RF-03, A-6, A-7 |
 | R-19 | Una reapertura de cuenta requiere mesa libre (si es de mesa) y `motivo` obligatorio. | Aplicación y `CHECK` del motivo en HISTORIAL_CUENTA. | CU-12, flujo 3a |
-| R-20 | El PIN es único entre usuarios activos. La validación es de la aplicación, sobre los hashes de los usuarios activos. | Aplicación. | CU-17, RF-28 |
+| R-20 | Quitada (Q-28). El PIN no necesita ser único: el inicio de sesión usa nombre y PIN. | — | Q-28 |
 | R-21 | BITACORA es de sólo inserción. Ningún rol puede modificarla ni borrarla. | Disparadores `BEFORE UPDATE` y `BEFORE DELETE` que emiten `SIGNAL`, más permisos de la cuenta de aplicación sin `UPDATE` ni `DELETE`. | RF-30, RNF-09 |
 | R-22 | Si `BITACORA.sesion_id` tiene valor, la sesión pertenece al mismo `usuario_id` del registro. | Aplicación. | RF-30, RF-31 |
 | R-23 | Un usuario tiene como máximo una SESION abierta. Al iniciar una sesión nueva, la anterior se cierra con `motivo_cierre = nueva_sesion` en la misma transacción. | Columna generada `SESION.usuario_sesion_abierta` con `UNIQUE`. | RF-36, CU-22 |
@@ -502,6 +504,8 @@ Estas reglas deben cumplirse en la base de datos (restricciones, índices único
 | R-25 | Una SESION se cierra con `motivo_cierre = vencimiento` cuando `ultima_interaccion_en` tiene más de 1 hora. Las consultas de polling no actualizan `ultima_interaccion_en`. | Verificación en cada solicitud. Sin procesos en segundo plano (Hostinger Business). | RF-35, CU-22 |
 | R-26 | Un solo TURNO_GENERAL abierto a la vez. | Igual que R-05, mismo índice. | RF-21, CU-21 |
 | R-27 | **Cortesía (S-03, cerrado):** una cortesía sobre un ítem tiene `item_pedido_id` obligatorio. Una cortesía sobre la cuenta tiene `item_pedido_id` nulo. Ambas requieren `motivo`. | `CHECK` en DESCUENTO y aplicación. | RF-17, RF-26 |
+| R-28 | Una cuenta en `deuda` no ocupa mesa, no bloquea cierres de turno y puede cobrarse después. Cobro posterior pendiente (Q-45). | Aplicación y columnas generadas `mesa_abierta` y `barra_nombre_abierto`. | RF-37, Q-04, Q-06 |
+| R-29 | Sólo se reabren cuentas de turnos abiertos (turno general y turno de caja). | Aplicación. | Q-21, CU-12 |
 
 **Nota sobre columnas generadas:** cada columna generada es `STORED`, y su valor depende sólo de columnas del mismo registro. Se crean en el DDL junto con su índice `UNIQUE`. No se escriben desde la aplicación. MariaDB las soporta desde la versión 10.2.
 
@@ -537,7 +541,7 @@ Estas reglas deben cumplirse en la base de datos (restricciones, índices único
 
 ## 7. Permisos por entidad (matriz aprobada, D-06)
 
-La matriz por acción aprobada por el dueño está en `claude/decisiones_beer_house.md`. Este cuadro resume el acceso por entidad y es consistente con ella.
+La matriz por acción aprobada por el dueño está en `docs/decisiones_beer_house.md`. Este cuadro resume el acceso por entidad y es consistente con ella.
 
 | Entidad | Gerente | Administrador | Mesero | Barra | Cocina |
 |---|---|---|---|---|---|
@@ -576,6 +580,10 @@ Los permisos son de la capa de aplicación y se evalúan según el rol activo de
 | S-15 | Tope de intentos | **Cerrado: ventana móvil de 60 minutos** (A-18). Se cuenta desde `BITACORA` por `origen` y por `usuario_id`. No se usa la IP. |
 | S-16 | Motor MariaDB | Sin índices parciales. Sin `TIMESTAMP` para registros de negocio. Sin JSON nativo: `LONGTEXT` con `JSON_VALID`. |
 | S-17 | Catálogo | **Cerrado (P-02):** el gerente carga el menú y los precios desde la aplicación. |
+| S-18 | Deuda | Cuenta impaga: estado `deuda` (RF-37, Q-04). |
+| S-19 | Caja del gerente | Turno de caja propio (Q-05). |
+| S-20 | Cobros QR y transferencia | Por cuenta de mozo (Q-24). Movimientos de caja sólo en efectivo (Q-23). |
+| S-21 | Redondeo | Al centavo, mitad hacia arriba (Q-18). |
 
 ---
 
@@ -586,6 +594,8 @@ Los permisos son de la capa de aplicación y se evalúan según el rol activo de
 | V-01 | Versión de la base | **Verificada** con `SELECT VERSION();`: `11.8.9-MariaDB-log`. |
 | V-02 | Acceso a la base desde la aplicación en Hostinger Business | **[VERIFICAR]** en la prueba de concepto. Sin impacto en el modelo. |
 | V-03 | Compatibilidad de `mysql2` con MariaDB 11.8 | **[VERIFICAR]** en la prueba de concepto. Sin impacto en el modelo. |
+
+Pendientes de negocio con impacto en el DER: Q-45 (cobro o baja de deudas) y Q-46 (cambio de PIN por el propio usuario).
 
 Resueltos en v0.10: V-01 (versión verificada).
 Resueltos en v0.9: S-03 (cortesía), S-04 (combos), P-02 (catálogo), A-18 (ventana del tope), D-03 (centavos), D-06 (matriz de permisos).
