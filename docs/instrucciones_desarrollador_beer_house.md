@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.3 | 2026-11-27 | Arquitecto de sistemas | Reglas R-01 a R-29 (Q-64). |
 | v0.2 | 2026-11-27 | Arquitecto de sistemas | Ramas `main` para producción y `prueba` para el sitio de prueba (Q-35). Rutas `docs/`. |
 | v0.1 | 2026-11-27 | Arquitecto de sistemas | Primera versión. Orden de lectura, reglas de trabajo, fases y criterios de entrega. |
 
@@ -17,7 +18,7 @@ Un sistema web para operar un beer house en Cerrito, Entre Ríos: mesas, pedidos
 2. `requerimientos_beer_house.md`: qué debe hacer el sistema (RF, RNF).
 3. `casos_de_uso_beer_house.md`: cómo se usa, con flujos y criterios.
 4. `flujos_operacion_mesero_beer_house.md`: flujo real del mesero.
-5. `der_beer_house.md`: modelo de datos y reglas de integridad R-01 a R-27.
+5. `der_beer_house.md`: modelo de datos y reglas de integridad R-01 a R-29.
 6. `arquitectura_beer_house.md`: decisiones (AD), stack, riesgos.
 7. `diseno_desarrollador_beer_house.md`: lo que se implementa: estructura, convenciones, sesión, transacciones, pantallas, despliegue.
 8. `decisiones_beer_house.md`: respuestas del dueño y matriz de permisos aprobada (D-06).

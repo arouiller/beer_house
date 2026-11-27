@@ -6,7 +6,9 @@ Registro de respuestas del dueño, decisiones y verificaciones de la plataforma.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
-| v0.6 | 2026-11-27 | Respuestas del dueño a las consultas Q-01 a Q-44 aplicadas: matriz D-06 (filas 5, 10, 22, 24 a 35), reapertura por mozo y gerente, cuenta en deuda (RF-37), turno de caja del gerente, cobros QR y transferencia por cuenta de mozo, redondeo, día operativo, administración de usuarios. Datos de conexión retirados del documento (Q-43). Plan sin segunda base de datos (Q-34). |
+| v0.8 | 2026-11-27 | Arquitecto de sistemas | Renombre TURNO_MOZO a TURNO_CAJA aprobado (Q-67). Fila de decisión añadida. |
+| v0.7 | 2026-11-27 | Arquitecto de sistemas | Corregido el rango de filas de D-06 (24 a 34) y el nombre de la fila 34, que pasa a "Pasar cuenta a deuda" (Q-66). |
+| v0.6 | 2026-11-27 | Respuestas del dueño a las consultas Q-01 a Q-44 aplicadas: matriz D-06 (filas 5, 10, 22, 24 a 34), reapertura por mozo y gerente, cuenta en deuda (RF-37), turno de caja del gerente, cobros QR y transferencia por cuenta de mozo, redondeo, día operativo, administración de usuarios. Datos de conexión retirados del documento (Q-43). Plan sin segunda base de datos (Q-34). |
 | v0.5 | 2026-11-27 | Datos de conexión entregados por separado (fuera del repositorio); sin entradas en Remote MySQL; límite de conexiones del plan **100**. Prueba de conexión pendiente con la aplicación. |
 | v0.4 | 2026-11-27 | Verificación de versión: `SELECT VERSION();` devuelve `11.8.9-MariaDB-log` (V-01 verificado). |
 | v0.3 | 2026-11-27 | Cerradas A-18, P-02 y S-03. |
@@ -40,7 +42,7 @@ Registro de respuestas del dueño, decisiones y verificaciones de la plataforma.
 | Q-01 | Reapertura de cuenta cerrada | Mozo y gerente. Corrige la fila 10 de esta matriz. | RF-18, CU-12, flujo 8 |
 | Q-03 | Preparado de ítems de barra | El mozo también puede marcarlo. Corrige la fila 5. | Flujo 2 |
 | Q-04 | Cuenta impaga | Cliente que se va sin pagar: la cuenta pasa a `deuda`, sale de la mesa y queda en la lista de deudas. No bloquea cierres de turno. Cobro posterior pendiente (Q-45). | RF-37, DER, CU-23, flujo 7 |
-| Q-05 | Caja del gerente | El gerente abre un turno de caja propio. | RF-21, CU-21, DER TURNO_MOZO |
+| Q-05 | Caja del gerente | El gerente abre un turno de caja propio. | RF-21, CU-21, DER TURNO_CAJA |
 | Q-06 | Cierre de turno con cuentas abiertas | No cierra con cuentas abiertas (abierta, pidió cuenta, por cobrar). Las deudas no bloquean. | RF-23, CU-14, flujo 9 |
 | Q-09 | Matriz D-06 | Se aprueban las once filas (24 a 34). Ajustes: incobrable sólo gerente; reporte del propio turno para mesero y gerente. | D-06 |
 | Q-14 | Avisos de ítems listos y anulaciones | Cambio visual con sonido opcional; la anulación queda hasta que la estación la confirme. | RF-08, flujo 4 |
@@ -60,6 +62,7 @@ Registro de respuestas del dueño, decisiones y verificaciones de la plataforma.
 | Q-34 | Segunda base de datos | El plan no permite una segunda base. Entorno de prueba pendiente (Q-47). | Fase 0, arquitectura 8, diseño 10.6 |
 | Q-35 | Ramas | `main` para producción y `prueba` para el sitio de prueba. | Instrucciones 6, diseño 10.1, arquitectura 8 |
 | Q-43 | Datos de conexión | Retirados de los documentos; se entregan por separado. | Decisiones, fase 0 |
+| Q-67 | Nombre del turno de caja | La entidad se llama TURNO_CAJA para mesero y gerente. Se renombran la tabla, la columna `turno_caja_id` y las acciones de bitácora `apertura_turno_caja` y `cierre_turno_caja`. | DER, requerimientos, arquitectura, flujos |
 
 ### Matriz de permisos aprobada (D-06)
 
@@ -98,7 +101,7 @@ Registro de respuestas del dueño, decisiones y verificaciones de la plataforma.
 | 31 | Ver cuenta y su resumen (RF-15, RF-19) | Mesero, gerente |
 | 32 | Ver reporte de cierre del propio turno (RF-27) | Mesero (propio), gerente |
 | 33 | Gestionar mesas (alta, zona, activa) | Gerente |
-| 34 | Cerrar cuenta como incobrable, pasa a deuda (Q-04, RF-37) | Gerente |
+| 34 | Pasar cuenta a deuda (Q-04, RF-37) | Gerente |
 
 ## Decisiones pendientes
 

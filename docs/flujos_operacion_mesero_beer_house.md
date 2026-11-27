@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.9 | 2026-11-27 | Analista de sistemas | Referencias actualizadas a las versiones vigentes (Q-64). |
 | v0.8 | 2026-11-27 | Analista de sistemas | Respuestas del dueño aplicadas (Q-01 a Q-31): el mozo marca preparado los ítems de barra (flujo 2), cuenta en deuda (RF-37, flujos 1 y 7), cierre de turno con caja del gerente (flujo 9), cobros QR y transferencia por cuenta de mozo (flujo 7), reapertura sólo en turnos abiertos (flujo 8), anulación completa del ítem y aviso que queda hasta confirmación (flujo 4), cortesía sobre la cuenta (flujo 5). Decisiones 13 a 19 cerradas. Referencias a `docs/`. |
 | v0.7 | 2026-11-27 | Analista de sistemas | Referencias actualizadas a requerimientos v0.23 y casos de uso v0.11. Flujo 5: se agrega la cortesía (sobre ítem o sobre cuenta, con motivo), según S-03 y la matriz D-06. Decisión 8 (corte de luz o internet) resuelta con la opción A de P-22. Se agrega la pregunta sobre quién marca como preparado los ítems de barra (decisión 13). |
 | v0.6 | 2026-11-27 | Analista de sistemas | Cuentas abiertas al cerrar el turno de mozo: se transfieren a otro mozo en turno o al gerente, indicando a cuál (flujo 9, decisión 12). Anulación de pago en cuenta reabierta: queda como anulado, con motivo, sin borrarse (flujo 8). Cambio de mesero de una cuenta: puede hacerlo un mozo en turno o el gerente (flujo 1, decisión 7). Servidor en la nube (referencia). |
@@ -13,7 +14,7 @@
 | v0.2 | 2026-11-27 | Analista de sistemas | Decisiones del dueño incorporadas: aviso a cocina o barra al anular un ítem ya enviado; cálculo de vuelto en efectivo; registro obligatorio del saldo pendiente; un mozo puede tomar la cuenta de otro. |
 | v0.1 | 2026-11-27 | Analista de sistemas | Primer borrador de los flujos de operación del mesero, desde la asignación de la mesa hasta el cierre final. |
 
-**Referencias:** requerimientos v0.23 (`docs/requerimientos_beer_house.md`) y casos de uso v0.11 (`docs/casos_de_uso_beer_house.md`). Los números RF y P se refieren al requerimiento.
+**Referencias:** requerimientos v0.25 (`docs/requerimientos_beer_house.md`) y casos de uso v0.13 (`docs/casos_de_uso_beer_house.md`). Los números RF y P se refieren al requerimiento.
 
 **Actores:** mesero (2 personas, también atienden la barra). El cocinero y la pantalla de cocina aparecen sólo donde reciben una comanda.
 

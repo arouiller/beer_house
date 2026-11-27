@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.5 | 2026-11-27 | Arquitecto de sistemas | Referencias a las versiones vigentes y reglas R-01 a R-29 (Q-64). |
 | v0.4 | 2026-11-27 | Arquitecto de sistemas | Respuestas del dueño aplicadas: sitio de prueba sin base propia (Q-34, Q-47), ramas `main` y `prueba` (Q-35), matriz D-06 con las once filas aprobadas (Q-09), referencias a `docs/`. |
 | v0.3 | 2026-11-27 | Arquitecto de sistemas | Versión de MariaDB verificada con `SELECT VERSION();` (`11.8.9-MariaDB-log`, V-01). Referencias actualizadas: requerimientos v0.23, casos de uso v0.11, flujos del mesero v0.7, DER v0.10, arquitectura v0.13, decisiones v0.5. |
 | v0.2 | 2026-11-27 | Arquitecto de sistemas | Decisiones del dueño aplicadas: D-01 a D-06, A-18, P-02, S-03 y S-04. Montos con centavos. Plan Business confirmado. Repositorio en la cuenta arouiller. Matriz de permisos aprobada. Se elimina el tipo combo. |
@@ -12,12 +13,12 @@
 **Estado:** listo para que el desarrollador empiece. Los puntos que sólo se resuelven en la prueba de concepto están marcados **[VERIFICAR]**.
 
 **Documentos de referencia (fuente de verdad):**
-- `docs/requerimientos_beer_house.md` (v0.24): qué debe hacer el sistema.
-- `docs/casos_de_uso_beer_house.md` (v0.12): cómo se usa.
-- `docs/flujos_operacion_mesero_beer_house.md` (v0.8): flujo del mesero.
-- `docs/der_beer_house.md` (v0.11): modelo de datos y reglas R-01 a R-27.
-- `docs/arquitectura_beer_house.md` (v0.14): decisiones (AD) y stack.
-- `docs/decisiones_beer_house.md` (v0.6): respuestas del dueño.
+- `docs/requerimientos_beer_house.md` (v0.25): qué debe hacer el sistema.
+- `docs/casos_de_uso_beer_house.md` (v0.13): cómo se usa.
+- `docs/flujos_operacion_mesero_beer_house.md` (v0.9): flujo del mesero.
+- `docs/der_beer_house.md` (v0.13): modelo de datos y reglas R-01 a R-29.
+- `docs/arquitectura_beer_house.md` (v0.16): decisiones (AD) y stack.
+- `docs/decisiones_beer_house.md` (v0.8): respuestas del dueño.
 
 Si dos documentos se contradicen, gana el de la lista de arriba hacia abajo: requerimientos, casos de uso, flujos, DER, arquitectura, decisiones y, por último, este documento. Se informa la contradicción antes de implementar.
 
@@ -329,6 +330,6 @@ Niveles:
 
 1. Verificar en el panel de Hostinger: SSL activo y conexión interna a la base (sección 2).
 2. Prueba de concepto (arquitectura, paso 3): sitio Node.js de prueba, base MariaDB, `mysql2`, argon2, polling y carga del flujo de pedidos. Ver `fase0_prueba_plataforma_beer_house.md`.
-3. Generar `001_inicial.sql` a partir del DER v0.10.
+3. Generar `001_inicial.sql` a partir del DER v0.13.
 4. Escribir el contrato OpenAPI con los endpoints de la sección 8 y el de polling.
 5. Armar los criterios de aceptación por caso de uso (entregable 5 de la arquitectura).

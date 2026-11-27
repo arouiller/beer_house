@@ -4,6 +4,7 @@
 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
+| v0.13 | 2026-11-27 | Analista de sistemas | Referencias actualizadas a las versiones vigentes (Q-64). |
 | v0.12 | 2026-11-27 | Analista de sistemas | Respuestas del dueño aplicadas (Q-01 a Q-31): reapertura por mozo y gerente, cuenta en deuda (CU-23), anulación completa del ítem, cortesía sobre la cuenta, ronda nueva devuelve la cuenta a abierta, reapertura sólo en turnos abiertos, turno de caja del gerente, administración de usuarios, aviso de vencimiento de sesión. Referencias a `docs/`. |
 | v0.11 | 2026-11-27 | Analista de sistemas | **CU-22:** tope de intentos de 10 en los últimos 60 minutos, con ventana móvil, por dispositivo y por usuario (A-18 cerrado). **CU-08:** se agrega la cortesía, sobre un ítem o sobre la cuenta, con motivo (S-03, opción 3). **CU-16:** el gerente carga el catálogo inicial (P-02). **CU-04 y CU-05:** sin combos (S-04). Referencia a requerimientos v0.23. |
 | v0.10 | 2026-11-27 | Analista de sistemas | **CU-18:** al cambiar de rol, el usuario opera con los permisos del rol nuevo (A-5 cerrado). **CU-22:** tope de intentos por usuario, con los mismos valores que el tope por dispositivo (A-17 cerrado, P-32). |
@@ -17,7 +18,7 @@
 | v0.2 | 2026-11-27 | Analista de sistemas | CU-09 con tres flujos independientes. Se agregan A-6 a A-8. |
 | v0.1 | 2026-11-27 | Analista de sistemas | Primer borrador de casos de uso. 20 casos de uso con actores, precondiciones, flujos y postcondiciones. |
 
-**Referencias:** requerimientos v0.23 (`docs/requerimientos_beer_house.md`), flujos del mesero v0.6 (`docs/flujos_operacion_mesero_beer_house.md`), decisiones v0.3 (`docs/decisiones_beer_house.md`). Los números RF, RNF y P se refieren a esos documentos.
+**Referencias:** requerimientos v0.25 (`docs/requerimientos_beer_house.md`), flujos del mesero v0.9 (`docs/flujos_operacion_mesero_beer_house.md`), decisiones v0.7 (`docs/decisiones_beer_house.md`). Los números RF, RNF y P se refieren a esos documentos.
 
 ## 1. Actores
 
