@@ -13,7 +13,7 @@
   - **Propuesta, confirmar:** respuesta técnica o de redacción que propone el arquitecto. Se aplica salvo objeción.
   - **Pendiente del dueño:** decisión de negocio. No se implementa hasta que el dueño la confirme. Se deja la recomendación para que la respuesta pueda ser "sí" o "no".
 - Nada de este documento cambia la precedencia del índice. Hasta que el dueño confirme, las decisiones aprobadas (D-06, S-03, S-04, etc.) siguen vigentes.
-- Los cambios en los documentos de referencia se harán en una nueva versión (v1.0.1) después de las confirmaciones pendientes.
+- Los cambios en los documentos de referencia se aplicaron en v1.0.0 (commit 57ce0b0). Las confirmaciones pendientes se aplican en la versión siguiente.
 
 ## Estado final
 
@@ -110,7 +110,7 @@ Este resumen refleja el estado antes de las respuestas del dueño (v0.1). Ver "E
 - **Estado:** **Pendiente del dueño.** Bloquea la fase 1 (DDL). Recomendación: (a).
 
 ### Q-05. El gerente cobra y recibe cuentas, pero no tiene turno
-- **Respuesta propuesta:** opción (a). El gerente abre su propio turno de caja, con el mismo tipo de registro que el turno de mozo, sin el requisito de rol mesero en `TURNO_MOZO.usuario_id`. Se renombra en el DER como "turno de caja", y "gerente en turno" pasa a significar "tener un turno de caja abierto" (R-16).
+- **Respuesta propuesta:** opción (a). El gerente abre su propio turno de caja, con el mismo tipo de registro que el turno de mozo, sin el requisito de rol mesero en `TURNO_CAJA.usuario_id`. Se renombra en el DER como "turno de caja", y "gerente en turno" pasa a significar "tener un turno de caja abierto" (R-16).
 - **Estado:** **Pendiente del dueño** (el gerente tiene que aceptar que tiene caja propia). Bloquea la fase 1. Recomendación: (a).
 
 ### Q-06. Bloqueo circular al cerrar turnos
@@ -297,11 +297,11 @@ Este resumen refleja el estado antes de las respuestas del dueño (v0.1). Ver "E
 ### Mantenimiento de la documentación
 
 ### Q-41. Rutas de los documentos
-- **Respuesta:** correcto. Se reemplaza `claude/` por `docs/` en la v1.0.1 de cada documento.
-- **Estado:** **Resuelta por documento** (corrección de redacción, se aplica en la v1.0.1).
+- **Respuesta:** correcto. Se reemplazó `claude/` por `docs/` en v1.0.0 de cada documento.
+- **Estado:** **Resuelta por documento** (corrección de redacción, aplicada en v1.0.0).
 
 ### Q-42. Referencias desactualizadas
-- **Respuesta:** correcto. Casos de uso (referencias) y requerimientos (sección 7, MariaDB) se corrigen en la v1.0.1. La versión de MariaDB ya está verificada: `11.8.9-MariaDB-log`.
+- **Respuesta:** correcto. Casos de uso (referencias) y requerimientos (sección 7, MariaDB) se corrigieron en v1.0.0. La versión de MariaDB ya está verificada: `11.8.9-MariaDB-log`.
 - **Estado:** **Resuelta por documento** (corrección de redacción).
 
 ### Q-43. Datos de conexión en el repositorio
