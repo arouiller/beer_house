@@ -10,6 +10,7 @@
 | 1.3.0   | 2026-11-28 | Claude (desarrollador) | El dueño validó la etapa 2 en testing. Empieza la etapa 3. |
 | 1.4.0   | 2026-11-28 | Claude (desarrollador) | Etapa 3, operación de la noche, terminada y publicada en testing (nueva §6), con las decisiones 11 a 17. |
 | 1.5.0   | 2026-11-28 | Claude (desarrollador) | El dueño validó la etapa 3. Etapa 4, cobro y caja, terminada y publicada en testing (nueva §7), con las decisiones 18 a 24 y la consulta DV-07. |
+| 1.6.0   | 2026-11-28 | Claude (desarrollador) | El dueño validó la etapa 4 en testing. Empieza la etapa 5. |
 
 ---
 
@@ -22,8 +23,8 @@ Seguimiento del [pedido de versión funcional](pedido_version_funcional_beer_hou
 | 1. Base y acceso | **Validada por el dueño** en testing (2026-11-28, versión `7d5eabd`) | Pasos 1 y 11 de la prueba del dueño (pedido §4.1). |
 | 2. Carta | **Validada por el dueño** en testing (2026-11-28, versión `c58f92a`) | Paso 2 y la parte de la carta QR del paso 9. |
 | 3. Operación de la noche | **Validada por el dueño** en testing (2026-11-28, versión `6e4ef43`) | Pasos 3 a 8 y 10. |
-| 4. Cobro y caja | **Terminada**, publicada en testing para que la valide el dueño | Pasos 12 a 15. Con esto está toda la prueba. |
-| 5. Cierre | Pendiente | — |
+| 4. Cobro y caja | **Validada por el dueño** en testing (2026-11-28, versión `75a7b39`) | Pasos 12 a 15. Con esto está toda la prueba. |
+| 5. Cierre | En curso | — |
 
 ## 2. Etapa 1: qué incluye
 
