@@ -5,7 +5,8 @@ import express, { type ErrorRequestHandler, type RequestHandler } from 'express'
 import helmet from 'helmet';
 import { sql } from 'kysely';
 import type { ErrorApi, RespuestaAmbiente } from '../../shared/api.js';
-import { rutasCarta } from '../carta/routes.js';
+import { rutasCartaQr } from '../carta/routes.js';
+import { rutasCarta } from '../modules/car/routes.js';
 import type { Config } from '../config.js';
 import type { Db } from '../db/conexion.js';
 import { rutasDiagnostico } from '../diagnostico/routes.js';
@@ -82,13 +83,14 @@ export function crearApp({ config, db, build, arranqueEn, carpetaWeb }: Opciones
 
   app.use(rutasDiagnostico(config, db, build, arranqueEn));
   app.use(rutasAcceso(db, cookieSegura));
+  app.use(rutasCarta(db));
 
   app.use('/api', (_req, res) => {
     const cuerpo: ErrorApi = { codigo: 'NO_ENCONTRADO', mensaje: 'La ruta de la API no existe.' };
     res.status(404).json(cuerpo);
   });
 
-  app.use(rutasCarta(config.ambiente));
+  app.use(rutasCartaQr(db, config.ambiente, build.huella));
 
   montarAppWeb(app, carpetaWeb ?? carpetaWebPorDefecto());
 
@@ -118,6 +120,8 @@ function montarAppWeb(app: express.Express, carpeta: string): void {
     '/app/assets',
     express.static(join(carpeta, 'assets'), { immutable: true, maxAge: '365d', index: false, fallthrough: false }),
   );
+  // Tipografías con nombre fijo de la carta QR: caché de 30 días, no inmutable.
+  app.use('/app/fuentes', express.static(join(carpeta, 'fuentes'), { maxAge: '30d', index: false, fallthrough: false }));
   app.use('/app', express.static(carpeta, { index: false, maxAge: 0 }));
   // Rutas de React Router: siempre index.html, sin caché, para tomar la versión nueva al desplegar.
   app.get('/app{/*resto}', (_req, res) => {

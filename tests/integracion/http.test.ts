@@ -130,14 +130,8 @@ describe('carta QR (DA-16, 05 §7.4)', () => {
     expect(r4.status).toBe(200);
   });
 
-  it('la foto se sirve con caché larga e inmutable', async () => {
-    const html = await (await fetch(`${url}/carta`)).text();
-    const ruta = /\/carta\/fotos\/[a-f0-9]+/.exec(html)?.[0];
-    expect(ruta).toBeTruthy();
-    const r = await fetch(`${url}${ruta}`);
-    expect(r.status).toBe(200);
-    expect(r.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
-    expect((await fetch(`${url}/carta/fotos/0000`)).status).toBe(404);
+  it('sin carta cargada, lo dice', async () => {
+    expect(await (await fetch(`${url}/carta`)).text()).toContain('La carta todavía no está cargada.');
   });
 
   it('no usa cookies', async () => {

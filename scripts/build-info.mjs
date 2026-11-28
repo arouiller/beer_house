@@ -32,6 +32,17 @@ const info = { version, commit, origen_commit: origen, huella, construido_en: ne
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/build-info.json', JSON.stringify(info, null, 2));
 
+// Tipografías con nombre fijo para la carta QR, que es HTML del servidor y no
+// pasa por Vite: precarga Inter 400 y Barlow Condensed 700 (05 §5.4, RNF-06).
+mkdirSync('dist/web/fuentes', { recursive: true });
+for (const [origen, destino] of [
+  ['@fontsource/inter/files/inter-latin-400-normal.woff2', 'inter-400.woff2'],
+  ['@fontsource/inter/files/inter-latin-700-normal.woff2', 'inter-700.woff2'],
+  ['@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2', 'barlow-condensed-700.woff2'],
+]) {
+  copyFileSync(`node_modules/${origen}`, `dist/web/fuentes/${destino}`);
+}
+
 // Licencias de las tipografías, junto a los archivos servidos (QA-17, THIRD_PARTY.md).
 mkdirSync('dist/web/licencias', { recursive: true });
 copyFileSync('node_modules/@fontsource/inter/LICENSE', 'dist/web/licencias/inter-OFL.txt');

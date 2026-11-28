@@ -6,6 +6,7 @@
 |---------|------------|------------------------|--------|
 | 1.0.0   | 2026-11-28 | Claude (desarrollador) | Etapa 1, base y acceso, terminada y publicada en testing. Decisiones técnicas tomadas en la etapa y consulta DV-06. |
 | 1.1.0   | 2026-11-28 | Claude (desarrollador) | El dueño validó la etapa 1 en testing. |
+| 1.2.0   | 2026-11-28 | Claude (desarrollador) | Etapa 2, carta, terminada y publicada en testing (nueva §5), con las decisiones 6 a 10. |
 
 ---
 
@@ -16,8 +17,8 @@ Seguimiento del [pedido de versión funcional](pedido_version_funcional_beer_hou
 | Etapa | Estado | Qué se puede probar en testing |
 |-------|--------|--------------------------------|
 | 1. Base y acceso | **Validada por el dueño** en testing (2026-11-28, versión `7d5eabd`) | Pasos 1 y 11 de la prueba del dueño (pedido §4.1). |
-| 2. Carta | En curso | — |
-| 3. Operación de la noche | Pendiente | — |
+| 2. Carta | **Terminada** (2026-11-28) | Paso 2 y la parte de la carta QR del paso 9. |
+| 3. Operación de la noche | Siguiente | — |
 | 4. Cobro y caja | Pendiente | — |
 | 5. Cierre | Pendiente | — |
 
@@ -80,3 +81,42 @@ Seguimiento del [pedido de versión funcional](pedido_version_funcional_beer_hou
 - **Propuesta:** mantener la regla, que es la que aprobó el dueño en QA-06, y corregir el ejemplo: "$ 10.000 entre 3 = $ 3.334 + $ 3.333 + $ 3.333; $ 100,01 entre 3 = $ 33,34 + $ 33,34 + $ 33,33".
 - **Bloquea:** nada. La división está fuera de esta versión. El código ya sigue la regla y la prueba lo documenta.
 - **Afecta:** 01 RF-ATE-09, 02 CU-15, 04 §3.
+
+## 5. Etapa 2: carta
+
+### 5.1 Qué incluye
+
+- **CU-04, Gestionar carta** (prototipos 2, Carta):
+  - categorías, con orden por flechas y activar o desactivar;
+  - productos, con sector, cerveza tirada y activo;
+  - presentaciones con precio y volumen. Las guardadas se dan de baja, no se borran (D-5), y se pueden reactivar.
+
+  Validaciones de CU-04 3a y 4a en el servidor y en la pantalla (`src/shared/carta.ts`). Los cambios de precio quedan auditados con el valor anterior y el nuevo (4b), y rigen para lo que se pida desde ahí (RN-06). El producto nuevo trae valores sugeridos según su categoría.
+- **CU-05, Cambiar disponibilidad** (prototipos 2, Disponibilidad):
+  - las dos marcas de DV-02;
+  - Barman y Cocinero ven y cambian solo su sector;
+  - "Deshacer" como operación inversa, auditada;
+  - el interruptor de la carta del gerente usa la misma operación.
+- **CU-06, Carta QR**, generada en el servidor desde la base, sin JavaScript:
+  - las reglas de QA-16 (05 §7.4);
+  - el orden de DV-05;
+  - texto escapado;
+  - ETag que cambia con cada cambio de carta o de disponibilidad;
+  - tipografías del propio dominio, con precarga de Inter 400 y Barlow Condensed 700.
+- **Pruebas:**
+  - 17 de integración de la carta;
+  - el recorrido de punta a punta ahora cubre también el paso 2 (cargar una carta chica) y la parte de la carta QR del paso 9.
+
+### 5.2 Decisiones técnicas
+
+| # | Decisión | Por qué | Afecta |
+|---|----------|---------|--------|
+| 6 | La disponibilidad se cambia **mandando el valor** (disponible sí o no), no "invertir". Marcar el valor que ya tiene no hace nada ni se audita. | Dos toques a la vez desde dos dispositivos no se anulan entre sí, y "Deshacer" es mandar el valor anterior. | 05 §6.3 (implementación de "Deshacer") |
+| 7 | El **precio de una presentación tiene que ser mayor que cero**. | Así lo valida el prototipo aprobado. Lo que se regala se resuelve con un descuento de cortesía al cobrar (RF-COB-10). | 01 RF-CAR-03 (aclaración, si el analista lo considera necesario) |
+| 8 | El nombre de una **categoría no se puede repetir** sin distinguir mayúsculas, como valida el prototipo. Se controla en el servicio, no con un índice de la base. | Una categoría inactiva puede tener el mismo nombre que una nueva solo si se renombra antes; es un caso raro y el aviso lo explica. | Ninguno |
+| 9 | El **ETag de la carta QR** combina `carta_version` y la huella del código. Las tipografías de la carta se sirven con nombre fijo en `/app/fuentes/`, con caché de 30 días, porque la carta es HTML del servidor y no pasa por Vite. | Si cambia el diseño de la carta, el ETag también cambia, aunque la carta sea la misma. | 05 §7.4 |
+| 10 | En la carta QR, un producto con **una sola presentación** (que no es tirada) muestra el precio **en la línea del nombre**, no en una línea aparte. | En el celular ocupa menos y se lee igual. Es un ajuste de diseño menor sobre el prototipo de prototipos 1. | Para el diseñador |
+
+### 5.3 Corregido en el camino
+
+- En el celular, la carta del gerente con varias categorías quedaba **más ancha que la pantalla** y se corría hacia un costado. La causa era el CSS de la app, no el prototipo. Una prueba automática controla ahora que la página no se desborde.

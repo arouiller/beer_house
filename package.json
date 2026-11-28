@@ -14,7 +14,7 @@
     "build": "tsc -p tsconfig.server.json && vite build && node scripts/build-info.mjs",
     "postinstall": "npm run build",
     "start": "node dist/server/index.js",
-    "typecheck": "tsc -p tsconfig.json && tsc -p src/web/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p src/web/tsconfig.json && tsc -p tests/e2e/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

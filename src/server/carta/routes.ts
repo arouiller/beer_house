@@ -1,86 +1,77 @@
-import { createHash } from 'node:crypto';
 import { Router } from 'express';
+import type { Kysely } from 'kysely';
+import { ordenarProductos } from '../../shared/orden.js';
+import type { BaseDatos } from '../db/esquema.js';
+import { versionCarta } from '../modules/car/service.js';
+import { paginaCarta, type CategoriaQr } from './pagina.js';
 
 /**
- * Carta QR del esqueleto (DA-16): HTML generado en el servidor, sin JavaScript,
- * con ETag y una foto de prueba servida con caché larga. Sirve para medir
- * VP-02 y VP-05 sobre la misma forma de página que va a tener la carta real.
- * Los productos de verdad llegan con el módulo CAR.
+ * Carta QR pública (CU-06, RF-QR-01 a 04, 05 §7.4): sin sesión ni cookies,
+ * solo datos de la carta. El ETag combina `carta_version` (cambia con cada
+ * cambio de carta o disponibilidad) y la huella del código (cambia si cambia
+ * el diseño). Si el navegador ya tiene esa versión, recibe 304.
  */
-
-const FOTO_PRUEBA = Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
-<rect width="320" height="320" fill="#2b1a0e"/>
-<rect x="105" y="70" width="110" height="190" rx="10" fill="#e8a33d"/>
-<rect x="105" y="70" width="110" height="40" rx="10" fill="#fff4dc"/>
-<rect x="215" y="120" width="35" height="90" rx="14" fill="none" stroke="#e8a33d" stroke-width="12"/>
-</svg>`,
-);
-const HASH_FOTO = createHash('sha256').update(FOTO_PRUEBA).digest('hex').slice(0, 16);
-
-function escapar(t: string): string {
-  return t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-}
-
-function paginaCarta(ambiente: string): string {
-  const franja =
-    ambiente === 'produccion' ? '' : `<div class="franja">${escapar(ambiente.toUpperCase())} — no imprimir este QR</div>`;
-  return `<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Carta — Juan Griego Beer House</title>
-<style>
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#16100b;color:#f3e9da}
-.franja{position:sticky;top:0;background:#c0392b;color:#fff;text-align:center;font-weight:700;padding:6px}
-main{max-width:560px;margin:0 auto;padding:16px}
-h1{font-family:"Arial Narrow","Roboto Condensed",sans-serif;font-size:28px;margin:8px 0 16px}
-.producto{display:flex;gap:12px;justify-content:space-between;padding:12px 0;border-bottom:1px solid #3a2a1c}
-.producto img{width:72px;height:72px;border-radius:8px;flex:none}
-.precio{color:#e8a33d;font-weight:700}
-p.nota{color:#a8957f;font-size:14px}
-</style>
-</head>
-<body>
-${franja}
-<main>
-<h1>Juan Griego Beer House</h1>
-<div class="producto">
-  <div><strong>Producto de prueba</strong><br><span class="precio">$ 1.234,50</span></div>
-  <img src="/carta/fotos/${HASH_FOTO}" width="72" height="72" loading="lazy" alt="Foto de prueba">
-</div>
-<p class="nota">Carta en preparación.</p>
-</main>
-</body>
-</html>`;
-}
-
-export function rutasCarta(ambiente: string): Router {
+export function rutasCartaQr(db: Kysely<BaseDatos>, ambiente: string, huella: string): Router {
   const r = Router();
-  const html = paginaCarta(ambiente);
-  const etag = `"carta-${createHash('sha256').update(html).digest('hex').slice(0, 16)}"`;
 
-  r.get('/carta', (req, res) => {
+  r.get('/carta', async (req, res) => {
+    const version = await versionCarta(db);
+    const etag = `"carta-${version}-${huella}"`;
     res.set('ETag', etag);
     res.set('Cache-Control', 'no-cache');
-    // La CDN de Hostinger (hcdn) entrega el ETag como débil (W/"…"), y el
-    // navegador lo devuelve así: se compara sin el prefijo W/.
+    // La CDN de Hostinger (hcdn) entrega el ETag como débil (W/"…"): se compara sin el prefijo.
     const recibidos = (req.get('if-none-match') ?? '').split(',').map((e) => e.trim().replace(/^W\//, ''));
     if (recibidos.includes(etag) || recibidos.includes('*')) {
       res.status(304).end();
       return;
     }
-    res.type('html').send(html);
+    res.type('html').send(paginaCarta(await leerCarta(db), ambiente));
   });
 
-  r.get('/carta/fotos/:hash', (req, res) => {
-    if (req.params.hash !== HASH_FOTO) {
-      res.status(404).end();
-      return;
-    }
-    res.set('Cache-Control', 'public, max-age=31536000, immutable');
-    res.type('image/svg+xml').send(FOTO_PRUEBA);
-  });
   return r;
+}
+
+/** Categorías y productos activos, en el orden de la carta (RF-CAR-01, DV-05). */
+export async function leerCarta(db: Kysely<BaseDatos>): Promise<CategoriaQr[]> {
+  const categorias = await db.selectFrom('categoria').select(['id', 'nombre']).where('activa', '=', 1).orderBy('orden').orderBy('id').execute();
+  const productos = await db
+    .selectFrom('producto')
+    .select(['id', 'categoria_id', 'nombre', 'descripcion', 'disponible', 'es_tirada'])
+    .where('activo', '=', 1)
+    .execute();
+  const presentaciones = productos.length
+    ? await db
+        .selectFrom('presentacion')
+        .select(['producto_id', 'nombre', 'precio_centavos', 'volumen_ml', 'disponible'])
+        .where('activa', '=', 1)
+        .where(
+          'producto_id',
+          'in',
+          productos.map((p) => p.id),
+        )
+        .orderBy('orden')
+        .orderBy('id')
+        .execute()
+    : [];
+
+  return categorias
+    .map((c) => ({
+      id: c.id,
+      nombre: c.nombre,
+      productos: ordenarProductos(
+        productos
+          .filter((p) => p.categoria_id === c.id)
+          .map((p) => ({
+            nombre: p.nombre,
+            descripcion: p.descripcion,
+            disponible: p.disponible === 1,
+            esTirada: p.es_tirada === 1,
+            presentaciones: presentaciones
+              .filter((x) => x.producto_id === p.id)
+              .map((x) => ({ nombre: x.nombre, precioCentavos: x.precio_centavos, volumenMl: x.volumen_ml, disponible: x.disponible === 1 })),
+          }))
+          .filter((p) => p.presentaciones.length > 0),
+      ),
+    }))
+    .filter((c) => c.productos.length > 0);
 }
