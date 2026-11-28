@@ -7,6 +7,7 @@
 | 1.0.0   | 2026-11-28 | Claude (desarrollador) | Etapa 1, base y acceso, terminada y publicada en testing. Decisiones técnicas tomadas en la etapa y consulta DV-06. |
 | 1.1.0   | 2026-11-28 | Claude (desarrollador) | El dueño validó la etapa 1 en testing. |
 | 1.2.0   | 2026-11-28 | Claude (desarrollador) | Etapa 2, carta, terminada y publicada en testing (nueva §5), con las decisiones 6 a 10. |
+| 1.3.0   | 2026-11-28 | Claude (desarrollador) | El dueño validó la etapa 2 en testing. Empieza la etapa 3. |
 
 ---
 
@@ -17,8 +18,8 @@ Seguimiento del [pedido de versión funcional](pedido_version_funcional_beer_hou
 | Etapa | Estado | Qué se puede probar en testing |
 |-------|--------|--------------------------------|
 | 1. Base y acceso | **Validada por el dueño** en testing (2026-11-28, versión `7d5eabd`) | Pasos 1 y 11 de la prueba del dueño (pedido §4.1). |
-| 2. Carta | **Terminada** (2026-11-28) | Paso 2 y la parte de la carta QR del paso 9. |
-| 3. Operación de la noche | Siguiente | — |
+| 2. Carta | **Validada por el dueño** en testing (2026-11-28, versión `c58f92a`) | Paso 2 y la parte de la carta QR del paso 9. |
+| 3. Operación de la noche | En curso | — |
 | 4. Cobro y caja | Pendiente | — |
 | 5. Cierre | Pendiente | — |
 
