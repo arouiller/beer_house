@@ -10,6 +10,9 @@
 | 1.3.0   | 2026-11-28 | Claude (arquitecto de software) | QA-21 (opción c): producción sin despliegue automático (PRO-01, paso 7) y nuevo PRO-13, Publicar una versión en producción. QA-25: se elimina la restricción de horario, que pasa a ser una recomendación (§1.2, PRO-06, PRO-08, PRO-12). QA-22: diagnóstico aprobado (PRO-03). QA-31: la contraseña temporal del primer gerente la define el dueño, y la publicación y el primer ingreso son un solo paso (PRO-10, PRO-11). |
 | 1.3.1   | 2026-11-28 | Claude (arquitecto de software) | QA-33: el plan B aceptado por el dueño queda escrito en PRO-01, paso 7, y en PRO-13. PRO-01: el técnico tiene que ser colaborador del repositorio y el esqueleto estar listo (respuesta del desarrollador a QA-20). |
 | 1.3.2   | 2026-11-28 | Claude (arquitecto de software) | QA-34: el técnico usa la conexión a GitHub del equipo del dueño (no hace falta agregarlo como colaborador), y el dueño crea los sitios por su cuenta, con los datos que le deja el técnico por escrito (PRO-01, "Antes"). |
+| 1.4.0   | 2026-11-28 | Claude (arquitecto de software) | Aplica las observaciones del primer despliegue de testing (OD-01 a OD-06): nueva §1.3 con los nombres del panel en español, que se usan en todo el documento. PRO-01: sin comando de build, con comando de instalación `npm install`; producción se crea después de un despliegue exitoso en testing; revisión de variables precargadas (paso 7); desactivar las vistas previas de *pull requests* en los dos sitios (paso 8); camino exacto para apagar el despliegue automático de producción (paso 9). PRO-03: revisar todas las variables y qué hacer si el sitio no arranca. |
+| 1.4.1   | 2026-11-28 | Claude (arquitecto de software) | PRO-01: testing ya está creado; producción se crea recién cuando haya en testing una versión funcional (decisión del dueño). |
+| 1.5.0   | 2026-11-28 | Claude (arquitecto de software) | Aplica las rondas 2 y 3 del despliegue (OD-07, OD-09 a OD-12) y la revisión del desarrollador. PRO-05 reescrito: tipo Node.js, solo `cl.js` en la parte editable, horario `0 12 * * *`, "Todos los días lab…" es la opción correcta, no usar "Opciones Comunes", límite de 255 caracteres; testing hecho. PRO-04: caminos **Plan de hosting → Detalles del plan** y **Uso de recursos**; hecho en testing y se repite para vigilar los inodos. §1.3 suma Reiniciar, Guardar, Completado, Lista de Cron jobs, Ver resultado, Borrar y Plan de hosting. PRO-12: Reiniciar en el menú ⋮. PRO-13: estado Completado. |
 
 ---
 
@@ -45,9 +48,38 @@ En el mismo plan de Hostinger hay **dos sitios separados**, cada uno con su prop
 - Nunca pasarle al técnico contraseñas de la cuenta de Hostinger ni de la base de **producción**.
 - **Las versiones nuevas llegan a producción solo cuando el dueño las publica** (PRO-13). Testing se actualiza solo.
 - Se puede publicar y cambiar variables en cualquier horario. Pero publicar, guardar variables o reiniciar **reinicia el sitio** por unos momentos. En producción conviene hacerlo con el local cerrado o en un momento sin pedidos en curso.
-- No abrir *pull requests* en el repositorio de GitHub hasta que el técnico lo habilite. Hostinger arma con ellos vistas previas automáticas, y todavía no se sabe a qué base se conectan (DA-23).
+- Las **vistas previas de *pull requests*** quedan **desactivadas** en los dos sitios (PRO-01, paso 8; 05 DA-23). No volver a activarlas.
 - No imprimir el QR del sitio de testing.
 - Ante cualquier duda, detenerse y consultar.
+
+### 1.3 Nombres en el panel en español
+
+El panel del dueño está **en español** (OD-03). Estos nombres ya se vieron en el panel, y este documento los usa:
+
+| Documentación de Hostinger (inglés) | Panel en español |
+|-------------------------------------|------------------|
+| Websites | Sitios web |
+| Deployments | Despliegues |
+| Deployment details | Detalles de la implementación |
+| Build logs | Registros de compilación |
+| Build failed | Falló la compilación |
+| Runtime Logs | Registros de runtime |
+| Environment variables | Variables de entorno |
+| Databases | Bases de datos |
+| Advanced | Avanzado |
+| Auto-deployment | Implementación automática |
+| Open pull requests | Solicitudes de extracción |
+| Redeploy | Redeploy (sin traducir) |
+| Restart | **Reiniciar**, en el menú ⋮ del Panel del sitio |
+| Save | Guardar |
+| (despliegue exitoso) | Completado |
+| Advanced → Cron Jobs | Avanzado → Cron Jobs (sin traducir) |
+| List of Cron Jobs | Lista de Cron jobs |
+| View Output | Ver resultado |
+| (borrar una tarea) | Borrar |
+| (límites del plan) | Plan de hosting → Detalles del plan, y Plan de hosting → Uso de recursos |
+
+Los demás nombres de este documento salen de la documentación en inglés y **todavía no se vieron en el panel**: en pantalla pueden aparecer traducidos. Si no se encuentra uno, sacar una captura y consultar al técnico.
 
 Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 
@@ -55,7 +87,7 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 
 | ID | Procedimiento | Sitio | Quién | Cuándo |
 |----|---------------|-------|-------|--------|
-| PRO-01 | Crear un sitio desde GitHub | Los dos (una vez cada uno) | Dueño | Al comenzar la prueba técnica |
+| PRO-01 | Crear un sitio desde GitHub | Los dos (una vez cada uno) | Dueño | Testing: hecho. Producción: cuando haya en testing una versión funcional |
 | PRO-02 | Crear una base de datos | Los dos (una para cada uno) | Dueño | Al comenzar la prueba técnica |
 | PRO-03 | Cargar o cambiar variables de entorno | El que indique el técnico | Dueño | Cuando lo pida el técnico |
 | PRO-04 | Consultar los recursos del plan | — (es del plan) | Dueño | Una vez, en la prueba técnica |
@@ -75,7 +107,7 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 
 ### PRO-01. Crear un sitio desde GitHub
 
-- **Sitio:** los dos. Se hace primero para testing y después para producción.
+- **Sitio:** los dos. Primero testing (ya creado). **Producción se crea recién cuando haya en testing una versión funcional** (decisión del dueño): el dueño tiene que ver el sistema funcionando en testing "con lo básico", que acuerdan el dueño y el desarrollador. El técnico avisa cuándo, y en ese momento se hacen también las verificaciones de producción (05 §11).
 - **Cuándo:** una vez, al comenzar la prueba técnica.
 - **Antes:**
   - El técnico confirma por escrito que el esqueleto está listo y que las ramas `testing` y `produccion` existen en el repositorio. El técnico trabaja con la conexión a GitHub ya configurada en el equipo del dueño (QA-34).
@@ -83,7 +115,7 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
   - PRO-01 a PRO-05 los hace el dueño por su cuenta (QA-34). Si algo no coincide con lo que describe este documento, sacar una captura y consultar al técnico.
   - Hace falta poder entrar a la cuenta de GitHub dueña del repositorio, o que esa persona esté presente. Un plan de Hostinger se conecta a una sola cuenta de GitHub, que usan los dos sitios.
 - **Pasos:**
-  1. En hPanel, entrar a **Websites** → **Add Website** y elegir **Node.js web app**. En otra parte de la documentación de Hostinger, el mismo camino figura como **Create site** → **Web App**.
+  1. En hPanel, entrar a **Sitios web** → **Add Website** y elegir **Node.js web app**. En otra parte de la documentación de Hostinger, el mismo camino figura como **Create site** → **Web App**.
   2. En **Import your Git repository**, tocar **Connect with GitHub** (la segunda vez dirá **Continue with GitHub**). La primera vez se abre una ventana de GitHub que pide instalar la aplicación de Hostinger: elegir que tenga acceso **solo** al repositorio del sistema.
   3. Elegir el repositorio y tocar **Deploy**. Si no aparece, usar **Refresh repositories**.
   4. Revisar la configuración que propone Hostinger y dejarla así:
@@ -92,22 +124,23 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
      |-------|------------------|---------------------|
      | Branch | `testing` | `produccion` |
      | Node.js | 24 | 24 |
-     | Gestor de paquetes | npm | npm |
-     | Comando de build | `build` | `build` |
+     | Comando de instalación | `npm install` | `npm install` |
      | Archivo de entrada | `dist/server/index.js` | `dist/server/index.js` |
 
-     **Revisar dos veces el campo Branch**: es lo que separa un sitio del otro.
+     **Revisar dos veces el campo Branch**: es lo que separa un sitio del otro. **No hay campo para el comando de build**, y no hace falta buscarlo: el sistema se compila solo durante `npm install` (05 §9.2, OD-01).
   5. Cuando pida un dominio, elegir **Continue with temporary domain** (dirección gratuita `….hostingersite.com`). Para producción se hace lo mismo: el dominio propio se conecta después (PRO-06).
   6. Tocar **Deploy**. El primer despliegue va a fallar o mostrar un error hasta que se carguen la base y las variables (PRO-02 y PRO-03). Es esperable.
-  7. **Solo en el sitio de producción: apagar el despliegue automático.** Hostinger dice que se puede apagar, pero su documentación no indica dónde. El panel del sitio muestra una marca **Auto-deployment** cuando está activo. Buscar la opción en el panel del sitio, cerca de esa marca o en **Deployments** → **Deployment settings**. Si aparece, apagarla. Si no aparece, **no desconectar el repositorio**: sacar capturas y avisar al técnico (05 VP-11). En ese caso rige el **plan B** que aceptó el dueño (QA-33): producción se publica sola cada vez que el técnico sube una versión a `produccion`, y el técnico solo la sube cuando el dueño le dice "publicá". En el sitio de testing, el despliegue automático queda encendido.
-- **Devolver al técnico:** la dirección asignada a cada sitio (`https://….hostingersite.com`), una captura de la configuración del paso 4 de cada uno y una captura del paso 7 (dónde estaba la opción, o que no apareció).
+  7. Ir a **Variables de entorno**. Si Hostinger **precargó variables** que nadie cargó (pasó en testing, OD-02), no dejarlas así: en PRO-03 se revisan **todas**, una por una.
+  8. **En los dos sitios: desactivar las vistas previas de *pull requests*.** Menú ⋮ del Panel del sitio → **Desactivar las vistas previas de las solicitudes de extracción** (OD-06, 05 DA-23).
+  9. **Solo en el sitio de producción: apagar el despliegue automático.** Panel del sitio → botón **✓ Implementación automática ⌄** → **Desactivar el despliegue automático** (OD-05). Si no aparece, **no desconectar el repositorio**: sacar capturas y avisar al técnico (05 VP-11). En ese caso rige el **plan B** que aceptó el dueño (QA-33): producción se publica sola cada vez que el técnico sube una versión a `produccion`, y el técnico solo la sube cuando el dueño le dice "publicá". En el sitio de testing, el despliegue automático queda encendido.
+- **Devolver al técnico:** la dirección asignada a cada sitio (`https://….hostingersite.com`), una captura de la configuración del paso 4 de cada uno, la lista de variables precargadas si las hubo (paso 7) y capturas de los pasos 8 y 9.
 
 ### PRO-02. Crear una base de datos
 
 - **Sitio:** los dos. Una base para cada sitio, nunca compartida.
 - **Cuándo:** al comenzar la prueba técnica.
 - **Pasos** (repetir para cada sitio):
-  1. En hPanel, entrar a **Websites** → **Manage site** del sitio → **Databases**.
+  1. En hPanel, entrar a **Sitios web** → **Manage site** del sitio → **Bases de datos**.
   2. Crear una base nueva (según la pantalla, **MySQL Databases** → **Create database**, o **Add database** → **Create a new database** → **Continue**).
   3. Completar el nombre (`testing` para el sitio de testing, `juangriego` para el de producción), un usuario **distinto para cada base** y una contraseña segura **distinta para cada base**, y tocar **Create**. Hostinger agrega un prefijo al nombre y al usuario (por ejemplo, `u123456789_juangriego`).
   4. Anotar el **nombre completo de la base**, el **usuario completo** y la **contraseña** en un lugar seguro, indicando a qué sitio corresponde cada uno. Se usan en PRO-03.
@@ -119,7 +152,7 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 - **Cuándo:** después de PRO-02, y cada vez que el técnico pida agregar o cambiar una variable.
 - **Importante:** guardar las variables **vuelve a desplegar ese sitio** (ver §1.2). En producción, además, publica la última versión de la rama `produccion`. Por eso el técnico solo deja una versión en esa rama cuando pide publicarla (PRO-13).
 - **Pasos:**
-  1. En hPanel, abrir el panel del sitio y buscar la sección de **variables de entorno** (*environment variables*).
+  1. En hPanel, abrir el panel del sitio y entrar a **Variables de entorno**.
   2. Agregar las variables de a una, con el nombre exacto en mayúsculas:
 
      | Variable | Sitio de testing | Sitio de producción |
@@ -135,38 +168,51 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
      | `DIAGNOSTICO_TOKEN` | El texto que pase el técnico para testing | **Otro** texto, que pase el técnico para producción (página de diagnóstico aprobada en QA-22). Para desactivarla, borrar la variable. |
 
      Que `NODE_ENV` valga `production` también en el sitio de testing es correcto: indica que el sistema corre en el hosting y no en la computadora del técnico.
-  3. Guardar.
+  3. Revisar **todas** las variables que haya, no solo las de la tabla. Si alguna tiene otro valor, corregirla. Si hay una que no está en la tabla (por ejemplo `PORT` o `DB_NAME_TEST`), consultarle al técnico antes de borrarla.
+  4. Guardar.
+- **Si después de guardar el sitio no arranca:** en **Registros de runtime** el sistema deja el nombre de la variable que tiene un valor que no corresponde al hosting (por ejemplo, `AMBIENTE=desarrollo` o una `PUBLIC_BASE_URL` sin `https://`). Corregirla y guardar de nuevo.
 - **Devolver al técnico:** confirmación, sitio y hora en que se guardaron, para que verifique el despliegue.
 
 ### PRO-04. Consultar los recursos del plan
 
-- **Sitio:** ninguno en particular. Los recursos son del plan y los comparten los dos sitios.
-- **Cuándo:** una vez, en la prueba técnica (VP-01).
-- **Pasos:** en hPanel, abrir la sección de uso o recursos del plan de hosting y sacar capturas de los límites que figuren: memoria (RAM), CPU, procesos, *entry processes*, espacio en disco, tamaño máximo de base de datos, cantidad de sitios y de tareas cron.
+- **Sitio:** ninguno en particular. Los recursos son del plan, y los comparten los dos sitios y los demás sitios del dueño.
+- **Cuándo:** una vez en la prueba técnica (VP-01: **hecho** el 2026-11-28, OD-10), y otra vez cuando el técnico lo pida para vigilar los inodos (05 §10.5).
+- **Pasos:**
+  1. En hPanel, entrar a **Plan de hosting** → **Detalles del plan** y sacar captura de la sección "Detalles del hosting".
+  2. Entrar a **Plan de hosting** → **Uso de recursos** y sacar captura de todos los gráficos: RAM, CPU, procesos, *PHP workers*, disco, **inodos**, E/S e IOPS.
+- **Faltan dos datos**, que no figuran en esas pantallas: cuántas tareas cron permite el plan y el tamaño máximo de una base de datos. Si aparecen en **Bases de datos** o en **Avanzado** → **Cron Jobs**, mandar la captura.
 - **Devolver al técnico:** las capturas.
 
 ### PRO-05. Programar las tareas automáticas (cron)
 
-- **Sitio:** los dos, con las tareas que indica la tabla.
-- **Cuándo:** una vez, en la prueba técnica.
-- **Antes:** el técnico pasa por escrito la ruta de cada script y el horario.
+- **Sitio:** los dos, con las tareas que indica la tabla. **Testing: hecho** el 2026-11-28 (OD-11). Producción: al crearlo.
+- **Cuándo:** una vez por sitio.
+- **Antes:** el técnico pasa por escrito el nombre del script de cada tarea y el horario.
 - **Pasos:**
-  1. En el panel del sitio, entrar a **Advanced** → **Cron Jobs**. El comando de Node.js aparece cargado.
-  2. Para cada tarea, completar la ruta del script y el horario que pasó el técnico, y tocar **Save**. **Los horarios de Hostinger son en hora UTC**, 3 horas más que la hora de Argentina: el técnico ya los pasa convertidos.
+  1. En el panel del sitio, entrar a **Avanzado** → **Cron Jobs** (sin traducir). Se abre el formulario "Creá un nuevo Cron Job".
+  2. Elegir el tipo **Node.js**, no "Personalizado". El panel muestra una parte fija del comando, que no se edita, y deja una parte editable al final.
+  3. En la parte editable de **Comando a ejecutar**, escribir **solo el nombre del script**, sin carpetas:
 
-     | Tarea | Sitio | Horario (UTC) | Equivale en Argentina |
-     |-------|-------|---------------|-----------------------|
-     | Limpieza | Los dos | Todos los días, 12:00 | 09:00 |
-     | Precalentamiento (solo si el técnico lo indica) | Producción | Jueves, viernes y sábados, 22:00 | 19:00 |
+     | Tarea | Sitio | Script | Minuto | Hora | Día, Mes, Día de la semana | Equivale en Argentina |
+     |-------|-------|--------|--------|------|----------------------------|-----------------------|
+     | Limpieza | Los dos | `cl.js` | `0` (`:00`) | `12` | La opción general de cada uno | Todos los días a las 09:00 |
+     | Precalentamiento (solo si el técnico lo indica) | Producción | El que indique el técnico | El técnico lo pasa | El técnico lo pasa | El técnico lo pasa | Jueves a sábados, 19:00 |
 
-- **Devolver al técnico:** captura de la lista de tareas de cada sitio. Si una tarea falla, su resultado se ve en **Cron Jobs** → **List of Cron Jobs** → **View Output**: mandar una captura.
+     - **Los horarios de Hostinger son en hora UTC**, 3 horas más que la hora de Argentina. El técnico ya los pasa convertidos.
+     - **No usar "Opciones Comunes"**: no tiene la opción de las 12:00.
+     - En **Día de la semana**, la opción general se llama **"Todos los días lab…"**. Es una mala traducción: guarda "todos los días" (`*`), no solo los días laborables. Es la opción correcta.
+  4. Tocar **Guardar**. Debe aparecer el aviso "Cron job creado correctamente".
+  5. En **Lista de Cron jobs**, confirmar que la columna **Tiempo** dice `0 12 * * *` y que el comando termina en `/cl.js`.
+- **Si al guardar aparece "The command field must not be greater than 255 characters":** el comando completo tiene un límite de 255 caracteres, y el panel incluye el dominio del sitio dos veces (05 H-25). No probar otros nombres ni el tipo "Personalizado": mandar la captura al técnico.
+- **No borrar ni editar** una tarea guardada, salvo que el técnico lo pida (botón **Borrar** de la fila).
+- **Devolver al técnico:** captura de la **Lista de Cron jobs** de cada sitio. Si el técnico lo pide, el resultado de una ejecución se ve con el botón **Ver resultado** de la fila: mandar esa captura.
 
 ### PRO-06. Conectar el dominio propio y activar el certificado SSL
 
 - **Sitio:** **solo producción**. El sitio de testing sigue en su dirección gratuita.
 - **Cuándo:** cuando el dominio esté listo (QA-01). Conviene hacerlo antes de la puesta en marcha.
 - **Pasos:**
-  1. En hPanel, en la lista **Websites**, abrir el menú ⋮ del **sitio de producción** → **Connect domain** (o, desde el panel del sitio, **Connect domain**).
+  1. En hPanel, en la lista **Sitios web**, abrir el menú ⋮ del **sitio de producción** → **Connect domain** (o, desde el panel del sitio, **Connect domain**).
   2. Seguir los pasos para conectar el dominio. Para el certificado, el dominio tiene que apuntar a Hostinger y el cambio tiene que haberse propagado, lo que puede tardar.
   3. Según Hostinger, el certificado se instala solo al conectar el dominio a la app. Para confirmarlo, entrar a **Security** → **SSL** del sitio: el estado debe ser **Active**. Si no lo es, tocar **Install SSL**. Activar **Force HTTPS**.
   4. Cambiar la variable `PUBLIC_BASE_URL` de producción a `https://<dominio>` (PRO-03), preferentemente con el local cerrado.
@@ -178,7 +224,7 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 - **Sitio:** **solo producción**. La base de testing no hace falta copiarla.
 - **Cuándo:** una vez por mes, por ejemplo el primer lunes de cada mes (RNF-12).
 - **Pasos:**
-  1. En hPanel, entrar a **Websites** → **Manage site** del **sitio de producción** y buscar **Backups** en el menú lateral.
+  1. En hPanel, entrar a **Sitios web** → **Manage site** del **sitio de producción** y buscar **Backups** en el menú lateral.
   2. En **Restore and download**, elegir **Database backups**.
   3. Elegir la fecha más reciente y la base de producción (`…_juangriego`), y tocar **Download database**. Cuando esté lista, tocar **Download**. El archivo tiene extensión `.sql.gz`.
   4. Renombrar el archivo con la fecha (por ejemplo, `juangriego_2027-01-04.sql.gz`) y guardarlo **en dos lugares fuera del hosting**: la computadora del gerente y un *pendrive* o una nube personal.
@@ -190,7 +236,7 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 - **Sitio:** **producción**.
 - **Cuándo:** cuando el técnico avisa que la versión lista para publicar trae cambios en la base de datos. Se hace antes de PRO-13. La versión ya se probó en el sitio de testing.
 - **Pasos:**
-  1. En hPanel, entrar a **Websites** → **Manage site** del sitio de producción → **Backups**.
+  1. En hPanel, entrar a **Sitios web** → **Manage site** del sitio de producción → **Backups**.
   2. En **Create Backup**, tocar **Select** y después **Continue**.
   3. Esperar a que termine: según Hostinger, puede tardar de unos minutos a unas horas. Solo se puede hacer una copia manual cada 24 horas.
 - **Devolver al técnico:** la confirmación de que la copia terminó. Recién entonces se publica la versión (PRO-13).
@@ -200,8 +246,8 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 - **Sitio:** el que indique el técnico.
 - **Cuándo:** cuando el técnico lo pide, porque una versión no quedó activa o el sitio muestra errores.
 - **Pasos:**
-  1. En el panel del sitio, entrar a **Deployments**. Sacar una captura del último despliegue. Si dice **Build failed**, abrirlo y sacar captura del detalle.
-  2. Para los logs del sitio en funcionamiento, entrar a **Runtime Logs** en el menú lateral. Elegir el rango de tiempo que indique el técnico y tocar **Download logs**.
+  1. En el panel del sitio, entrar a **Despliegues**. Sacar una captura del último despliegue. Si dice **Falló la compilación**, abrir sus **Detalles de la implementación** y mandar los **Registros de compilación**.
+  2. Para los logs del sitio en funcionamiento, entrar a **Registros de runtime** en el menú lateral. Elegir el rango de tiempo que indique el técnico y tocar **Download logs**.
   3. Si el técnico lo pide, tocar **Redeploy** para reintentar el despliegue. En producción, Redeploy publica la última versión de la rama `produccion` (PRO-13).
 - **Devolver al técnico:** las capturas y el archivo descargado (`…-runtime-logs.txt`), indicando de qué sitio son.
 
@@ -236,7 +282,7 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 
 - **Sitio:** el que indique el técnico.
 - **Cuándo:** solo si el técnico lo pide. En producción, preferentemente con el local cerrado, salvo una urgencia.
-- **Pasos:** en el panel del sitio, tocar **Restart**.
+- **Pasos:** en el Panel del sitio, abrir el menú ⋮ y tocar **Reiniciar**.
 - **Devolver al técnico:** el sitio y la hora en que se reinició.
 
 ### PRO-13. Publicar una versión en producción
@@ -247,12 +293,12 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
   - El técnico cuenta qué cambia y si trae cambios en la base de datos. Si trae, primero hacer la copia manual (PRO-08).
   - **Recordatorio:** publicar reinicia el sitio por unos momentos. Si el local está abierto, quien esté cargando un pedido o cobrando puede tener que repetirlo. Conviene publicar **con el local cerrado** o en un momento sin pedidos en curso. Es una recomendación: la decisión es del dueño.
 - **Pasos:**
-  1. En el panel del **sitio de producción**, tocar **Redeploy** (en el panel del sitio o en **Deployments**). Publica la última versión de la rama `produccion`.
-  2. Esperar a que termine. En **Deployments**, el último despliegue debe figurar como terminado y no como **Build failed**.
+  1. En el panel del **sitio de producción**, tocar **Redeploy** (en el panel del sitio o en **Despliegues**). Publica la última versión de la rama `produccion`.
+  2. Esperar a que termine. En **Despliegues**, el último despliegue debe figurar como **Completado**, no como **Falló la compilación**.
   3. Avisar al técnico.
-- **Si dice Build failed:** producción sigue funcionando con la versión anterior. Mandarle al técnico las capturas de PRO-09.
+- **Si dice Falló la compilación:** producción sigue funcionando con la versión anterior. Mandarle al técnico las capturas de PRO-09.
 - **Devolver al técnico:** la hora de publicación. El técnico verifica la versión en producción y confirma.
-- **Con el plan B** (si en PRO-01, paso 7, no se pudo apagar el despliegue automático): en lugar de los pasos 1 y 2, el dueño le dice al técnico "publicá". El técnico sube la versión a `produccion`, se publica sola, y el técnico avisa cuando terminó. El recordatorio del horario vale igual.
+- **Con el plan B** (si en PRO-01, paso 9, no se pudo apagar el despliegue automático): en lugar de los pasos 1 y 2, el dueño le dice al técnico "publicá". El técnico sube la versión a `produccion`, se publica sola, y el técnico avisa cuando terminó. El recordatorio del horario vale igual.
 
 ## 4. Fuentes
 

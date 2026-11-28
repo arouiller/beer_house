@@ -28,6 +28,10 @@
 | 1.2.13  | 2026-11-28 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (1.5.0) y 06 (1.3.1) tras aplicar las respuestas del desarrollador (QA-19, QA-20) y QA-33. |
 | 1.2.14  | 2026-11-28 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (1.5.1) y 06 (1.3.2) tras registrar QA-34. |
 | 1.2.15  | 2026-11-28 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (1.5.2): GitHub Actions no se activa (QA-34). |
+| 1.2.16  | 2026-11-28 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (1.6.0) y 06 (1.4.0) tras aplicar las observaciones del primer despliegue de testing (OD-01 a OD-06). |
+| 1.2.17  | 2026-11-28 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (1.6.1) y 06 (1.4.1): producción se crea recién cuando haya en testing una versión funcional. |
+| 1.2.18  | 2026-11-28 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (1.7.0) y 06 (1.5.0) tras aplicar la revisión del desarrollador, los resultados de la prueba técnica y las rondas 2 y 3 del despliegue. |
+| 1.2.19  | 2026-11-28 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (1.7.1) tras revisar la entrega de prototipos 2. |
 
 ---
 
@@ -72,13 +76,13 @@ La fila más reciente va al final de la tabla. Cada documento versiona por separ
 
 | Documento | Versión vigente |
 |-----------|-----------------|
-| 00 Índice | 1.2.15 |
+| 00 Índice | 1.2.19 |
 | 01 Requerimientos | 1.9.0 |
 | 02 Casos de uso | 1.10.0 |
 | 03 Flujos operativos | 1.6.0 |
 | 04 Modelo conceptual | 1.4.4 |
-| 05 Arquitectura | 1.5.2 |
-| 06 Procedimientos en el hosting | 1.3.2 |
+| 05 Arquitectura | 1.7.1 |
+| 06 Procedimientos en el hosting | 1.5.0 |
 
 ## 4. Convención de identificadores
 
