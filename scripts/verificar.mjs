@@ -32,8 +32,17 @@ try {
   correr(`git clone --quiet --no-hardlinks "${raiz}" .`);
   correr(`git checkout --quiet ${commit}`);
 
+  // La huella se toma ANTES de instalar: es la que da `npm run huella` en el
+  // commit. Si npm install modifica algún archivo (por ejemplo, el lockfile),
+  // la del build sería otra y no se podría saber qué versión quedó activa.
+  const { huella } = calcularHuella(carpeta);
+
   paso('npm install con NODE_ENV=production (como Hostinger: el postinstall compila)');
   correr('npm install --no-audit --no-fund', { NODE_ENV: 'production' });
+  const modificados = execSync('git status --porcelain', { cwd: carpeta }).toString().trim();
+  if (modificados) {
+    throw new Error(`npm install modificó archivos del repositorio (regenerar y commitear):\n${modificados}`);
+  }
 
   for (const archivo of ['dist/server/index.js', 'dist/server/cron/limpieza.js', 'dist/web/index.html', 'dist/build-info.json']) {
     if (!existsSync(join(carpeta, archivo))) {
@@ -41,7 +50,6 @@ try {
     }
   }
   const info = JSON.parse(readFileSync(join(carpeta, 'dist/build-info.json'), 'utf8'));
-  const { huella } = calcularHuella(carpeta);
   if (info.huella !== huella) {
     throw new Error(`La huella del build (${info.huella}) no coincide con la del código (${huella}).`);
   }

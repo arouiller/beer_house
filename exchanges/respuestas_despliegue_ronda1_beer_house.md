@@ -15,7 +15,7 @@
 | Resueltas en el código | OD-01, OD-02 |
 | Para el arquitecto | OD-03 a OD-06. No las respondo. |
 
-**Versión que las resuelve:** la publicada en la rama `testing` con este documento. **Huella del código:** `4d99da663dd7f737`.
+**Versión que las resuelve:** la publicada en la rama `testing` con este documento. **Huella del código:** `ba0a162bf9ceae80`.
 
 ---
 
