@@ -12,11 +12,13 @@
     "dev:server": "tsx watch src/server/index.ts",
     "dev:web": "vite",
     "build": "tsc -p tsconfig.server.json && vite build && node scripts/build-info.mjs",
+    "postinstall": "npm run build",
     "start": "node dist/server/index.js",
     "typecheck": "tsc -p tsconfig.json && tsc -p src/web/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verificar": "node scripts/verificar.mjs"
+    "verificar": "node scripts/verificar.mjs",
+    "huella": "node scripts/huella.mjs"
   },
   "dependencies": {
     "express": "^5.3.0",

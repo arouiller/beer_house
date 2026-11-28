@@ -1,22 +1,24 @@
 // Verificación local antes de cada push a testing (05 DA-21, §9.4 paso 1).
 //
-// Reproduce lo que hace Hostinger sobre el último commit, en una carpeta limpia:
+// Reproduce lo que hace Hostinger sobre el último commit, en una carpeta limpia
+// (lo observado en el primer despliegue, OD-01):
 //   1. git clone del commit actual (lo que no está commiteado no cuenta)
-//   2. npm ci con NODE_ENV=production (O-1: sin .npmrc fallaría el build)
-//   3. npm run build y control de los archivos que espera el panel (06 PRO-01)
+//   2. `npm install` con NODE_ENV=production. Hostinger no tiene comando de
+//      build: compila el postinstall. Sin el .npmrc (O-1), faltarían TypeScript y Vite.
+//   3. comprueba que existan el archivo de entrada y lo demás que necesita el sitio
 //   4. todas las pruebas, contra la base de prueba del .env
 //
 // Uso: npm run verificar
 import { execSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, copyFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { calcularHuella } from './huella.mjs';
 
 const raiz = resolve('.');
 const carpeta = mkdtempSync(join(tmpdir(), 'beer-verificar-'));
 const paso = (t) => console.log(`\n=== ${t}`);
-const correr = (cmd, env = {}) =>
-  execSync(cmd, { cwd: carpeta, stdio: 'inherit', env: { ...process.env, ...env } });
+const correr = (cmd, env = {}) => execSync(cmd, { cwd: carpeta, stdio: 'inherit', env: { ...process.env, ...env } });
 
 let ok = false;
 try {
@@ -30,18 +32,18 @@ try {
   correr(`git clone --quiet --no-hardlinks "${raiz}" .`);
   correr(`git checkout --quiet ${commit}`);
 
-  paso('npm ci con NODE_ENV=production (como Hostinger)');
-  correr('npm ci --no-audit --no-fund', { NODE_ENV: 'production' });
-  for (const herramienta of ['typescript', 'vite']) {
-    if (!existsSync(join(carpeta, 'node_modules', herramienta))) {
-      throw new Error(`npm ci no instaló ${herramienta}: el build fallaría en Hostinger (revisar .npmrc).`);
+  paso('npm install con NODE_ENV=production (como Hostinger: el postinstall compila)');
+  correr('npm install --no-audit --no-fund', { NODE_ENV: 'production' });
+
+  for (const archivo of ['dist/server/index.js', 'dist/server/cron/limpieza.js', 'dist/web/index.html', 'dist/build-info.json']) {
+    if (!existsSync(join(carpeta, archivo))) {
+      throw new Error(`Falta ${archivo} después de npm install: Hostinger daría "Entry file not found".`);
     }
   }
-
-  paso('npm run build con NODE_ENV=production');
-  correr('npm run build', { NODE_ENV: 'production' });
-  for (const archivo of ['dist/server/index.js', 'dist/server/cron/limpieza.js', 'dist/web/index.html', 'dist/build-info.json']) {
-    if (!existsSync(join(carpeta, archivo))) throw new Error(`Falta ${archivo} después del build.`);
+  const info = JSON.parse(readFileSync(join(carpeta, 'dist/build-info.json'), 'utf8'));
+  const { huella } = calcularHuella(carpeta);
+  if (info.huella !== huella) {
+    throw new Error(`La huella del build (${info.huella}) no coincide con la del código (${huella}).`);
   }
 
   paso('Pruebas');
@@ -49,7 +51,7 @@ try {
   correr('npm test', { NODE_ENV: 'test' });
 
   ok = true;
-  paso(`Verificación correcta: ${commit.slice(0, 12)} se puede subir a testing.`);
+  paso(`Verificación correcta: ${commit.slice(0, 12)} (huella ${huella}) se puede subir a testing.`);
 } catch (e) {
   console.error(`\nVerificación fallida: ${e instanceof Error ? e.message : e}`);
   process.exitCode = 1;

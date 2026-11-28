@@ -1,5 +1,9 @@
 # Copiar a .env para desarrollo local. En Hostinger estas variables las carga
 # el dueño en el panel (06 PRO-03); el archivo .env no se usa allí.
+#
+# No se llama .env.example a propósito: Hostinger precarga en el sitio nuevo
+# las variables de un archivo con ese nombre, con estos valores de desarrollo
+# (OD-02). No volver a ponerle un nombre que empiece con ".env".
 
 # desarrollo | testing | produccion (DA-22). En la computadora del técnico, desarrollo.
 AMBIENTE=desarrollo

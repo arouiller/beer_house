@@ -41,6 +41,24 @@ export function leerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Configuración inválida. Revisar las variables de entorno (06 PRO-03). ${faltan}`);
   }
   const v = r.data;
+
+  // En el hosting (NODE_ENV=production) no se aceptan los valores de la
+  // computadora del técnico. Hostinger puede precargar variables de un archivo
+  // de ejemplo (OD-02): si quedaran sin corregir, el sistema no arranca y no
+  // toca la base, en lugar de grabarle una marca de ambiente equivocada (DA-22).
+  if (v.NODE_ENV === 'production') {
+    const errores: string[] = [];
+    if (v.AMBIENTE === 'desarrollo') {
+      errores.push('AMBIENTE vale "desarrollo": en Hostinger tiene que ser "testing" o "produccion"');
+    }
+    if (!v.PUBLIC_BASE_URL.startsWith('https://')) {
+      errores.push(`PUBLIC_BASE_URL tiene que empezar con https:// (vale "${v.PUBLIC_BASE_URL}")`);
+    }
+    if (errores.length > 0) {
+      throw new Error(`Configuración inválida para el hosting. Revisar las variables de entorno (06 PRO-03). ${errores.join('; ')}.`);
+    }
+  }
+
   return {
     nodeEnv: v.NODE_ENV,
     ambiente: v.AMBIENTE,

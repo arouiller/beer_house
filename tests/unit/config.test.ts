@@ -28,6 +28,23 @@ describe('leerConfig (06 PRO-03)', () => {
     expect(() => leerConfig({ AMBIENTE: 'testing' })).toThrow(/DB_HOST.*DB_NAME/s);
   });
 
+  it('en el hosting no arranca con AMBIENTE=desarrollo (OD-02)', () => {
+    expect(() => leerConfig({ ...base, NODE_ENV: 'production', AMBIENTE: 'desarrollo' })).toThrow(/AMBIENTE vale "desarrollo"/);
+  });
+
+  it('en el hosting exige PUBLIC_BASE_URL con https (OD-02)', () => {
+    expect(() => leerConfig({ ...base, NODE_ENV: 'production', PUBLIC_BASE_URL: 'http://localhost:5173' })).toThrow(/https:\/\//);
+  });
+
+  it('las variables que precargó Hostinger desde el ejemplo se rechazan juntas (OD-02)', () => {
+    const precargadas = { ...base, NODE_ENV: 'production', AMBIENTE: 'desarrollo', PUBLIC_BASE_URL: 'http://localhost:5173' };
+    expect(() => leerConfig(precargadas)).toThrow(/AMBIENTE.*PUBLIC_BASE_URL/s);
+  });
+
+  it('con valores correctos arranca en el hosting', () => {
+    expect(leerConfig({ ...base, NODE_ENV: 'production' }).ambiente).toBe('testing');
+  });
+
   it('un DIAGNOSTICO_TOKEN vacío equivale a no tenerlo', () => {
     expect(leerConfig({ ...base, DIAGNOSTICO_TOKEN: '   ' }).diagnosticoToken).toBeUndefined();
     expect(leerConfig({ ...base, DIAGNOSTICO_TOKEN: ' abc ' }).diagnosticoToken).toBe('abc');

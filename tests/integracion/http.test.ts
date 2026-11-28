@@ -24,7 +24,7 @@ async function levantar(cfg: Config, opciones: { conWeb?: boolean; rutaQueFalla?
   const app = crearApp({
     config: cfg,
     db,
-    build: { version: '0.0.0', commit: 'abc123', origen_commit: 'git', construido_en: null },
+    build: { version: '0.0.0', commit: 'abc123', origen_commit: 'git', huella: 'h1', construido_en: null },
     arranqueEn: new Date(),
     carpetaWeb: opciones.conWeb === false ? join(carpetaWeb, 'no-existe') : carpetaWeb,
   });

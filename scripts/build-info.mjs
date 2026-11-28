@@ -1,12 +1,11 @@
-// Escribe dist/build-info.json con la versión y el commit del build.
+// Escribe dist/build-info.json con la versión, el commit y la huella del build.
 //
-// Todavía no se sabe si el build de Hostinger tiene acceso a la carpeta .git.
-// Se prueba en este orden y se informa de dónde salió el dato (VP-04):
-//   1. git rev-parse HEAD
-//   2. variables de entorno que suelen definir las plataformas de despliegue
-//   3. "desconocido"
+// En Hostinger el build corre sin la carpeta .git (OD-01), así que el commit
+// puede quedar "desconocido". La huella del código siempre se puede calcular:
+// el técnico la compara con `npm run huella` en el commit que subió.
 import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { calcularHuella } from './huella.mjs';
 
 function commitDesdeGit() {
   try {
@@ -27,8 +26,9 @@ if (!commit) {
 }
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
-const info = { version, commit, origen_commit: origen, construido_en: new Date().toISOString() };
+const { huella } = calcularHuella();
+const info = { version, commit, origen_commit: origen, huella, construido_en: new Date().toISOString() };
 
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/build-info.json', JSON.stringify(info, null, 2));
-console.log(`build-info: ${version} ${commit.slice(0, 12)} (${origen})`);
+console.log(`build-info: ${version} ${commit.slice(0, 12)} (${origen}) huella ${huella}`);

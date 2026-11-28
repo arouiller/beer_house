@@ -22,9 +22,9 @@ Todavía no tiene funcionalidades del negocio.
 ## Desarrollo
 
 ```sh
-cp .env.example .env     # completar DB_PASSWORD
-npm install
-npm run dev              # servidor en :3000 y Vite en :5173
+cp variables-entorno.ejemplo .env   # completar DB_PASSWORD
+npm install                         # instala y compila (postinstall)
+npm run dev                         # servidor en :3000 y Vite en :5173
 ```
 
 Abrir `http://localhost:5173/app/`. La carta está en `http://localhost:5173/carta`.
@@ -40,7 +40,10 @@ La base de `DB_NAME` se migra sola al arrancar. Las pruebas usan otra base, `DB_
 | `npm start` | Arranca lo compilado: `node dist/server/index.js` |
 | `npm test` | Pruebas unitarias y de integración (Vitest, contra la base de prueba) |
 | `npm run typecheck` | Verifica los tipos del servidor, las pruebas y la app |
-| `npm run verificar` | **Antes de cada push a `testing`** (DA-21): clona el último commit en limpio, `npm ci` y build con `NODE_ENV=production` como Hostinger, y todas las pruebas |
+| `npm run verificar` | **Antes de cada push a `testing`** (DA-21): clona el último commit en limpio y hace lo mismo que Hostinger (`npm install` con `NODE_ENV=production`, que compila por el `postinstall`), comprueba que exista el archivo de entrada y corre todas las pruebas |
+| `npm run huella` | Huella del código. Se compara con la que muestra `/api/diagnostico` para saber qué versión quedó activa: Hostinger compila sin `.git` y no sabe el commit (OD-01) |
+
+**Por qué hay un `postinstall`:** el panel de Hostinger no tiene un campo para el comando de build. Solo corre `npm install` y después arranca el archivo de entrada (OD-01). El `postinstall` compila al terminar la instalación, así `dist/server/index.js` existe cuando Hostinger lo busca.
 
 ## Ramas
 

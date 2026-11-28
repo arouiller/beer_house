@@ -6,6 +6,8 @@ export type InfoBuild = {
   version: string;
   commit: string;
   origen_commit: string;
+  /** Hash de los archivos fuente. Se compara con `npm run huella` (OD-01). */
+  huella: string;
   construido_en: string | null;
 };
 
@@ -22,5 +24,5 @@ export function leerInfoBuild(): InfoBuild {
       // Probar la siguiente ruta.
     }
   }
-  return { version: 'desarrollo', commit: 'sin-build', origen_commit: 'ninguno', construido_en: null };
+  return { version: 'desarrollo', commit: 'sin-build', origen_commit: 'ninguno', huella: 'sin-build', construido_en: null };
 }
