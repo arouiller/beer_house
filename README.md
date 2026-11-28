@@ -17,7 +17,7 @@ Todavía no tiene funcionalidades del negocio.
 ## Requisitos
 
 - Node.js 24 (la versión que usa Hostinger, H-01).
-- MySQL o MariaDB local, con el **mismo motor y versión** que el hosting (VP-03). Hasta conocerlos se usa MariaDB 10.11.
+- **MariaDB 11.8.9** local: el mismo motor y versión que el hosting (VP-03, medido en el sitio de testing).
 
 ## Desarrollo
 

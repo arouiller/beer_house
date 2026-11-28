@@ -123,6 +123,11 @@ describe('carta QR (DA-16, 05 §7.4)', () => {
     expect(etag).toBeTruthy();
     const r2 = await fetch(`${url}/carta`, { headers: { 'If-None-Match': etag! } });
     expect(r2.status).toBe(304);
+    // Como lo devuelve el navegador detrás de la CDN de Hostinger.
+    const r3 = await fetch(`${url}/carta`, { headers: { 'If-None-Match': `W/${etag}` } });
+    expect(r3.status).toBe(304);
+    const r4 = await fetch(`${url}/carta`, { headers: { 'If-None-Match': 'W/"otra-version"' } });
+    expect(r4.status).toBe(200);
   });
 
   it('la foto se sirve con caché larga e inmutable', async () => {

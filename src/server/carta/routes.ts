@@ -64,7 +64,10 @@ export function rutasCarta(ambiente: string): Router {
   r.get('/carta', (req, res) => {
     res.set('ETag', etag);
     res.set('Cache-Control', 'no-cache');
-    if (req.get('if-none-match') === etag) {
+    // La CDN de Hostinger (hcdn) entrega el ETag como débil (W/"…"), y el
+    // navegador lo devuelve así: se compara sin el prefijo W/.
+    const recibidos = (req.get('if-none-match') ?? '').split(',').map((e) => e.trim().replace(/^W\//, ''));
+    if (recibidos.includes(etag) || recibidos.includes('*')) {
       res.status(304).end();
       return;
     }
