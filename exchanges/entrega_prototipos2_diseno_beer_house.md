@@ -8,6 +8,8 @@
 | 1.1.0   | 2026-11-28 | Claude (diseñador UX) | El dueño aprueba los prototipos y responde D-3. Registra sus decisiones sobre §6 del pedido de versión funcional, para que las aplique el arquitecto (nueva §6). |
 | 1.2.0   | 2026-11-28 | Claude (diseñador UX) | Por las decisiones C y E del dueño: cobro con descuentos combinados (§2.5) y menú del usuario con cambio de rol (§2.6). La pantalla de elegir contraseña suma el modo para cambiar la propia. Pendientes de aprobación del dueño. |
 | 1.2.1   | 2026-11-28 | Claude (diseñador UX) | El dueño aprueba el cobro y el menú del usuario, con los motivos de descuento propuestos. |
+| 1.3.0   | 2026-11-28 | Claude (diseñador UX) | Responde DV-04 y opina sobre DV-02, de la [respuesta del desarrollador](respuesta_pedido_version_funcional_beer_house.md). Prototipo de la franja "Para entregar" (P-18, RF-COM-11) en un listado de mesas nuevo (nueva §7). Pendiente de aprobación del dueño. |
+| 1.3.1   | 2026-11-28 | Claude (diseñador UX) | El dueño aprueba el listado de mesas con la franja "Para entregar". |
 
 ---
 
@@ -26,6 +28,7 @@ Las pantallas están en [ux/prototipos_2/](../ux/prototipos_2/index.html). Se ab
 | Disponibilidad | `Disponibilidad.html`, con `?rol=barman`, `cocinero` o `gerente` | CU-05 | Está en la versión funcional (§2.1, n.º 5) y no tenía prototipo |
 | Elegir contraseña | `CambioClave.html`; con `?modo=propia`, cambiar la propia | CU-01 2b, RF-ACC-07 | Está en la versión funcional (§2.1, n.º 1) y era una corrección pendiente de prototipos 1 |
 | Cobro (1.2.0) | `Cobro.html`, con `?simular=items-nuevos` o `ya-cobrada` | CU-16 | El dueño incluyó los descuentos (§6, punto C). Reemplaza al cobro de prototipos 1 |
+| Mesas, con "Para entregar" (1.3.0) | `Mesas.html`, con `?franja=false` sin ítems | CU-12 1a, RF-COM-11 | P-18, pedido por el analista. Reemplaza al listado de mesas de prototipos 1 |
 | Menú del usuario (1.2.0) | `MenuUsuario.html`, con `?perfil=sofi`, `rosa` o `ana` | CU-02, RN-19 | El dueño incluyó el cambio de rol (§6, punto E). No tenía prototipo |
 
 Como en prototipos 1, **mandan los documentos** donde no coincidan. Los colores y las medidas están en variables, en `ux/prototipos_2/estilos.css`. Hoy `src/web/theme/tema.css` tiene colores parecidos pero no iguales (por ejemplo, el fondo es `#16100b` en lugar de `#15110E`, y el acento es `#e8a33d` en lugar de `#F2A93B`). Conviene tomar los valores de `estilos.css`. Las tipografías cargan solo los cuatro pesos de QA-17.
@@ -111,7 +114,9 @@ Como en prototipos 1, **mandan los documentos** donde no coincidan. Los colores 
 | Pantalla | Cambio |
 |----------|--------|
 | Comandas (barra y cocina) | Agregar en la cabecera un botón **Disponibilidad**, junto a "Cambiar de usuario". |
-| Panel de la jornada y demás pantallas del gerente | "Administración" abre un submenú con Usuarios, Carta, Mesas y sectores, Medios de pago y Configuración, como en prototipos 2. |
+| Panel de la jornada y demás pantallas del gerente | "Administración" abre un submenú con Usuarios y Carta, como en prototipos 2. Mesas y sectores, Medios de pago y Configuración se agregan cuando entren (DV-04, 1.3.0). |
+| Listado de mesas | **Reemplazado** por el de prototipos 2 (1.3.0), con la franja "Para entregar". |
+| Cuentas de barra | Lleva arriba la misma franja "Para entregar" que el listado de mesas (1.3.0). |
 | Ingreso (Main) | Después de validar una contraseña temporal, pasa a la pantalla de elegir contraseña y recién después a elegir el rol. |
 | Cobro | **Reemplazado** por el de prototipos 2 (1.2.0). |
 | Todas las pantallas internas | La marca de usuario y rol abre el menú del usuario de prototipos 2 (1.2.0). |
@@ -182,3 +187,38 @@ Quedan para después de la versión funcional, en el orden de las [respuestas de
   - **C dentro:** el prototipo de cobro de prototipos 1 admite **un solo descuento**. La regla vigente (QA-07, RN-16) admite uno por ítem y uno sobre la cuenta, que se calcula después de los de ítem. **Resuelto en 1.2.0** con el cobro de prototipos 2 (§2.5).
   - **E dentro:** prototipos 1 solo menciona el cambio de rol en el texto del ingreso. **Resuelto en 1.2.0** con el menú del usuario (§2.6).
   - **A y B:** ya tienen prototipo (detalle de cuenta y panel de la jornada).
+
+## 7. Respuestas al desarrollador y franja "Para entregar" (1.3.0)
+
+Responde a la [respuesta del desarrollador](respuesta_pedido_version_funcional_beer_house.md) (1.0.0), §4, y al pedido del analista sobre P-18 en sus [respuestas al desarrollador](respuestas_analista_desarrollador_beer_house.md) (1.1.0).
+
+### DV-04. Opciones de Administración que no entran
+
+- **Respuesta:** **sí, se acepta la propuesta.** En esta versión el submenú muestra solo Usuarios y Carta. Una opción visible que no hace nada genera consultas y parece una falla. Las demás se agregan cuando entren.
+- **Aplicado:** `Usuarios.html` y `Carta.html` de prototipos 2, y §3 de esta entrega.
+
+### DV-02. Disponibilidad del producto y de sus presentaciones
+
+Es una consulta para el arquitecto. Opino porque cambia lo que se ve en dos pantallas del diseño.
+
+- **Opinión del diseñador:** **de acuerdo con las dos marcas.** No cambia lo que ve el cliente ni lo que ve el mozo, y evita perder qué presentaciones estaban agotadas.
+- **Ajuste en el prototipo de Disponibilidad:** antes, al agotarse la última presentación, el prototipo marcaba el producto entero. Ahora sigue la propuesta:
+  - cada botón cambia solo su marca, y "Deshacer" invierte solo esa;
+  - si todas las presentaciones quedan agotadas, la tarjeta se ve agotada con el texto "No se puede pedir: todas sus presentaciones están agotadas", y las presentaciones **siguen a la vista** para volver a habilitarlas de a una;
+  - si se apaga la marca del producto, las presentaciones se ocultan, porque lo que manda es el producto.
+- **En la pantalla de carta:** la marca "Agotado por hoy" también aparece cuando todas las presentaciones activas están agotadas. El interruptor sigue cambiando solo la marca del producto.
+
+### P-18. Franja "Para entregar" (RF-COM-11)
+
+- **Prototipo:** `Mesas.html`, un listado de mesas nuevo que reemplaza al de prototipos 1. Con `?franja=false` se ve sin ítems.
+- **Ubicación:** arriba del listado, debajo de la cabecera. Solo aparece si hay algún ítem.
+- **Color verde agua**, el de "listo" en todo el sistema, para que se lea como "hay algo para llevar".
+- **Agrupada por cuenta:** "Mesa 4 · cobrada a las 23:41". La hora distingue esa cuenta de la cuenta nueva que puede tener la misma mesa. La mesa 4 del ejemplo está ocupada con otra cuenta, y su tarjeta no muestra nada de la cuenta cobrada.
+- **Cada ítem:** cantidad y nombre, "Retirar en cocina" o "Retirar en barra", la observación si la tiene, y un botón **Entregado** grande. Al tocarlo, el ítem sale de la franja con un aviso, y cuando no queda ninguno la franja desaparece.
+- **Cuentas de barra:** la misma franja, arriba del listado, con el nombre de la cuenta ("Lucas · cobrada a las 00:15"). No hice un prototipo aparte porque el componente es el mismo.
+- **De paso, el listado nuevo aplica las correcciones pendientes de prototipos 1:**
+  - mesas 1 a 6 en Interior y 7 a 12 en Exterior (QA-23);
+  - indicador de actualización automática, "Hace 12 s · se actualiza solo cada 30 s", además del botón Actualizar (QA-05);
+  - sin el filtro "Pidieron cuenta", porque marcar "pidió la cuenta" queda fuera de esta versión (pedido §3);
+  - el nombre y el rol de arriba abren el menú del usuario.
+- **Respuesta del dueño (1.3.1):** **aprobado**, con los textos "Para entregar" y "Entregado".

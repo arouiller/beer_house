@@ -130,10 +130,11 @@ class Component extends DCLogic {
       if (!g) { g = { nombre: p.cat, prods: [] }; grupos.push(g); }
       const varias = p.pres.length > 1;
       const agotadas = p.pres.filter((r) => !r.disponible).map((r) => r.nombre);
+      const todasAgotadas = agotadas.length === p.pres.length;
       g.prods.push({
         nombre: p.nombre,
-        clase: 'prod' + (p.disponible ? '' : ' agotado'),
-        resumen: !p.disponible ? 'No se puede pedir' : (agotadas.length ? 'Sin ' + agotadas.join(', ').toLowerCase() : ''),
+        clase: 'prod' + (p.disponible && !todasAgotadas ? '' : ' agotado'),
+        resumen: !p.disponible ? 'No se puede pedir' : todasAgotadas ? (varias ? 'No se puede pedir: todas sus presentaciones están agotadas' : 'No se puede pedir') : (agotadas.length ? 'Sin ' + agotadas.join(', ').toLowerCase() : ''),
         estado: p.disponible ? 'Disponible' : 'Agotado',
         onTxt: String(p.disponible),
         aria: p.nombre + ', disponible',
@@ -148,14 +149,11 @@ class Component extends DCLogic {
           aria: p.nombre + ' ' + r.nombre + ', disponible',
           btnClase: btn(r.disponible, true),
           toggle: () => {
+            // DV-02: cada botón cambia solo su propia marca; "agotado entero" se calcula al mostrar.
             const pres = p.pres.map((x, j) => (j === i ? Object.assign({}, x, { disponible: !x.disponible }) : x));
-            const nuevos = prods.map((x) => (x.id === p.id ? Object.assign({}, x, { pres }) : x));
-            if (pres.every((x) => !x.disponible)) {
-              cambiar(prods.map((x) => (x.id === p.id ? Object.assign({}, x, { disponible: false, pres: p.pres }) : x)),
-                p.nombre + ': no queda ninguna presentación, así que quedó agotado entero.');
-            } else {
-              cambiar(nuevos, p.nombre + ', ' + r.nombre.toLowerCase() + (r.disponible ? ': agotada.' : ': disponible de nuevo.'));
-            }
+            const quedan = pres.some((x) => x.disponible);
+            cambiar(prods.map((x) => (x.id === p.id ? Object.assign({}, x, { pres }) : x)),
+              p.nombre + ', ' + r.nombre.toLowerCase() + (r.disponible ? ': agotada.' : ': disponible de nuevo.') + (quedan ? '' : ' No queda ninguna: no se puede pedir.'));
           }
         }))
       });

@@ -29,9 +29,6 @@
     <div class="subnav-in">
       <a href="Usuarios.html">Usuarios</a>
       <a href="Carta.html" aria-current="page">Carta</a>
-      <span title="Prototipo pendiente">Mesas y sectores</span>
-      <span title="Prototipo pendiente">Medios de pago</span>
-      <span title="Prototipo pendiente">Configuración</span>
     </div>
   </div>
 
@@ -324,7 +321,7 @@ class Component extends DCLogic {
         nombre: p.nombre, desc: p.desc, tirada: p.tirada,
         sector: p.sector === 'barra' ? 'Barra' : 'Cocina',
         inactivo: !p.activo, activo: p.activo,
-        agotado: p.activo && !p.disponible,
+        agotado: p.activo && (!p.disponible || (activas.length > 0 && activas.every((r) => !r.disponible))),
         disponible: p.disponible,
         dispTxt: p.disponible ? 'Disponible' : 'Agotado',
         dispAria: p.nombre + ': disponible',

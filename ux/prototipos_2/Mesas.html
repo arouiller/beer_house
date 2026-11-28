@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesas · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.cel { max-width: 480px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.cel-cab { padding: 12px 16px; background: var(--sup-1); border-bottom: 1px solid var(--borde); display: flex; flex-direction: column; gap: 10px; position: sticky; top: 0; z-index: 20; }
+.fila-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chip-usuario { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 8px; border-radius: 22px; border: 1px solid var(--borde-2); background: var(--sup-2); color: var(--texto); font-size: 14px; font-weight: 600; text-decoration: none; }
+.vivo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); }
+.vivo i { width: 8px; height: 8px; border-radius: 4px; background: #5ED3C3; box-shadow: 0 0 0 3px rgba(94,211,195,.18); }
+.cuerpo { padding: 14px 16px 32px; display: flex; flex-direction: column; gap: 18px; }
+.rotulo { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); font-weight: 700; }
+.grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mesa { min-height: 104px; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--texto); background: var(--sup-3); border: 2px solid var(--sup-3); text-align: left; font: inherit; cursor: pointer; }
+.mesa.listos { border-color: #5ED3C3; }
+.mesa.libre { background: transparent; border: 2px dashed #4A3F35; color: var(--texto-2); }
+.mesa .n { font-family: var(--titulo); font-weight: 700; font-size: 30px; line-height: 1; color: var(--texto); }
+.badge { align-self: flex-start; padding: 3px 8px; border-radius: 10px; background: #5ED3C3; color: #0E2522; font-size: 12px; font-weight: 700; }
+.franja { border-radius: 16px; background: var(--ok-fondo); border: 2px solid #2D6A62; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.franja h2 { margin: 0; font-family: var(--titulo); font-size: 26px; line-height: 1; color: var(--texto); display: flex; align-items: center; gap: 8px; }
+.cuenta-f { display: flex; flex-direction: column; gap: 6px; }
+.cuenta-f > span { font-size: 13px; font-weight: 700; color: var(--ok); }
+.item-f { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: rgba(8, 20, 18, .45); }
+.btn-entregar { min-height: 48px; padding: 0 14px; border-radius: 12px; border: 0; background: #5ED3C3; color: #0E2522; font-size: 15px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+.filtros { display: flex; gap: 8px; overflow-x: auto; }
+.filtros button { flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--borde-2); background: transparent; color: var(--texto-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.filtros button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
+@media (min-width: 481px) { .cel { border-left: 1px solid var(--borde); border-right: 1px solid var(--borde); } }
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div class="cel">
+  <header class="cel-cab">
+    <div class="fila-cab">
+      <h1 class="titulo" style="font-size: 34px">Mesas</h1>
+      <a class="chip-usuario" href="MenuUsuario.html?perfil=sofi"><span class="avatar">S</span>Sofía · <span style="color: var(--acento)">Mozo</span> ▾</a>
+    </div>
+    <div class="fila-cab">
+      <span style="display: flex; flex-direction: column; gap: 2px">
+        <span class="suave chico">Jornada del jueves 26/11</span>
+        <span class="vivo"><i aria-hidden="true"></i>{{ actualizado }}</span>
+      </span>
+      <button type="button" class="btn-sec" onClick="{{ actualizar }}">↻ Actualizar</button>
+    </div>
+    <div class="filtros" role="group" aria-label="Mostrar">
+      <button type="button" aria-pressed="{{ fTodas }}" onClick="{{ verTodas }}">Todas · 12</button>
+      <button type="button" aria-pressed="{{ fListos }}" onClick="{{ verListos }}">Con listos · {{ nListos }}</button>
+    </div>
+  </header>
+
+  <main class="cuerpo">
+    <sc-if value="{{ hayFranja }}">
+      <section class="franja" aria-labelledby="franja-t">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <h2 id="franja-t"><span class="badge" style="font-family: var(--texto-fuente); font-size: 14px">{{ nFranja }}</span>Para entregar</h2>
+          <span style="font-size: 13px; color: #9FDCD2">Ítems listos de cuentas que ya se cobraron. No dependen de lo que pase ahora en la mesa.</span>
+        </div>
+        <sc-for list="{{ franja }}" as="c">
+          <div class="cuenta-f">
+            <span>{{ c.titulo }}</span>
+            <sc-for list="{{ c.items }}" as="it">
+              <div class="item-f">
+                <span class="crece" style="display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-weight: 700">{{ it.nombre }}</span>
+                  <span class="chico" style="color: #9FDCD2">Retirar en {{ it.sector }}<sc-if value="{{ it.obs }}"> · {{ it.obs }}</sc-if></span>
+                </span>
+                <button type="button" class="btn-entregar" onClick="{{ it.entregar }}" aria-label="{{ it.aria }}">Entregado</button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </section>
+    </sc-if>
+
+    <sc-for list="{{ sectores }}" as="sec">
+      <section style="display: flex; flex-direction: column; gap: 10px" aria-label="{{ sec.nombre }}">
+        <h2 class="rotulo">{{ sec.nombre }}</h2>
+        <div class="grilla">
+          <sc-for list="{{ sec.mesas }}" as="m">
+            <sc-if value="{{ m.ocupada }}">
+              <a class="{{ m.clase }}" href="../prototipos_1/Cuenta.html">
+                <span class="n">{{ m.n }}</span>
+                <span style="font-size: 15px; font-weight: 700">{{ m.total }}</span>
+                <span class="suave" style="font-size: 12px">{{ m.tiempo }}</span>
+                <sc-if value="{{ m.listos }}"><span class="badge">{{ m.listosTxt }}</span></sc-if>
+              </a>
+            </sc-if>
+            <sc-if value="{{ m.libre }}">
+              <button type="button" class="mesa libre" onClick="{{ m.abrir }}"><span class="n">{{ m.n }}</span><span class="suave chico">Libre</span></button>
+            </sc-if>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+    <p class="suave chico" style="margin: 0; text-align: center">Tocá una mesa libre para abrir la cuenta, o una ocupada para verla.</p>
+  </main>
+
+  <sc-if value="{{ hoja }}">
+    <div class="velo" style="align-items: flex-end; justify-content: center">
+      <section class="panel" role="dialog" aria-modal="true" aria-labelledby="hoja-t" style="height: auto; width: 480px; border-left: 0; border-radius: 20px 20px 0 0; border-top: 1px solid var(--borde-2)">
+        <div class="panel-cuerpo">
+          <span class="suave chico">{{ hoja.sector }} · Abrir cuenta</span>
+          <h2 class="titulo" id="hoja-t" style="margin-top: -10px">Mesa {{ hoja.n }} está libre</h2>
+          <p style="margin: 0; color: var(--texto-2)">Se abre una cuenta nueva a tu nombre y pasás directo a cargar el pedido.</p>
+          <a class="btn" href="../prototipos_1/Pedido.html" style="min-height: 58px; font-size: 18px">Abrir cuenta y cargar pedido</a>
+          <button type="button" class="btn-gris" onClick="{{ cerrarHoja }}">Cancelar</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ aviso }}">
+    <div class="aviso-flotante" role="status"><span>{{ aviso }}</span><button type="button" onClick="{{ cerrarAviso }}">OK</button></div>
+  </sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"franja":{"editor":"boolean","default":true}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const conFranja = this.props.franja !== false && this.props.franja !== 'false';
+    const MESAS = [
+      { n: 1, st: 'libre' },
+      { n: 2, st: 'ocupada', total: '$ 12.400', tiempo: '50 min' },
+      { n: 3, st: 'libre' },
+      { n: 4, st: 'ocupada', total: '$ 4.500', tiempo: '5 min · cuenta nueva' },
+      { n: 5, st: 'ocupada', total: '$ 6.200', tiempo: '15 min', listos: 2 },
+      { n: 6, st: 'libre' },
+      { n: 7, st: 'ocupada', total: '$ 24.900', tiempo: '1 h 45' },
+      { n: 8, st: 'libre' },
+      { n: 9, st: 'ocupada', total: '$ 9.800', tiempo: '35 min', listos: 1 },
+      { n: 10, st: 'libre' },
+      { n: 11, st: 'libre' },
+      { n: 12, st: 'libre' }
+    ];
+    const franja = s.franja || (conFranja ? [
+      { id: 'c4', titulo: 'Mesa 4 · cobrada a las 23:41', items: [
+        { id: 'i1', nombre: '1 × Hamburguesa Clásica', sector: 'cocina', obs: 'sin cebolla' },
+        { id: 'i2', nombre: '1 × Papas con cheddar y panceta', sector: 'cocina' }
+      ] },
+      { id: 'c9', titulo: 'Mesa 10 · cobrada a las 23:20', items: [
+        { id: 'i3', nombre: '1 × Pinta IPA', sector: 'barra' }
+      ] }
+    ] : []);
+    const filtro = s.filtro || 'todas';
+    const nFranja = franja.reduce((a, c) => a + c.items.length, 0);
+    const vista = MESAS.filter((m) => filtro === 'todas' || m.listos);
+
+    const entregar = (c, it) => () => {
+      const nueva = franja
+        .map((x) => (x.id === c.id ? Object.assign({}, x, { items: x.items.filter((y) => y.id !== it.id) }) : x))
+        .filter((x) => x.items.length);
+      set({ franja: nueva, aviso: 'Entregado: ' + it.nombre.replace(/^\d+ × /, '') + ' (' + c.titulo.split(' · ')[0] + ').' });
+      clearTimeout(this._t);
+      this._t = setTimeout(() => this.setState({ aviso: null }), 4000);
+    };
+
+    const tile = (m) => ({
+      n: m.n, total: m.total, tiempo: m.tiempo,
+      ocupada: m.st === 'ocupada', libre: m.st === 'libre',
+      listos: !!m.listos, listosTxt: m.listos === 1 ? '1 listo' : m.listos + ' listos',
+      clase: 'mesa' + (m.listos ? ' listos' : ''),
+      abrir: () => set({ hoja: { n: m.n, sector: m.n <= 6 ? 'Interior' : 'Exterior' } })
+    });
+
+    return {
+      actualizado: s.recien ? 'Actualizado recién · se actualiza solo cada 30 s' : 'Hace 12 s · se actualiza solo cada 30 s',
+      actualizar: () => set({ recien: true }),
+      fTodas: String(filtro === 'todas'), fListos: String(filtro !== 'todas'),
+      verTodas: () => set({ filtro: 'todas' }), verListos: () => set({ filtro: 'listos' }),
+      nListos: MESAS.filter((m) => m.listos).length,
+      hayFranja: nFranja > 0, nFranja,
+      franja: franja.map((c) => ({ titulo: c.titulo, items: c.items.map((it) => ({
+        nombre: it.nombre, sector: it.sector, obs: it.obs || '',
+        aria: 'Marcar entregado ' + it.nombre + ' de ' + c.titulo.split(' · ')[0],
+        entregar: entregar(c, it)
+      })) })),
+      sectores: [
+        { nombre: 'Interior', mesas: vista.filter((m) => m.n <= 6).map(tile) },
+        { nombre: 'Exterior', mesas: vista.filter((m) => m.n > 6).map(tile) }
+      ].filter((x) => x.mesas.length),
+      hoja: s.hoja || null,
+      cerrarHoja: () => set({ hoja: null }),
+      aviso: s.aviso || null,
+      cerrarAviso: () => set({ aviso: null })
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>
