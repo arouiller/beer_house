@@ -13,6 +13,7 @@
 | 1.4.0   | 2026-11-28 | Claude (arquitecto de software) | Aplica las observaciones del primer despliegue de testing (OD-01 a OD-06): nueva §1.3 con los nombres del panel en español, que se usan en todo el documento. PRO-01: sin comando de build, con comando de instalación `npm install`; producción se crea después de un despliegue exitoso en testing; revisión de variables precargadas (paso 7); desactivar las vistas previas de *pull requests* en los dos sitios (paso 8); camino exacto para apagar el despliegue automático de producción (paso 9). PRO-03: revisar todas las variables y qué hacer si el sitio no arranca. |
 | 1.4.1   | 2026-11-28 | Claude (arquitecto de software) | PRO-01: testing ya está creado; producción se crea recién cuando haya en testing una versión funcional (decisión del dueño). |
 | 1.5.0   | 2026-11-28 | Claude (arquitecto de software) | Aplica las rondas 2 y 3 del despliegue (OD-07, OD-09 a OD-12) y la revisión del desarrollador. PRO-05 reescrito: tipo Node.js, solo `cl.js` en la parte editable, horario `0 12 * * *`, "Todos los días lab…" es la opción correcta, no usar "Opciones Comunes", límite de 255 caracteres; testing hecho. PRO-04: caminos **Plan de hosting → Detalles del plan** y **Uso de recursos**; hecho en testing y se repite para vigilar los inodos. §1.3 suma Reiniciar, Guardar, Completado, Lista de Cron jobs, Ver resultado, Borrar y Plan de hosting. PRO-12: Reiniciar en el menú ⋮. PRO-13: estado Completado. |
+| 1.6.0   | 2026-11-28 | Claude (arquitecto de software) | Nuevo PRO-14, Vaciar la base de testing para empezar de cero (DV-03, aceptada por el dueño). |
 
 ---
 
@@ -100,6 +101,7 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 | PRO-11 | Puesta en marcha | Producción | Dueño | Una vez |
 | PRO-12 | Reiniciar un sitio | El que indique el técnico | Dueño | Solo si el técnico lo pide |
 | PRO-13 | **Publicar una versión en producción** | Producción | Dueño | Cada vez que el técnico avise que hay una versión lista |
+| PRO-14 | Vaciar la base de testing para empezar de cero | **Solo testing** | Dueño | Cuando quiera repetir la prueba desde cero |
 
 ---
 
@@ -299,6 +301,23 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 - **Si dice Falló la compilación:** producción sigue funcionando con la versión anterior. Mandarle al técnico las capturas de PRO-09.
 - **Devolver al técnico:** la hora de publicación. El técnico verifica la versión en producción y confirma.
 - **Con el plan B** (si en PRO-01, paso 9, no se pudo apagar el despliegue automático): en lugar de los pasos 1 y 2, el dueño le dice al técnico "publicá". El técnico sube la versión a `produccion`, se publica sola, y el técnico avisa cuando terminó. El recordatorio del horario vale igual.
+
+### PRO-14. Vaciar la base de testing para empezar de cero
+
+- **Sitio:** **solo testing. Nunca en producción.**
+- **Cuándo:** cuando el dueño quiera repetir la prueba de la versión funcional desde cero, o cuando lo pida el técnico (05 DA-18, DV-03).
+- **Qué pasa después:** el sistema vuelve a crear las tablas y los datos iniciales de testing solo, al reiniciarse: roles, gerente de testing, medios de pago, sectores, 12 mesas y configuración, sin carta ni otros usuarios. Se pierde todo lo cargado en testing: usuarios, carta, jornadas y cuentas de prueba.
+- **Antes:** avisar al técnico. Él confirma que no hay nada en testing que haga falta conservar.
+- **Pasos:**
+  1. En hPanel, entrar a **Sitios web** → **Manage site** del sitio de **testing** → **Bases de datos**.
+  2. **Comprobar que la base es la de testing:** su nombre termina en `_jg_test` (`u582091346_jg_test`). Si dice otra cosa, **detenerse** y consultar al técnico.
+  3. Tocar **phpMyAdmin** junto a esa base. Se abre en otra pestaña.
+  4. En phpMyAdmin, **volver a comprobar** a la izquierda que la base elegida es la que termina en `_jg_test`, y abrirla.
+  5. En la pestaña **Estructura**, marcar **todas las tablas** con la casilla de abajo de la lista ("Seleccionar todo" o "Marcar todos", según la versión).
+  6. En la lista de acciones para los elementos marcados, elegir **Eliminar** y confirmar.
+  7. Volver al panel del sitio de testing y **reiniciarlo** (PRO-12): menú ⋮ del Panel → **Reiniciar**.
+- **Si algún nombre de phpMyAdmin no coincide:** puede estar en otro idioma o en otra versión. Sacar una captura y consultar al técnico antes de eliminar.
+- **Devolver al técnico:** la hora del reinicio. El técnico confirma en la página de diagnóstico de testing que las migraciones y la carga inicial corrieron. El usuario y la contraseña del gerente de testing son los mismos de siempre (el técnico los pasó por mensaje directo).
 
 ## 4. Fuentes
 

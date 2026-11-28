@@ -37,6 +37,7 @@
 | 1.2.22  | 2026-11-28 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (1.7.2). |
 | 1.2.23  | 2026-11-28 | Claude (analista funcional)  | Actualiza las versiones vigentes tras aplicar DV-01 y DV-03 (01 1.12.0, 02 1.12.0, 03 1.7.0, 04 1.6.0). |
 | 1.2.24  | 2026-11-28 | Claude (analista funcional)  | Actualiza las versiones vigentes tras resolver P-18 (01 1.13.0, 02 1.13.0, 03 1.8.0). |
+| 1.2.25  | 2026-11-28 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (1.8.0) y 06 (1.6.0) tras responder DV-02, DV-03 y DV-05 y aplicar DV-01 y P-18. |
 
 ---
 
@@ -81,13 +82,13 @@ La fila más reciente va al final de la tabla. Cada documento versiona por separ
 
 | Documento | Versión vigente |
 |-----------|-----------------|
-| 00 Índice | 1.2.24 |
+| 00 Índice | 1.2.25 |
 | 01 Requerimientos | 1.13.0 |
 | 02 Casos de uso | 1.13.0 |
 | 03 Flujos operativos | 1.8.0 |
 | 04 Modelo conceptual | 1.6.0 |
-| 05 Arquitectura | 1.7.2 |
-| 06 Procedimientos en el hosting | 1.5.0 |
+| 05 Arquitectura | 1.8.0 |
+| 06 Procedimientos en el hosting | 1.6.0 |
 
 ## 4. Convención de identificadores
 
