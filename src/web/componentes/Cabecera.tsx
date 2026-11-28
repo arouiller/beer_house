@@ -5,55 +5,70 @@ import { NOMBRE_ROL, puede } from '../../shared/permisos.js';
 import { inicial, MenuUsuario, primerNombre } from './MenuUsuario.js';
 
 /**
- * Cabecera de todas las pantallas internas. El nombre y el rol activo se ven
- * siempre arriba a la derecha (RF-ACC-03); tocándolos se abre el menú del
- * usuario (prototipos 2, §2.6).
- *
- * Con el rol Gerente lleva la barra de gerencia (prototipos 2, Usuarios), con
- * el submenú de Administración: solo Usuarios y Carta en esta versión (DV-04).
+ * Nombre y rol activo, siempre a la vista (RF-ACC-03); tocándolos se abre el
+ * menú del usuario (prototipos 2, §2.6).
  */
-export function Cabecera({ sesion, titulo, extras, subnav }: { sesion: EstadoSesion; titulo: string; extras?: ReactNode; subnav?: ReactNode }) {
+export function ChipUsuario({ sesion }: { sesion: EstadoSesion }) {
   const [menu, setMenu] = useState(false);
   const rol = sesion.rolActivo;
-  const chip = (
-    <button type="button" className="usuario" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)}>
-      <span className="avatar">{inicial(sesion.usuario.nombre)}</span>
-      {primerNombre(sesion.usuario.nombre)} · <span className="rol">{rol ? NOMBRE_ROL[rol] : 'sin rol'}</span> <span aria-hidden="true">▾</span>
-    </button>
-  );
-
   return (
     <>
-      {rol === 'GERENTE' ? (
-        <>
-          <nav className="nav" aria-label="Gerencia">
-            <div className="nav-in">
-              <span className="marca">Juan Griego</span>
-              <div className="nav-links">
-                <Enlace a="/jornada">Jornada</Enlace>
-                <Enlace a="/mesas">Mesas</Enlace>
-                <Enlace a="/barra">Barra</Enlace>
-                {puede(rol, 'GESTIONAR_USUARIOS') && <Enlace a="/admin" prefijo>Administración</Enlace>}
-              </div>
-              {extras}
-              {chip}
-            </div>
-          </nav>
-          {subnav}
-        </>
-      ) : (
-        <header className="cab">
-          <div className="cab-in">
-            <span className="marca" style={{ fontSize: 22 }}>
-              {titulo}
-            </span>
-            {extras}
-            <span style={{ marginLeft: 'auto' }}>{chip}</span>
-          </div>
-        </header>
-      )}
+      <button type="button" className="usuario" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)}>
+        <span className="avatar">{inicial(sesion.usuario.nombre)}</span>
+        {primerNombre(sesion.usuario.nombre)} · <span className="rol">{rol ? NOMBRE_ROL[rol] : 'sin rol'}</span> <span aria-hidden="true">▾</span>
+      </button>
       {menu && <MenuUsuario sesion={sesion} onCerrar={() => setMenu(false)} />}
     </>
+  );
+}
+
+/**
+ * Cabecera de las pantallas internas. Con el rol Gerente lleva la barra de
+ * gerencia (prototipos 2, Usuarios), con el submenú de Administración: solo
+ * Usuarios y Carta en esta versión (DV-04).
+ */
+export function Cabecera({ sesion, titulo, extras, subnav }: { sesion: EstadoSesion; titulo: string; extras?: ReactNode; subnav?: ReactNode }) {
+  if (sesion.rolActivo === 'GERENTE') {
+    return (
+      <>
+        <nav className="nav" aria-label="Gerencia">
+          <div className="nav-in">
+            <span className="marca">Juan Griego</span>
+            <div className="nav-links">
+              <Enlace a="/jornada">Jornada</Enlace>
+              <Enlace a="/mesas">Mesas</Enlace>
+              <Enlace a="/barra" prefijo>
+                Barra
+              </Enlace>
+              <Enlace a="/comandas" prefijo>
+                Comandas
+              </Enlace>
+              {puede(sesion.rolActivo, 'GESTIONAR_USUARIOS') && (
+                <Enlace a="/admin" prefijo>
+                  Administración
+                </Enlace>
+              )}
+            </div>
+            {extras}
+            <ChipUsuario sesion={sesion} />
+          </div>
+        </nav>
+        {subnav}
+      </>
+    );
+  }
+  return (
+    <header className="cab">
+      <div className="cab-in">
+        <span className="marca" style={{ fontSize: 22 }}>
+          {titulo}
+        </span>
+        {extras}
+        <span style={{ marginLeft: 'auto' }}>
+          <ChipUsuario sesion={sesion} />
+        </span>
+      </div>
+    </header>
   );
 }
 

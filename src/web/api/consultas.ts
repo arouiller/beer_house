@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import type { RespuestaAmbiente } from '../../shared/api.js';
+import type { ConsultaOperacion, RespuestaAmbiente } from '../../shared/api.js';
 import { obtener } from './cliente.js';
 
 /**
@@ -16,11 +16,11 @@ function claveTexto(clave: QueryKey): string {
   return JSON.stringify(clave);
 }
 
-function tomarManual(clave: QueryKey): boolean {
+export function tomarManual(clave: QueryKey): boolean {
   return manuales.delete(claveTexto(clave));
 }
 
-/** Devuelve una función que vuelve a consultar ya, como acción del usuario. */
+/** Devuelve una función que vuelve a consultar ya, como acción del usuario (botón Actualizar). */
 export function useActualizarAhora(clave: QueryKey) {
   const cliente = useQueryClient();
   return useCallback(() => {
@@ -29,31 +29,39 @@ export function useActualizarAhora(clave: QueryKey) {
   }, [cliente, clave]);
 }
 
-const CLAVE_AMBIENTE = ['ambiente'] as const;
-
 /**
- * Datos básicos del sitio. Se repite con el intervalo que manda el servidor
- * (RF-COM-10): así un cambio del gerente se aplica en la siguiente
- * actualización. TanStack Query deja de consultar con la pestaña oculta y
- * consulta apenas vuelve (05 §7.1).
+ * Consulta de una pantalla de operación (05 §7.1). Si `automatica`, se repite
+ * con el intervalo que manda el servidor en cada respuesta (RF-COM-10): un
+ * cambio del gerente se aplica en la siguiente actualización. Con la pestaña
+ * oculta no consulta, y al volver consulta enseguida.
  */
-export function useAmbiente() {
+export function useConsultaOperacion<T extends ConsultaOperacion>(clave: QueryKey, ruta: string, automatica: boolean) {
   return useQuery({
-    queryKey: CLAVE_AMBIENTE,
+    queryKey: clave,
     queryFn: ({ queryKey, client }) => {
       const yaTieneDatos = client.getQueryData(queryKey) !== undefined;
-      const automatica = yaTieneDatos && !tomarManual(queryKey);
-      return obtener<RespuestaAmbiente>('/api/ambiente', { automatica });
+      return obtener<T>(ruta, { automatica: automatica && yaTieneDatos && !tomarManual(queryKey) });
     },
-    refetchInterval: (q) => {
-      const s = q.state.data?.intervalo_actualizacion_segundos ?? 30;
-      return s > 0 ? s * 1000 : false;
-    },
+    refetchInterval: automatica
+      ? (q) => {
+          const s = q.state.data?.intervalo_actualizacion_segundos ?? 30;
+          return s > 0 ? s * 1000 : false;
+        }
+      : false,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
+    // Sin perder lo que se ve si una consulta automática falla: se muestra el aviso y se reintenta.
+    retry: 1,
   });
 }
 
-export function useActualizarAmbiente() {
-  return useActualizarAhora(CLAVE_AMBIENTE);
+const CLAVE_AMBIENTE = ['ambiente'] as const;
+
+/** Datos básicos del sitio (franja de ambiente). */
+export function useAmbiente() {
+  return useQuery({
+    queryKey: CLAVE_AMBIENTE,
+    queryFn: () => obtener<RespuestaAmbiente>('/api/ambiente'),
+    staleTime: 5 * 60_000,
+  });
 }

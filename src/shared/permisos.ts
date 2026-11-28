@@ -66,10 +66,14 @@ export function esRol(valor: unknown): valor is Rol {
   return typeof valor === 'string' && (ROLES as readonly string[]).includes(valor);
 }
 
-/** Pantalla de inicio de cada rol (CU-01, paso 4). */
+/**
+ * Pantalla de inicio de cada rol (CU-01, paso 4): el panel de la jornada
+ * (Gerente), el listado de mesas (Mozo), las comandas de barra, con acceso a
+ * las cuentas de barra (Barman), y las comandas de cocina (Cocinero).
+ */
 export const INICIO_ROL: Record<Rol, string> = {
   GERENTE: '/jornada',
   MOZO: '/mesas',
-  BARMAN: '/barra',
-  COCINERO: '/cocina',
+  BARMAN: '/comandas/barra',
+  COCINERO: '/comandas/cocina',
 };

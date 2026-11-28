@@ -8,6 +8,7 @@ import { useAmbiente } from './api/consultas.js';
 import { CLAVE_SESION, useSesion } from './api/sesion.js';
 import { ProveedorAvisos } from './componentes/Aviso.js';
 import { Guardia } from './componentes/Guardia.js';
+import { AvisoSinConexion } from './componentes/Operacion.js';
 import { Carta } from './screens/admin/Carta.js';
 import { Usuarios } from './screens/admin/Usuarios.js';
 import { Disponibilidad } from './screens/disponibilidad/Disponibilidad.js';
@@ -15,7 +16,12 @@ import { ElegirContrasena } from './screens/ingreso/ElegirContrasena.js';
 import { ElegirRol } from './screens/ingreso/ElegirRol.js';
 import { Ingreso } from './screens/ingreso/Ingreso.js';
 import { SesionCerrada } from './screens/ingreso/SesionCerrada.js';
-import { Proximamente } from './screens/inicio/Proximamente.js';
+import { BarraCuentas } from './screens/operacion/BarraCuentas.js';
+import { Comandas } from './screens/operacion/Comandas.js';
+import { Cuenta } from './screens/operacion/Cuenta.js';
+import { Jornada } from './screens/operacion/Jornada.js';
+import { Mesas } from './screens/operacion/Mesas.js';
+import { Pedido } from './screens/operacion/Pedido.js';
 import './theme/tema.css';
 
 const clienteConsultas = new QueryClient({
@@ -63,6 +69,7 @@ function App() {
   return (
     <>
       <FranjaAmbiente />
+      <AvisoSinConexion />
       <OyenteSesion />
       <Routes>
         <Route path="/" element={<Inicio />} />
@@ -71,38 +78,14 @@ function App() {
         <Route path="/rol" element={<ElegirRol />} />
         <Route path="/sesion-cerrada" element={<SesionCerrada />} />
 
-        <Route
-          path="/jornada"
-          element={
-            <Guardia permiso="VER_JORNADA">
-              {(s) => <Proximamente sesion={s} titulo="Jornada" etapa={3} detalle="Panel de la jornada: abrir la jornada, resumen de caja, movimientos y cierre." />}
-            </Guardia>
-          }
-        />
-        <Route
-          path="/mesas"
-          element={
-            <Guardia permiso="ABRIR_CUENTA_MESA">
-              {(s) => <Proximamente sesion={s} titulo="Mesas" etapa={3} detalle="Listado de mesas por sector, con la franja Para entregar." />}
-            </Guardia>
-          }
-        />
-        <Route
-          path="/barra"
-          element={
-            <Guardia permiso="ABRIR_CUENTA_BARRA">
-              {(s) => <Proximamente sesion={s} titulo="Barra" etapa={3} detalle="Comandas de barra y cuentas de barra." />}
-            </Guardia>
-          }
-        />
-        <Route
-          path="/cocina"
-          element={
-            <Guardia permiso="VER_COMANDAS_COCINA">
-              {(s) => <Proximamente sesion={s} titulo="Comandas de cocina" etapa={3} detalle="Comandas de cocina, con la pantalla siempre encendida." />}
-            </Guardia>
-          }
-        />
+        <Route path="/jornada" element={<Guardia permiso="VER_JORNADA">{(s) => <Jornada sesion={s} />}</Guardia>} />
+        <Route path="/mesas" element={<Guardia permiso="ABRIR_CUENTA_MESA">{(s) => <Mesas sesion={s} />}</Guardia>} />
+        <Route path="/barra" element={<Guardia permiso="ABRIR_CUENTA_BARRA">{(s) => <BarraCuentas sesion={s} />}</Guardia>} />
+        <Route path="/comandas" element={<Navigate to="/comandas/barra" replace />} />
+        <Route path="/comandas/barra" element={<Guardia permiso="VER_COMANDAS_BARRA">{(s) => <Comandas key="barra" sesion={s} sector="barra" />}</Guardia>} />
+        <Route path="/comandas/cocina" element={<Guardia permiso="VER_COMANDAS_COCINA">{(s) => <Comandas key="cocina" sesion={s} sector="cocina" />}</Guardia>} />
+        <Route path="/cuentas/:id" element={<Guardia permiso="VER_CUENTA">{(s) => <Cuenta sesion={s} />}</Guardia>} />
+        <Route path="/cuentas/:id/pedido" element={<Guardia permiso="CARGAR_PEDIDO">{(s) => <Pedido sesion={s} />}</Guardia>} />
         <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
         <Route path="/admin/usuarios" element={<Guardia permiso="GESTIONAR_USUARIOS">{(s) => <Usuarios sesion={s} />}</Guardia>} />
         <Route path="/admin/carta" element={<Guardia permiso="GESTIONAR_CARTA">{(s) => <Carta sesion={s} />}</Guardia>} />

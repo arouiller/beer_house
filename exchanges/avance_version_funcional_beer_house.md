@@ -8,6 +8,7 @@
 | 1.1.0   | 2026-11-28 | Claude (desarrollador) | El dueño validó la etapa 1 en testing. |
 | 1.2.0   | 2026-11-28 | Claude (desarrollador) | Etapa 2, carta, terminada y publicada en testing (nueva §5), con las decisiones 6 a 10. |
 | 1.3.0   | 2026-11-28 | Claude (desarrollador) | El dueño validó la etapa 2 en testing. Empieza la etapa 3. |
+| 1.4.0   | 2026-11-28 | Claude (desarrollador) | Etapa 3, operación de la noche, terminada y publicada en testing (nueva §6), con las decisiones 11 a 17. |
 
 ---
 
@@ -19,7 +20,7 @@ Seguimiento del [pedido de versión funcional](pedido_version_funcional_beer_hou
 |-------|--------|--------------------------------|
 | 1. Base y acceso | **Validada por el dueño** en testing (2026-11-28, versión `7d5eabd`) | Pasos 1 y 11 de la prueba del dueño (pedido §4.1). |
 | 2. Carta | **Validada por el dueño** en testing (2026-11-28, versión `c58f92a`) | Paso 2 y la parte de la carta QR del paso 9. |
-| 3. Operación de la noche | En curso | — |
+| 3. Operación de la noche | **Terminada**, publicada en testing para que la valide el dueño | Pasos 3 a 8 y 10. |
 | 4. Cobro y caja | Pendiente | — |
 | 5. Cierre | Pendiente | — |
 
@@ -121,3 +122,55 @@ Seguimiento del [pedido de versión funcional](pedido_version_funcional_beer_hou
 ### 5.3 Corregido en el camino
 
 - En el celular, la carta del gerente con varias categorías quedaba **más ancha que la pantalla** y se corría hacia un costado. La causa era el CSS de la app, no el prototipo. Una prueba automática controla ahora que la página no se desborde.
+
+## 6. Etapa 3: operación de la noche
+
+### 6.1 Qué incluye
+
+- **CU-08, Abrir jornada**, con el efectivo inicial, y el **panel de la jornada** (RF-CAJ-03, prototipos 2, Jornada):
+  - efectivo esperado en caja;
+  - lo cobrado por medio de pago y la cantidad de cuentas cobradas (en cero hasta la etapa 4);
+  - las cuentas abiertas, con acceso a cada una.
+
+  Sin jornada abierta, Mesas y Barra lo dicen y no dejan operar (RN-01).
+- **CU-09, Abrir cuenta**:
+  - **mesa:** desde el listado por sector, con el filtro "Con listos";
+  - **barra:** con nombre amistoso único entre las abiertas, con sugerencias "Banqueta n", y "Cambiar nombre".
+
+  Si otro dispositivo ya abrió la mesa, el aviso ofrece "Ver la cuenta".
+- **Detalle de cuenta** (RF-ATE-06), con:
+  - rondas, estado de cada ítem y "Entregar todos";
+  - "Anular…" con motivo y cantidad parcial;
+  - el total.
+- **CU-10, Tomar pedido** (prototipos 2, TomaPedido):
+  - categorías y presentaciones; lo que no se puede pedir aparece deshabilitado;
+  - el borrador queda en el dispositivo por usuario y cuenta, con observación por línea;
+  - **confirmación idempotente**: la clave del pedido se guarda con el borrador. Si se corta la respuesta, "Reintentar" no duplica nada y avisa si el pedido ya había llegado;
+  - si algo se agotó mientras tanto, lo quita del borrador y pide confirmar de nuevo.
+- **CU-11, Comandas** de barra y de cocina:
+  - se actualizan solas cada 30 s y mantienen la pantalla encendida (Wake Lock);
+  - las comandas que llegan se resaltan 2 minutos;
+  - la antigüedad se ve en minutos, en rojo desde los 10;
+  - tocar un ítem lo avanza;
+  - "Todo en preparación" y "Todo listo";
+  - sección de listos, con "Volver a preparación";
+  - avisos de anulación con "Descartar";
+  - marca de cuenta cobrada (DV-01).
+- **CU-12, Entregar**, desde la cuenta y desde la franja **"Para entregar"** (RF-COM-11, P-18), arriba de Mesas y de Barra.
+- **CU-13, Anular ítem** Pendiente o En preparación, también una parte de la cantidad.
+- **Aviso sin conexión** permanente (RNF-02) y aviso de "la pantalla estaba desactualizada" ante cada 409 (FA-DESACT), con la pantalla ya actualizada.
+- **Pruebas:**
+  - 21 de integración de la operación;
+  - el recorrido de punta a punta suma los pasos 3 a 8 y 10, con un corte de conexión simulado al confirmar.
+
+### 6.2 Decisiones técnicas
+
+| # | Decisión | Por qué | Afecta |
+|---|----------|---------|--------|
+| 11 | El nombre del ítem lleva la presentación **solo si el producto tiene más de una** ("Docena Empanadas", pero "Gaseosa"). Se decide al pedir y queda guardado con el ítem. | Comandas y cuentas más cortas, sin "Gaseosa Unidad". | Para el diseñador |
+| 12 | `cuenta.version` sube solo con lo que **cambia el total**: pedidos y anulaciones. Los cambios de estado de preparación y las entregas no la tocan. | Que barra o cocina avancen un ítem no tiene que invalidar un cobro que se está por confirmar. | 05 §6 (control de concurrencia) |
+| 13 | Marcar entregado un ítem que **todavía no está Listo** lo puede hacer el gerente o el sector que lo prepara ("Servido: marcar entregado"). El mozo solo entrega lo que está Listo. | Cubre lo que el barman sirve en el momento sin pasar por la comanda, sin que el mozo saltee la preparación. | 01 RF-COM (aclaración) |
+| 14 | En esta versión, anular un ítem **Listo o Entregado** se rechaza para todos, también para el gerente (`ANULAR_ITEM_PREPARADO` queda para una versión posterior). La pantalla lo explica con un candado. | Está fuera del alcance del pedido (§2.3). | Pedido §2.3 |
+| 15 | La pantalla de inicio del **Barman** es la de sus comandas, con acceso a las cuentas de barra; la del **Cocinero**, las de cocina. | Es lo que más miran durante la noche (CU-01 paso 4). | 03 (navegación) |
+| 16 | La confirmación de un pedido repetido responde 200 con `repetido: true` (el primero, 201). | La pantalla puede avisar "ya había llegado antes del corte" en vez de mostrarlo como nuevo. | 05 §7 (API) |
+| 17 | Una anulación parcial divide el ítem: queda una fila con lo que sigue y otra anulada con la cantidad anulada. | El historial y el aviso a barra o cocina muestran exactamente qué se anuló. | 05 §6 |

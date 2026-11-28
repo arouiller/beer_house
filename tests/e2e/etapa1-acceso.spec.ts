@@ -90,7 +90,7 @@ test('el nuevo usuario elige su contraseña, elige rol y cambia de rol sin salir
   await expect(page.getByRole('heading', { name: 'Hola, Sofía' })).toBeVisible();
   await page.screenshot({ path: 'test-results/etapa1-rol.png' });
   await page.getByRole('button', { name: /Barman/ }).click();
-  await expect(page).toHaveURL(/\/app\/barra$/);
+  await expect(page).toHaveURL(/\/app\/comandas\/barra$/);
 
   await abrirMenu(page);
   await expect(page.getByRole('dialog').getByText('Trabajando como')).toBeVisible();
