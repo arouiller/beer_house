@@ -12,7 +12,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ENTRADAS = ['src', 'scripts', 'package.json', 'package-lock.json', 'tsconfig.base.json', 'tsconfig.server.json', 'vite.config.ts', '.npmrc'];
+const ENTRADAS = ['src', 'scripts', 'cl.js', 'package.json', 'package-lock.json', 'tsconfig.base.json', 'tsconfig.server.json', 'vite.config.ts', '.npmrc'];
 
 function listar(raiz, ruta) {
   const completa = join(raiz, ruta);
