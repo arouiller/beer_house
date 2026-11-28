@@ -360,3 +360,30 @@ button.usuario { cursor: pointer; font-family: inherit; }
 
 /* Sin conexión (RNF-02) */
 .sin-conexion { position: sticky; top: 0; z-index: 35; background: var(--peligro-fuerte); color: #2A0E0A; text-align: center; font-weight: 700; padding: 8px 12px; }
+
+/* Cobro (prototipos 2, Cobro) */
+.bloque { padding: 14px; border-radius: 16px; background: var(--sup-2); display: flex; flex-direction: column; gap: 10px; }
+.item-cobro { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--borde); }
+.item-cobro:last-child { border-bottom: 0; padding-bottom: 0; }
+.item-cobro-l { display: flex; align-items: baseline; gap: 10px; }
+.desc-l { display: flex; align-items: center; gap: 8px; color: var(--ok); font-size: 14px; }
+.tot { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; color: var(--texto-2); }
+.tot.ok { color: var(--ok); }
+.tot.grande { align-items: baseline; color: var(--texto); font-weight: 700; font-size: 16px; }
+.tot.grande b { font-family: var(--titulo); font-size: 40px; color: var(--acento); }
+.chip-btn { min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--borde-2); background: transparent; color: var(--texto-2); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.chip-btn[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.mini { min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid #2F6E66; background: transparent; color: var(--ok); font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.btn-add { min-height: 48px; border-radius: 12px; border: 1px dashed #5A4D40; background: transparent; color: var(--texto); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.alerta { padding: 12px 14px; border-radius: 14px; background: #3D2C12; border: 1px solid #7A5A22; color: #F2D29A; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.alerta b { color: #FBE0B0; font-size: 15px; }
+.cel-pie { position: sticky; bottom: 0; z-index: 31; padding: 10px 16px 16px; background: var(--sup-1); border-top: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; }
+.marca-ok { width: 96px; height: 96px; border-radius: 48px; background: var(--ok-fondo); border: 3px solid #5ED3C3; display: flex; align-items: center; justify-content: center; }
+
+/* Arqueo (prototipos 1, Arqueo) */
+.fila-arqueo { display: grid; grid-template-columns: 1fr minmax(120px, 160px); gap: 8px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--borde); }
+.fila-arqueo:last-child { border-bottom: 0; }
+.dif { font-weight: 700; }
+.dif.falta { color: var(--peligro); }
+.dif.sobra { color: #F7C873; }
+.dif.cero { color: var(--ok); }

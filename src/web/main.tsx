@@ -17,6 +17,8 @@ import { ElegirRol } from './screens/ingreso/ElegirRol.js';
 import { Ingreso } from './screens/ingreso/Ingreso.js';
 import { SesionCerrada } from './screens/ingreso/SesionCerrada.js';
 import { BarraCuentas } from './screens/operacion/BarraCuentas.js';
+import { Cierre } from './screens/operacion/Cierre.js';
+import { Cobro } from './screens/operacion/Cobro.js';
 import { Comandas } from './screens/operacion/Comandas.js';
 import { Cuenta } from './screens/operacion/Cuenta.js';
 import { Jornada } from './screens/operacion/Jornada.js';
@@ -86,6 +88,8 @@ function App() {
         <Route path="/comandas/cocina" element={<Guardia permiso="VER_COMANDAS_COCINA">{(s) => <Comandas key="cocina" sesion={s} sector="cocina" />}</Guardia>} />
         <Route path="/cuentas/:id" element={<Guardia permiso="VER_CUENTA">{(s) => <Cuenta sesion={s} />}</Guardia>} />
         <Route path="/cuentas/:id/pedido" element={<Guardia permiso="CARGAR_PEDIDO">{(s) => <Pedido sesion={s} />}</Guardia>} />
+        <Route path="/cuentas/:id/cobro" element={<Guardia permiso="COBRAR">{(s) => <Cobro sesion={s} />}</Guardia>} />
+        <Route path="/jornada/cierre" element={<Guardia permiso="ABRIR_CERRAR_JORNADA">{(s) => <Cierre sesion={s} />}</Guardia>} />
         <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
         <Route path="/admin/usuarios" element={<Guardia permiso="GESTIONAR_USUARIOS">{(s) => <Usuarios sesion={s} />}</Guardia>} />
         <Route path="/admin/carta" element={<Guardia permiso="GESTIONAR_CARTA">{(s) => <Carta sesion={s} />}</Guardia>} />

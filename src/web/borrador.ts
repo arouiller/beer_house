@@ -44,3 +44,10 @@ export function borradoresDe(usuarioId: number): ResumenBorrador[] {
 export function borrarBorradoresDe(usuarioId: number): void {
   for (const k of clavesDe(usuarioId)) localStorage.removeItem(k);
 }
+
+/** "Pedido enviado a barra", "a cocina" o "a barra y cocina", según adónde van sus comandas. */
+export function mensajeEnviado(sectores: ('BARRA' | 'COCINA' | undefined)[]): string {
+  const barra = sectores.some((s) => s !== 'COCINA');
+  const cocina = sectores.some((s) => s !== 'BARRA');
+  return `Pedido enviado a ${barra && cocina ? 'barra y cocina' : barra ? 'barra' : 'cocina'}.`;
+}

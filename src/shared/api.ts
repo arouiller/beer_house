@@ -146,6 +146,55 @@ export type DetalleCuenta = ConsultaOperacion & {
     totalCentavos: number;
   };
   pedidos: { id: number; numero: number; confirmadoEn: string; usuario: string; items: ItemCuenta[] }[];
+  /** Cuenta cobrada: lo que se cobró (CU-16). */
+  cobro: ResumenCobro | null;
+};
+
+// ---------------------------------------------------------------- Cobro y caja (etapa 4)
+
+export type MedioPago = { id: number; nombre: string; esEfectivo: boolean };
+
+/** Descuento de cortesía (RF-COB-10): porcentaje en centésimos de punto (10000 = 100 %) o importe en centavos. */
+export type DescuentoCobro = { tipo: 'PORCENTAJE' | 'IMPORTE'; valor: number; motivo: string };
+
+/** POST /api/cuentas/:id/cobro (CU-16). Descuentos y pagos se confirman juntos, en un solo acto. */
+export type PedidoCobro = {
+  /** Versión de la cuenta que vio quien cobra: si cambió, el cobro se rechaza (CU-16 5b). */
+  version: number;
+  /** Ya confirmó que cobra con ítems sin entregar (RN-09). */
+  confirmaSinEntregar: boolean;
+  descuentosItem: (DescuentoCobro & { itemId: number })[];
+  descuentoCuenta: DescuentoCobro | null;
+  pagos: { medioPagoId: number; importeCentavos: number; recibidoCentavos: number | null }[];
+};
+
+export type ResumenCobro = {
+  titulo: string;
+  cobradaEn: string;
+  cobradaPor: string;
+  totalBrutoCentavos: number;
+  descuentosCentavos: number;
+  totalCentavos: number;
+  pagos: { medio: string; importeCentavos: number }[];
+  vueltoCentavos: number;
+};
+
+export type MovimientoCaja = { id: number; tipo: 'RETIRO' | 'GASTO'; importeCentavos: number; motivo: string; en: string; usuario: string; anulado: boolean; motivoAnulacion: string | null };
+
+/** GET /api/jornada/arqueo: lo esperado por medio para cerrar la jornada (CU-18). */
+export type DatosArqueo = {
+  jornada: { id: number; fecha: string };
+  medios: { medioPagoId: number; nombre: string; esEfectivo: boolean; esperadoCentavos: number }[];
+  /** Detalle del efectivo esperado: inicial + cobros en efectivo − movimientos. */
+  efectivo: { inicialCentavos: number; cobradoCentavos: number; movimientosCentavos: number };
+  cuentasAbiertas: { id: number; titulo: string; totalCentavos: number }[];
+};
+
+export type ResultadoCierre = {
+  fecha: string;
+  detalle: { medio: string; esperadoCentavos: number; contadoCentavos: number; diferenciaCentavos: number }[];
+  diferenciaTotalCentavos: number;
+  observacion: string | null;
 };
 
 /** GET /api/carta/pedido: la carta para tomar pedidos (CU-10). */
@@ -194,5 +243,7 @@ export type PanelJornada = ConsultaOperacion & {
     cobradoPorMedio: { medioPagoId: number; nombre: string; totalCentavos: number }[];
     cuentasCobradas: number;
     cuentasAbiertas: { id: number; titulo: string; tipo: 'MESA' | 'BARRA'; abiertaEn: string; totalCentavos: number }[];
+    /** Retiros y gastos de la jornada (CU-20), también los anulados. */
+    movimientos: MovimientoCaja[];
   } | null;
 };

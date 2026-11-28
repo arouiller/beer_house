@@ -5,7 +5,7 @@ import { formatearImporte } from '../../../shared/importes.js';
 import { puede } from '../../../shared/permisos.js';
 import { ErrorDeApi } from '../../api/cliente.js';
 import { useActualizarAhora } from '../../api/consultas.js';
-import { CLAVES, useAnular, useCuenta, useEntregar, useEntregarListos, useRenombrarBarra } from '../../api/operacion.js';
+import { CLAVES, useAnular, useCerrarSinConsumo, useCuenta, useEntregar, useEntregarListos, useRenombrarBarra } from '../../api/operacion.js';
 import { useAviso } from '../../componentes/Aviso.js';
 import { ChipUsuario } from '../../componentes/Cabecera.js';
 import { Actualizacion, AvisoConflicto } from '../../componentes/Operacion.js';
@@ -36,6 +36,8 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
   const [anulando, setAnulando] = useState<ItemCuenta | null>(null);
   const [renombrando, setRenombrando] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [cerrandoVacia, setCerrandoVacia] = useState(false);
+  const sinConsumo = useCerrarSinConsumo();
   const d = consulta.data;
   const rol = sesion.rolActivo!;
 
@@ -125,7 +127,26 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
           </div>
         )}
 
-        {d.pedidos.length === 0 && <p className="suave">Todavía no hay pedidos en esta cuenta.</p>}
+        {d.cobro && (
+          <section className="bloque" aria-label="Cobro">
+            <h2 className="rotulo">
+              Cobrada a las {hora(d.cobro.cobradaEn)} por {d.cobro.cobradaPor.split(' ')[0]}
+            </h2>
+            {d.cobro.descuentosCentavos > 0 && (
+              <div className="tot ok">
+                <span>Descuentos de cortesía</span>
+                <span>− {formatearImporte(d.cobro.descuentosCentavos)}</span>
+              </div>
+            )}
+            {d.cobro.pagos.map((p, n) => (
+              <div key={n} className="tot">
+                <span>{p.medio}</span>
+                <span style={{ fontWeight: 700, color: 'var(--texto)' }}>{formatearImporte(p.importeCentavos)}</span>
+              </div>
+            ))}
+          </section>
+        )}
+        {items.length === 0 && <p className="suave">{abierta ? 'Todavía no hay pedidos en esta cuenta.' : 'La cuenta no tiene ítems.'}</p>}
         {d.pedidos.map((p) => (
           <section key={p.id} className="ronda">
             <h2>
@@ -180,17 +201,63 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
       <footer className="pie-cuenta">
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 15, color: 'var(--texto-2)' }}>Total · {cantidad === 1 ? '1 ítem' : `${cantidad} ítems`}</span>
-          <span className="total-grande">{formatearImporte(c.totalCentavos)}</span>
+          <span className="total-grande">{formatearImporte(d.cobro ? d.cobro.totalCentavos : c.totalCentavos)}</span>
         </div>
-        {abierta && puede(rol, 'CARGAR_PEDIDO') && (
-          <button type="button" className="btn" style={{ minHeight: 58, fontSize: 18 }} onClick={() => navegar(`/cuentas/${c.id}/pedido`)}>
-            + Agregar pedido
+        {abierta && (
+          <div style={{ display: 'flex', gap: 10 }}>
+            {puede(rol, 'CARGAR_PEDIDO') && (
+              <button type="button" className={items.length > 0 && puede(rol, 'COBRAR') ? 'btn-sec' : 'btn'} style={{ flex: 1, minHeight: 58, fontSize: 17 }} onClick={() => navegar(`/cuentas/${c.id}/pedido`)}>
+                + Agregar pedido
+              </button>
+            )}
+            {items.length > 0 && puede(rol, 'COBRAR') && (
+              <button type="button" className="btn" style={{ flex: 1, minHeight: 58, fontSize: 18 }} onClick={() => navegar(`/cuentas/${c.id}/cobro`)}>
+                Cobrar
+              </button>
+            )}
+          </div>
+        )}
+        {abierta && items.length === 0 && puede(rol, 'COBRAR') && (
+          <button type="button" className="btn-gris" disabled={sinConsumo.isPending} onClick={() => setCerrandoVacia(true)}>
+            Cerrar cuenta sin consumo
           </button>
         )}
       </footer>
 
       {anulando && <DialogoAnular item={anulando} onCerrar={() => setAnulando(null)} onError={setError} />}
       {renombrando && <DialogoNombre cuentaId={c.id} actual={c.nombreAmistoso ?? ''} onCerrar={() => setRenombrando(false)} />}
+      {cerrandoVacia && (
+        <div className="dialogo-centro">
+          <div className="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="vacia-t">
+            <h2 className="titulo" id="vacia-t">
+              ¿Cerrar {c.titulo} sin consumo?
+            </h2>
+            <p style={{ margin: 0, color: 'var(--texto-2)' }}>La cuenta no tiene nada para cobrar. Se cierra{c.tipo === 'MESA' ? ' y la mesa queda libre' : ''}.</p>
+            <button
+              type="button"
+              className="btn"
+              disabled={sinConsumo.isPending}
+              onClick={() =>
+                sinConsumo.mutate(c.id, {
+                  onSuccess: () => {
+                    avisar(`${c.titulo}: cerrada sin consumo.`);
+                    navegar(volverA);
+                  },
+                  onError: (e) => {
+                    setCerrandoVacia(false);
+                    setError(e);
+                  },
+                })
+              }
+            >
+              Cerrar sin consumo
+            </button>
+            <button type="button" className="btn-gris" onClick={() => setCerrandoVacia(false)}>
+              Volver
+            </button>
+          </div>
+        </div>
+      )}
       {error && <AvisoConflicto error={error} onCerrar={() => setError(null)} />}
     </div>
   );

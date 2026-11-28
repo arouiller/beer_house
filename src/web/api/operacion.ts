@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CartaPedido, Comandas, DetalleCuenta, ListadoBarra, ListadoMesas, PanelJornada } from '../../shared/api.js';
+import type { CartaPedido, Comandas, DatosArqueo, DetalleCuenta, ListadoBarra, ListadoMesas, MedioPago, PanelJornada, PedidoCobro, ResultadoCierre, ResumenCobro } from '../../shared/api.js';
 import { enviar, obtener } from './cliente.js';
 import { useConsultaOperacion } from './consultas.js';
 
@@ -12,6 +12,7 @@ export const CLAVES = {
   cuenta: (id: number) => ['op', 'cuenta', id] as const,
   comandas: (sector: 'barra' | 'cocina') => ['op', 'comandas', sector] as const,
   cartaPedido: ['op', 'carta-pedido'] as const,
+  arqueo: ['op', 'arqueo'] as const,
 };
 
 // Se actualizan solas cada 30 s: comandas y listados de mesas y de cuentas de barra (RF-COM-10).
@@ -52,3 +53,25 @@ export const useDescartarAviso = () => useOperacion((itemId: number) => enviar<v
 export type LineaPedido = { presentacionId: number; cantidad: number; observacion: string | null };
 export const useConfirmarPedido = () =>
   useOperacion((d: { cuentaId: number; clave: string; items: LineaPedido[] }) => enviar<{ pedidoId: number; repetido: boolean }>('POST', `/api/cuentas/${d.cuentaId}/pedidos`, { clave: d.clave, items: d.items }));
+
+// ----- Cobro y caja (etapa 4)
+
+export function useMediosPago() {
+  return useQuery({ queryKey: ['medios-pago'], queryFn: () => obtener<MedioPago[]>('/api/medios-pago'), staleTime: 10 * 60_000 });
+}
+export function useArqueo() {
+  return useQuery({ queryKey: CLAVES.arqueo, queryFn: async () => (await obtener<{ arqueo: DatosArqueo | null }>('/api/jornada/arqueo')).arqueo });
+}
+
+export const useCobrar = () => useOperacion((d: { cuentaId: number } & PedidoCobro) => {
+  const { cuentaId, ...cuerpo } = d;
+  return enviar<ResumenCobro>('POST', `/api/cuentas/${cuentaId}/cobro`, cuerpo);
+});
+export const useCerrarSinConsumo = () => useOperacion((cuentaId: number) => enviar<void>('POST', `/api/cuentas/${cuentaId}/cerrar-sin-consumo`));
+export const useMovimiento = () =>
+  useOperacion((d: { tipo: 'RETIRO' | 'GASTO'; importeCentavos: number; motivo: string; confirmaSupera: boolean }) => enviar<{ id: number }>('POST', '/api/jornada/movimientos', d));
+export const useAnularMovimiento = () => useOperacion((d: { id: number; motivo: string }) => enviar<void>('POST', `/api/movimientos/${d.id}/anular`, { motivo: d.motivo }));
+export const useCerrarJornada = () =>
+  useOperacion((d: { jornadaId: number; medios: { medioPagoId: number; esperadoCentavos: number; contadoCentavos: number }[]; observacion: string | null }) =>
+    enviar<ResultadoCierre>('POST', '/api/jornada/cierre', d),
+  );

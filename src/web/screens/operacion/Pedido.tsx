@@ -7,9 +7,9 @@ import { useCartaPedido, useConfirmarPedido, useCuenta } from '../../api/operaci
 import { useAviso } from '../../componentes/Aviso.js';
 import { ChipUsuario } from '../../componentes/Cabecera.js';
 import { AvisoConflicto } from '../../componentes/Operacion.js';
-import { claveBorrador } from '../../borrador.js';
+import { claveBorrador, mensajeEnviado } from '../../borrador.js';
 
-type Linea = { presentacionId: number; nombre: string; precioCentavos: number; cantidad: number; observacion: string };
+type Linea = { presentacionId: number; nombre: string; precioCentavos: number; cantidad: number; observacion: string; sector?: 'BARRA' | 'COCINA' };
 type Borrador = { descripcion: string; clave: string; items: Linea[] };
 
 function nuevaClave(): string {
@@ -77,13 +77,14 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
     cambiar((items) =>
       items.some((l) => l.presentacionId === pres.id)
         ? items.map((l) => (l.presentacionId === pres.id ? { ...l, cantidad: Math.min(99, l.cantidad + 1) } : l))
-        : [...items, { presentacionId: pres.id, nombre: nombreLinea(p, pres), precioCentavos: pres.precioCentavos, cantidad: 1, observacion: '' }],
+        : [...items, { presentacionId: pres.id, nombre: nombreLinea(p, pres), precioCentavos: pres.precioCentavos, cantidad: 1, observacion: '', sector: p.sector }],
     );
   const fijar = (id: number, cantidad: number) => cambiar((items) => (cantidad <= 0 ? items.filter((l) => l.presentacionId !== id) : items.map((l) => (l.presentacionId === id ? { ...l, cantidad } : l))));
   const observar = (id: number, observacion: string) => cambiar((items) => items.map((l) => (l.presentacionId === id ? { ...l, observacion } : l)));
 
   const enviar = () => {
     if (borrador.items.length === 0) return;
+    const enviado = mensajeEnviado(borrador.items.map((l) => l.sector));
     confirmar.mutate(
       {
         cuentaId,
@@ -98,7 +99,7 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
             // nada
           }
           setBorrador({ descripcion: 'Pedido', clave: nuevaClave(), items: [] });
-          avisar(r.repetido ? 'El pedido ya había llegado antes del corte: no se cargó dos veces. Revisá la cuenta.' : 'Pedido enviado a barra y cocina.');
+          avisar(r.repetido ? 'El pedido ya había llegado antes del corte: no se cargó dos veces. Revisá la cuenta.' : enviado);
           navegar(`/cuentas/${cuentaId}`, { replace: true });
         },
         onError: (e) => {

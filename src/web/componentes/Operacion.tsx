@@ -76,6 +76,15 @@ const TITULOS: Record<string, string> = {
   SIN_JORNADA: 'No hay jornada abierta',
   SECTOR_AJENO: 'Es de otro sector',
   SIN_CONEXION: 'Sin conexión',
+  CUENTA_CAMBIO: 'La cuenta cambió',
+  CUENTA_VACIA: 'No hay nada para cobrar',
+  CUENTA_CON_ITEMS: 'La cuenta tiene ítems',
+  PAGOS_NO_SUMAN: 'Los pagos no suman el total',
+  DESCUENTO_SUPERA_BASE: 'Un descuento supera su base',
+  HAY_CUENTAS_ABIERTAS: 'Quedan cuentas abiertas',
+  ARQUEO_CAMBIO: 'Lo esperado cambió',
+  MOVIMIENTO_ANULADO: 'Ya estaba anulado',
+  JORNADA_CAMBIO: 'La jornada cambió',
 };
 
 /**

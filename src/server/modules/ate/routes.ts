@@ -7,6 +7,7 @@ import { sinPermiso } from '../../errores.js';
 import { idDeRuta, validar } from '../../http/validar.js';
 import { requierePermiso, sesionRequerida } from '../acc/sesiones.js';
 import * as caj from '../caj/service.js';
+import * as cob from '../cob/service.js';
 import * as com from '../com/service.js';
 import * as ate from './service.js';
 
@@ -132,6 +133,103 @@ export function rutasOperacion(db: Kysely<BaseDatos>): Router {
     );
     await ate.anularItem(db, a, idDeRuta(req.params.id), cantidad, motivo);
     res.status(204).end();
+  });
+
+  // ----- Cobro (CU-16)
+
+  r.get('/api/medios-pago', requierePermiso('COBRAR'), async (_req, res) => {
+    res.set('Cache-Control', 'no-store').json(await cob.mediosPago(db));
+  });
+
+  const descuento = {
+    tipo: z.enum(['PORCENTAJE', 'IMPORTE']),
+    valor: z.number().int('Valor no válido.').positive('El descuento tiene que ser mayor que cero.'),
+    motivo: z.string().trim().min(1, 'El motivo es obligatorio.').max(300, 'El motivo es demasiado largo.'),
+  };
+  const conTope = <T extends { tipo: 'PORCENTAJE' | 'IMPORTE'; valor: number }>(d: T) => d.tipo === 'IMPORTE' || d.valor <= 10000;
+
+  r.post('/api/cuentas/:id/cobro', async (req, res) => {
+    const a = autor(req, res, 'COBRAR');
+    const datos = validar(
+      z.object({
+        version: z.number().int().positive(),
+        confirmaSinEntregar: z.boolean(),
+        descuentosItem: z
+          .array(z.object({ itemId: z.number().int().positive(), ...descuento }).refine(conTope, 'No puede superar el 100 %.'))
+          .max(200),
+        descuentoCuenta: z.object(descuento).refine(conTope, 'No puede superar el 100 %.').nullable(),
+        pagos: z
+          .array(
+            z.object({
+              medioPagoId: z.number().int().positive(),
+              importeCentavos: z.number().int().positive('Cada importe tiene que ser mayor que cero.').max(99_999_999_99),
+              recibidoCentavos: z.number().int().positive().max(99_999_999_99).nullable(),
+            }),
+          )
+          .max(10)
+          .refine((p) => new Set(p.map((x) => x.medioPagoId)).size === p.length, 'Cada medio de pago va una sola vez.'),
+      }),
+      req.body,
+    );
+    // Sin pagos solo si el total a cobrar es $ 0 (todo invitado): el servicio controla que los pagos sumen el total.
+    res.json(await cob.cobrarCuenta(db, a, idDeRuta(req.params.id), datos));
+  });
+
+  r.post('/api/cuentas/:id/cerrar-sin-consumo', async (req, res) => {
+    const a = autor(req, res, 'COBRAR');
+    await cob.cerrarCuentaVacia(db, a, idDeRuta(req.params.id));
+    res.status(204).end();
+  });
+
+  // ----- Caja: movimientos (CU-20) y cierre con arqueo (CU-18)
+
+  r.post('/api/jornada/movimientos', async (req, res) => {
+    const a = autor(req, res, 'MOVIMIENTO_CAJA');
+    const datos = validar(
+      z.object({
+        tipo: z.enum(['RETIRO', 'GASTO']),
+        importeCentavos: z.number().int('Importe no válido.').positive('El importe tiene que ser mayor que cero.').max(99_999_999_99, 'Importe no válido.'),
+        motivo: z.string().trim().min(1, 'El motivo es obligatorio.').max(300, 'El motivo es demasiado largo.'),
+        confirmaSupera: z.boolean().default(false),
+      }),
+      req.body,
+    );
+    res.status(201).json({ id: await caj.registrarMovimiento(db, a, datos) });
+  });
+
+  r.post('/api/movimientos/:id/anular', async (req, res) => {
+    const a = autor(req, res, 'MOVIMIENTO_CAJA');
+    const { motivo } = validar(z.object({ motivo: z.string().trim().min(1, 'El motivo es obligatorio.').max(300, 'El motivo es demasiado largo.') }), req.body);
+    await caj.anularMovimiento(db, a, idDeRuta(req.params.id), motivo);
+    res.status(204).end();
+  });
+
+  r.get('/api/jornada/arqueo', requierePermiso('ABRIR_CERRAR_JORNADA'), async (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ arqueo: await caj.datosArqueo(db) });
+  });
+
+  r.post('/api/jornada/cierre', async (req, res) => {
+    const a = autor(req, res, 'ABRIR_CERRAR_JORNADA');
+    const datos = validar(
+      z.object({
+        jornadaId: z.number().int().positive(),
+        medios: z.array(
+          z.object({
+            medioPagoId: z.number().int().positive(),
+            esperadoCentavos: z.number().int(),
+            contadoCentavos: z.number().int('Importe no válido.').min(0, 'No puede ser negativo.').max(99_999_999_99, 'Importe no válido.'),
+          }),
+        ),
+        observacion: z
+          .string()
+          .trim()
+          .max(500, 'La observación es demasiado larga: hasta 500 caracteres.')
+          .transform((v) => (v === '' ? null : v))
+          .nullable(),
+      }),
+      req.body,
+    );
+    res.json(await caj.cerrarJornada(db, a, datos));
   });
 
   // ----- Comandas (CU-11)

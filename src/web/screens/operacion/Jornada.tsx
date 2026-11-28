@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import type { EstadoSesion } from '../../../shared/api.js';
+import type { EstadoSesion, MovimientoCaja, PanelJornada } from '../../../shared/api.js';
 import { formatearImporte, leerImporte } from '../../../shared/importes.js';
 import { ErrorDeApi } from '../../api/cliente.js';
 import { useActualizarAhora } from '../../api/consultas.js';
-import { CLAVES, useAbrirJornada, useJornada } from '../../api/operacion.js';
+import { CLAVES, useAbrirJornada, useAnularMovimiento, useJornada, useMovimiento } from '../../api/operacion.js';
 import { useAviso } from '../../componentes/Aviso.js';
 import { Cabecera } from '../../componentes/Cabecera.js';
 import { Actualizacion, AvisoConflicto, useAhora } from '../../componentes/Operacion.js';
@@ -90,9 +90,11 @@ function AbrirJornada() {
   );
 }
 
-function Panel({ fecha, resumen: r }: { fecha: string; resumen: NonNullable<import('../../../shared/api.js').PanelJornada['resumen']> }) {
+function Panel({ fecha, resumen: r }: { fecha: string; resumen: NonNullable<PanelJornada['resumen']> }) {
   const navegar = useNavigate();
   const ahora = useAhora(30_000);
+  const [nuevo, setNuevo] = useState(false);
+  const [anulando, setAnulando] = useState<MovimientoCaja | null>(null);
   const maximo = Math.max(1, ...r.cobradoPorMedio.map((m) => m.totalCentavos));
   const cobrado = r.cobradoPorMedio.reduce((s, m) => s + m.totalCentavos, 0);
   const abiertoTotal = r.cuentasAbiertas.reduce((s, c) => s + c.totalCentavos, 0);
@@ -150,9 +152,205 @@ function Panel({ fecha, resumen: r }: { fecha: string; resumen: NonNullable<impo
           </div>
         </section>
       </div>
-      <p className="suave chico" style={{ margin: 0 }}>
-        El cobro, los movimientos de caja y el cierre de la jornada llegan en las etapas 4 y 5.
-      </p>
+      <section className="card grupo" aria-labelledby="mov-t">
+        <div className="fila-cab">
+          <h2 className="rotulo" id="mov-t">
+            Movimientos de caja
+          </h2>
+          <button type="button" className="btn-sec" onClick={() => setNuevo(true)}>
+            + Retiro o gasto
+          </button>
+        </div>
+        {r.movimientos.length === 0 && <span className="suave chico">Sin retiros ni gastos.</span>}
+        {r.movimientos.map((m) => (
+          <div key={m.id} className="fila-cab" style={{ opacity: m.anulado ? 0.55 : 1, alignItems: 'center' }}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span style={{ fontWeight: 600, textDecoration: m.anulado ? 'line-through' : undefined }}>
+                {m.tipo === 'RETIRO' ? 'Retiro' : 'Gasto'} · {m.motivo}
+              </span>
+              <span className="suave chico">
+                {hora(m.en)} · {m.usuario.split(' ')[0]}
+                {m.anulado ? ` · anulado: ${m.motivoAnulacion}` : ''}
+              </span>
+            </span>
+            <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <b>− {formatearImporte(m.importeCentavos)}</b>
+              {!m.anulado && (
+                <button type="button" className="btn-gris" style={{ minHeight: 40 }} onClick={() => setAnulando(m)} aria-label={`Anular ${m.tipo === 'RETIRO' ? 'retiro' : 'gasto'} ${m.motivo}`}>
+                  Anular
+                </button>
+              )}
+            </span>
+          </div>
+        ))}
+      </section>
+      <button type="button" className="btn" style={{ minHeight: 58, fontSize: 18, alignSelf: 'flex-start' }} onClick={() => navegar('/jornada/cierre')}>
+        Cerrar jornada…
+      </button>
+      {nuevo && <DialogoMovimiento esperado={r.efectivoEsperadoCentavos} onCerrar={() => setNuevo(false)} />}
+      {anulando && <DialogoAnularMovimiento movimiento={anulando} onCerrar={() => setAnulando(null)} />}
     </>
+  );
+}
+
+/** CU-20: retiro o gasto de efectivo, con importe y motivo. */
+function DialogoMovimiento({ esperado, onCerrar }: { esperado: number; onCerrar: () => void }) {
+  const registrar = useMovimiento();
+  const avisar = useAviso();
+  const [tipo, setTipo] = useState<'RETIRO' | 'GASTO'>('RETIRO');
+  const [importe, setImporte] = useState('');
+  const [motivo, setMotivo] = useState('');
+  const [errores, setErrores] = useState<{ importe?: string; motivo?: string }>({});
+  const [supera, setSupera] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+
+  const enviar = (confirmaSupera: boolean) => {
+    const centavos = leerImporte(importe);
+    const e: typeof errores = {};
+    if (centavos === null || centavos <= 0) e.importe = 'Escribí un importe mayor que cero.';
+    if (!motivo.trim()) e.motivo = 'El motivo es obligatorio.';
+    setErrores(e);
+    if (centavos === null || e.importe || e.motivo) return;
+    // 2b: si supera el efectivo esperado, se advierte antes de mandar.
+    if (!confirmaSupera && centavos > esperado) return setSupera(`Supera el efectivo esperado en caja (${formatearImporte(esperado)}).`);
+    registrar.mutate(
+      { tipo, importeCentavos: centavos, motivo: motivo.trim(), confirmaSupera },
+      {
+        onSuccess: () => {
+          onCerrar();
+          avisar(`${tipo === 'RETIRO' ? 'Retiro' : 'Gasto'} de ${formatearImporte(centavos)} registrado.`);
+        },
+        onError: (err) => {
+          if (err instanceof ErrorDeApi && err.codigo === 'SUPERA_EFECTIVO') setSupera(err.message);
+          else if (err instanceof ErrorDeApi && err.estado === 400) setErrores({ importe: err.campos().importeCentavos, motivo: err.campos().motivo });
+          else setError(err);
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="dialogo-centro">
+      <form
+        className="dialogo"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mov-nuevo-t"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          enviar(false);
+        }}
+      >
+        <h2 className="titulo" id="mov-nuevo-t">
+          Movimiento de caja
+        </h2>
+        <div className="seg ancho" role="group" aria-label="Tipo">
+          <button type="button" aria-pressed={tipo === 'RETIRO'} onClick={() => setTipo('RETIRO')}>
+            Retiro
+          </button>
+          <button type="button" aria-pressed={tipo === 'GASTO'} onClick={() => setTipo('GASTO')}>
+            Gasto
+          </button>
+        </div>
+        <div className="campo">
+          <label htmlFor="mov-importe">Importe</label>
+          <span className="prefijo">
+            <span>$</span>
+            <input id="mov-importe" className={`input${errores.importe ? ' error' : ''}`} inputMode="decimal" value={importe} onChange={(e) => setImporte(e.target.value)} autoFocus autoComplete="off" />
+          </span>
+          {errores.importe && <span className="error-msj">{errores.importe}</span>}
+        </div>
+        <div className="campo">
+          <label htmlFor="mov-motivo">Motivo</label>
+          <input
+            id="mov-motivo"
+            className={`input${errores.motivo ? ' error' : ''}`}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder={tipo === 'RETIRO' ? 'Retiro para resguardo' : 'Compra de hielo'}
+            maxLength={300}
+            autoComplete="off"
+          />
+          {errores.motivo && <span className="error-msj">{errores.motivo}</span>}
+        </div>
+        {supera ? (
+          <>
+            <p className="nota acento" role="alert" style={{ margin: 0 }}>
+              {supera} ¿Lo registrás igual?
+            </p>
+            <button type="button" className="btn" disabled={registrar.isPending} onClick={() => enviar(true)}>
+              Sí, registrar igual
+            </button>
+          </>
+        ) : (
+          <button type="submit" className="btn" disabled={registrar.isPending}>
+            Registrar {tipo === 'RETIRO' ? 'retiro' : 'gasto'}
+          </button>
+        )}
+        <button type="button" className="btn-gris" onClick={onCerrar}>
+          Cancelar
+        </button>
+        {error && <AvisoConflicto error={error} onCerrar={() => setError(null)} />}
+      </form>
+    </div>
+  );
+}
+
+/** CU-20 3a: anular un movimiento cargado por error, con motivo. */
+function DialogoAnularMovimiento({ movimiento: m, onCerrar }: { movimiento: MovimientoCaja; onCerrar: () => void }) {
+  const anular = useAnularMovimiento();
+  const avisar = useAviso();
+  const [motivo, setMotivo] = useState('');
+  const [falta, setFalta] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  return (
+    <div className="dialogo-centro">
+      <form
+        className="dialogo"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="mov-anular-t"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!motivo.trim()) return setFalta(true);
+          anular.mutate(
+            { id: m.id, motivo: motivo.trim() },
+            {
+              onSuccess: () => {
+                onCerrar();
+                avisar('Movimiento anulado.');
+              },
+              onError: setError,
+            },
+          );
+        }}
+      >
+        <h2 className="titulo" id="mov-anular-t">
+          ¿Anular el {m.tipo === 'RETIRO' ? 'retiro' : 'gasto'} de {formatearImporte(m.importeCentavos)}?
+        </h2>
+        <div className="campo">
+          <label htmlFor="mov-anular-motivo">Motivo de la anulación</label>
+          <input
+            id="mov-anular-motivo"
+            className={`input${falta && !motivo.trim() ? ' error' : ''}`}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Cargado por error"
+            autoFocus
+            maxLength={300}
+          />
+          {falta && !motivo.trim() && <span className="error-msj">El motivo es obligatorio.</span>}
+        </div>
+        <button type="submit" className="btn-peligro lleno" disabled={anular.isPending}>
+          Anular movimiento
+        </button>
+        <button type="button" className="btn-gris" onClick={onCerrar}>
+          Volver
+        </button>
+        {error && <AvisoConflicto error={error} onCerrar={() => setError(null)} />}
+      </form>
+    </div>
   );
 }

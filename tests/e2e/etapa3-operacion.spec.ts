@@ -185,6 +185,7 @@ test('el barman abre una cuenta de barra con nombre y le carga un pedido (CU-09 
   await page.getByRole('button', { name: /Ver pedido/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar pedido' }).click();
   await expect(page.getByRole('heading', { name: 'Banqueta 1' })).toBeVisible();
+  await expect(page.getByText('Pedido enviado a barra.')).toBeVisible();
 
   // El nombre no se repite entre las abiertas (CU-09 2a).
   await page.goto('/app/barra');

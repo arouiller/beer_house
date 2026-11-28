@@ -8,6 +8,7 @@ import type { BaseDatos, EstadoItem } from '../../db/esquema.js';
 import { ErrorNegocio, esClaveDuplicada, noEncontrado } from '../../errores.js';
 import { sectorDeRol } from '../car/service.js';
 import { bloquearJornadaAbierta, datosConsulta } from '../caj/service.js';
+import { resumenCobro } from '../cob/service.js';
 
 type Db = Kysely<BaseDatos>;
 type Trx = Transaction<BaseDatos>;
@@ -45,13 +46,13 @@ async function productosConVariasPresentaciones(db: Db | Trx, presentacionIds: n
 }
 
 /** Bloquea una cuenta de la jornada abierta. */
-async function bloquearCuenta(trx: Trx, cuentaId: number, jornadaId: number) {
+export async function bloquearCuenta(trx: Trx, cuentaId: number, jornadaId: number) {
   const c = await trx.selectFrom('cuenta').selectAll().where('id', '=', cuentaId).forUpdate().executeTakeFirst();
   if (!c || c.jornada_id !== jornadaId) throw noEncontrado('la cuenta');
   return c;
 }
 
-function exigirAbierta(c: { estado: string }): void {
+export function exigirAbierta(c: { estado: string }): void {
   if (c.estado === 'COBRADA') throw new ErrorNegocio(409, 'CUENTA_YA_COBRADA', 'Esta cuenta ya está cobrada: no admite cambios.');
   if (c.estado === 'ANULADA') throw new ErrorNegocio(409, 'CUENTA_ANULADA', 'Esta cuenta está anulada: no admite cambios.');
 }
@@ -317,6 +318,7 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
       // Lo anulado no se muestra en la cuenta: no suma (RF-ATE-07) y queda en la auditoría.
       items: items.filter((i) => i.pedido_id === p.id && i.estado !== 'ANULADO').map(aItem),
     })),
+    cobro: c.estado === 'COBRADA' ? await resumenCobro(db, cuentaId) : null,
   };
 }
 
