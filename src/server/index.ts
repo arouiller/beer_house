@@ -19,8 +19,8 @@ async function main(): Promise<void> {
 
   const db = crearDb(config.db);
   try {
-    const { migracionesAplicadas } = await prepararBase(db, config.ambiente);
-    log('info', 'base_preparada', { migraciones_aplicadas: migracionesAplicadas });
+    const { migracionesAplicadas, cargaInicial } = await prepararBase(db, config.ambiente);
+    log('info', 'base_preparada', { migraciones_aplicadas: migracionesAplicadas, carga_inicial: cargaInicial });
   } catch (e) {
     await db.destroy().catch(() => undefined);
     throw e;

@@ -1,0 +1,75 @@
+/**
+ * Matriz de permisos aprobada (01 §4.3, P-01; D-1: el Cocinero no cobra).
+ * El servidor la aplica en cada operación con el rol activo de la sesión
+ * (05 §8, RF-ACC-05). El cliente la usa solo para mostrar u ocultar.
+ *
+ * La restricción de sector para Barman y Cocinero (disponibilidad y estado de
+ * preparación solo de su sector) se valida aparte, en el servicio, con el
+ * sector del producto o del ítem.
+ */
+
+export const ROLES = ['GERENTE', 'MOZO', 'BARMAN', 'COCINERO'] as const;
+export type Rol = (typeof ROLES)[number];
+
+export const NOMBRE_ROL: Record<Rol, string> = {
+  GERENTE: 'Gerente',
+  MOZO: 'Mozo',
+  BARMAN: 'Barman',
+  COCINERO: 'Cocinero',
+};
+
+export const DESCRIPCION_ROL: Record<Rol, string> = {
+  GERENTE: 'Panel de la jornada y administración',
+  MOZO: 'Mesas y pedidos',
+  BARMAN: 'Comandas y cuentas de barra',
+  COCINERO: 'Comandas de cocina',
+};
+
+const G: Rol = 'GERENTE';
+const M: Rol = 'MOZO';
+const B: Rol = 'BARMAN';
+const C: Rol = 'COCINERO';
+
+export const PERMISOS = {
+  GESTIONAR_USUARIOS: [G],
+  GESTIONAR_CARTA: [G],
+  CAMBIAR_DISPONIBILIDAD: [G, B, C],
+  GESTIONAR_MESAS: [G],
+  ABRIR_CERRAR_JORNADA: [G],
+  VER_JORNADA: [G],
+  ABRIR_CUENTA_MESA: [G, M],
+  ABRIR_CUENTA_BARRA: [G, B],
+  CARGAR_PEDIDO: [G, M, B],
+  VER_COMANDAS_BARRA: [G, B],
+  VER_COMANDAS_COCINA: [G, C],
+  CAMBIAR_ESTADO_PREPARACION: [G, B, C],
+  MARCAR_ENTREGADO: [G, M, B],
+  ANULAR_ITEM_NO_PREPARADO: [G, M, B],
+  ANULAR_ITEM_PREPARADO: [G],
+  MOVER_CUENTA: [G, M],
+  VER_CUENTA: [G, M, B],
+  COBRAR: [G, M, B],
+  APLICAR_DESCUENTO: [G, M, B],
+  ANULAR_CUENTA: [G],
+  MOVIMIENTO_CAJA: [G],
+  CONFIGURAR_SISTEMA: [G],
+  VER_REPORTES: [G],
+} as const satisfies Record<string, readonly Rol[]>;
+
+export type Operacion = keyof typeof PERMISOS;
+
+export function puede(rol: Rol | null | undefined, operacion: Operacion): boolean {
+  return rol != null && (PERMISOS[operacion] as readonly Rol[]).includes(rol);
+}
+
+export function esRol(valor: unknown): valor is Rol {
+  return typeof valor === 'string' && (ROLES as readonly string[]).includes(valor);
+}
+
+/** Pantalla de inicio de cada rol (CU-01, paso 4). */
+export const INICIO_ROL: Record<Rol, string> = {
+  GERENTE: '/jornada',
+  MOZO: '/mesas',
+  BARMAN: '/barra',
+  COCINERO: '/cocina',
+};

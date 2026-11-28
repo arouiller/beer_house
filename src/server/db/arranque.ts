@@ -2,6 +2,7 @@ import { sql, type Kysely } from 'kysely';
 import { Migrator } from 'kysely/migration';
 import type { Ambiente } from '../config.js';
 import type { BaseDatos } from './esquema.js';
+import { cargaInicial, type ResultadoCarga } from './carga_inicial/index.js';
 import { ProveedorMigraciones } from './migraciones/index.js';
 
 const NOMBRE_BLOQUEO = 'beer_house_arranque';
@@ -11,7 +12,7 @@ export class ErrorAmbiente extends Error {
   override name = 'ErrorAmbiente';
 }
 
-export type ResultadoArranque = { migracionesAplicadas: string[] };
+export type ResultadoArranque = { migracionesAplicadas: string[]; cargaInicial: ResultadoCarga };
 
 /**
  * Pasos de arranque que tocan la base (05 §9.1), con un bloqueo GET_LOCK para
@@ -21,9 +22,7 @@ export type ResultadoArranque = { migracionesAplicadas: string[] };
  *    otro ambiente, o tiene tablas pero no tiene marca, no toca nada.
  * 2. Corre las migraciones pendientes.
  * 3. Vuelve a verificar la marca (en una base nueva, la escribió la migración 0001).
- *
- * La carga inicial (DA-18) se agrega en este punto cuando existan las tablas
- * de usuarios.
+ * 4. Carga inicial, si corresponde (DA-18).
  */
 export async function prepararBase(db: Kysely<BaseDatos>, ambiente: Ambiente): Promise<ResultadoArranque> {
   return db.connection().execute(async (conn) => {
@@ -44,7 +43,8 @@ export async function prepararBase(db: Kysely<BaseDatos>, ambiente: Ambiente): P
       }
 
       await verificarAmbiente(conn, ambiente, { exigirMarca: true });
-      return { migracionesAplicadas: aplicadas };
+      const cargaInicialResultado = await cargaInicial(conn, ambiente);
+      return { migracionesAplicadas: aplicadas, cargaInicial: cargaInicialResultado };
     } finally {
       await sql`SELECT RELEASE_LOCK(${NOMBRE_BLOQUEO})`.execute(conn);
     }

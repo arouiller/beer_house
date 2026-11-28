@@ -10,7 +10,10 @@ import type { Config } from '../config.js';
 import type { Db } from '../db/conexion.js';
 import { rutasDiagnostico } from '../diagnostico/routes.js';
 import { sanearMensaje, sanearTraza } from '../diagnostico/sanear.js';
+import { ErrorNegocio, esClaveDuplicada } from '../errores.js';
 import { log } from '../log.js';
+import { rutasAcceso } from '../modules/acc/routes.js';
+import { cargarSesion } from '../modules/acc/sesiones.js';
 import type { InfoBuild } from '../version.js';
 
 export type OpcionesApp = {
@@ -22,7 +25,7 @@ export type OpcionesApp = {
   carpetaWeb?: string;
 };
 
-const INTERVALO_INICIAL_SEGUNDOS = 30; // RF-COM-10. Pasa a la tabla configuracion con el módulo ACC.
+const INTERVALO_INICIAL_SEGUNDOS = 30; // RF-COM-10, si todavía no hay configuración cargada.
 
 export function crearApp({ config, db, build, arranqueEn, carpetaWeb }: OpcionesApp): express.Express {
   const app = express();
@@ -55,6 +58,8 @@ export function crearApp({ config, db, build, arranqueEn, carpetaWeb }: Opciones
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(protegerCsrf(config.publicBaseUrl));
+  const cookieSegura = config.nodeEnv === 'production';
+  app.use('/api', cargarSesion(db, cookieSegura));
 
   app.get('/api/salud', async (_req, res) => {
     try {
@@ -65,16 +70,18 @@ export function crearApp({ config, db, build, arranqueEn, carpetaWeb }: Opciones
     }
   });
 
-  app.get('/api/ambiente', (_req, res) => {
+  app.get('/api/ambiente', async (_req, res) => {
+    const conf = await db.selectFrom('configuracion').select('intervalo_actualizacion_segundos').where('id', '=', 1).executeTakeFirst();
     const cuerpo: RespuestaAmbiente = {
       ambiente: config.ambiente,
       servidor_en: new Date().toISOString(),
-      intervalo_actualizacion_segundos: INTERVALO_INICIAL_SEGUNDOS,
+      intervalo_actualizacion_segundos: conf?.intervalo_actualizacion_segundos ?? INTERVALO_INICIAL_SEGUNDOS,
     };
     res.set('Cache-Control', 'no-store').json(cuerpo);
   });
 
   app.use(rutasDiagnostico(config, db, build, arranqueEn));
+  app.use(rutasAcceso(db, cookieSegura));
 
   app.use('/api', (_req, res) => {
     const cuerpo: ErrorApi = { codigo: 'NO_ENCONTRADO', mensaje: 'La ruta de la API no existe.' };
@@ -153,6 +160,21 @@ function protegerCsrf(publicBaseUrl: string): RequestHandler {
 
 function manejarError(db: Db): ErrorRequestHandler {
   return (err, req, res, _next) => {
+    if (err instanceof ErrorNegocio) {
+      const cuerpo: ErrorApi = { codigo: err.codigo, mensaje: err.message, ...(err.datos ? { datos: err.datos } : {}) };
+      res.status(err.status).json(cuerpo);
+      return;
+    }
+    // Una restricción UNIQUE que no tradujo el servicio: dos cambios a la vez (05 §7.2).
+    if (esClaveDuplicada(err)) {
+      const cuerpo: ErrorApi = { codigo: 'CONFLICTO', mensaje: 'Otro usuario cambió estos datos recién. Actualizá la pantalla y probá de nuevo.' };
+      res.status(409).json(cuerpo);
+      return;
+    }
+    if (err?.type === 'entity.parse.failed') {
+      res.status(400).json({ codigo: 'FORMATO_INVALIDO', mensaje: 'La solicitud no es válida.' } satisfies ErrorApi);
+      return;
+    }
     const codigo = typeof err?.status === 'number' && err.status >= 400 && err.status < 600 ? err.status : 500;
     const mensaje = err instanceof Error ? err.message : String(err);
     if (codigo >= 500) {

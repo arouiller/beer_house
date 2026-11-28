@@ -4,7 +4,7 @@
 // puede quedar "desconocido". La huella del código siempre se puede calcular:
 // el técnico la compara con `npm run huella` en el commit que subió.
 import { execSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { calcularHuella } from './huella.mjs';
 
 function commitDesdeGit() {
@@ -31,4 +31,9 @@ const info = { version, commit, origen_commit: origen, huella, construido_en: ne
 
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/build-info.json', JSON.stringify(info, null, 2));
+
+// Licencias de las tipografías, junto a los archivos servidos (QA-17, THIRD_PARTY.md).
+mkdirSync('dist/web/licencias', { recursive: true });
+copyFileSync('node_modules/@fontsource/inter/LICENSE', 'dist/web/licencias/inter-OFL.txt');
+copyFileSync('node_modules/@fontsource/barlow-condensed/LICENSE', 'dist/web/licencias/barlow-condensed-OFL.txt');
 console.log(`build-info: ${version} ${commit.slice(0, 12)} (${origen}) huella ${huella}`);

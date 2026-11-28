@@ -17,6 +17,9 @@ DB_PASSWORD=
 # Base que usan las pruebas automáticas. Se borra y se recrea en cada corrida.
 DB_NAME_TEST=beer_test
 
+# Base de las pruebas de punta a punta (npm run test:e2e). Se vacía en cada corrida.
+DB_NAME_E2E=beer_e2e
+
 PUBLIC_BASE_URL=http://localhost:5173
 PORT=3000
 

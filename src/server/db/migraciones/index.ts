@@ -1,6 +1,7 @@
 import type { Migration, MigrationProvider } from 'kysely/migration';
 import type { Ambiente } from '../../config.js';
 import { migracionBase } from './0001_base.js';
+import { migracionModelo } from './0002_modelo.js';
 
 /**
  * Las migraciones se registran acá, en el código, y no se leen de una carpeta
@@ -15,6 +16,7 @@ export class ProveedorMigraciones implements MigrationProvider {
   async getMigrations(): Promise<Record<string, Migration>> {
     return {
       '0001_base': migracionBase(this.ambiente),
+      '0002_modelo': migracionModelo,
     };
   }
 }
