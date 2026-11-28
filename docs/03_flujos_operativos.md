@@ -12,6 +12,7 @@
 | 1.5.0   | 2026-11-28 | Claude (analista funcional)  | Aplica QA-28: regla operativa de pantalla siempre encendida en las tablets fijas durante el servicio (§1, §8). |
 | 1.6.0   | 2026-11-28 | Claude (analista funcional)  | Aplica D-1: el cocinero no cobra (§2, §7). Aplica D-2: el listado de mesas del gerente en notebook usa el diseño del celular en la primera versión (§7). |
 | 1.7.0   | 2026-11-28 | Claude (analista funcional)  | Aplica DV-01: nota en §5 sobre los ítems sin entregar de una cuenta cobrada. |
+| 1.8.0   | 2026-11-28 | Claude (analista funcional)  | Resuelve P-18 (opción C): franja "Para entregar" en §5 y en las pantallas de listado de mesas y de cuentas de barra de §7 (RF-COM-11). |
 
 ---
 
@@ -139,7 +140,7 @@ stateDiagram-v2
 
 El borrador vive solo en el dispositivo de quien carga el pedido hasta que se confirma; los sectores nunca ven ítems en borrador.
 
-Si la cuenta se cobra con ítems sin entregar, esos ítems siguen este ciclo hasta Entregado, con la marca "cobrada" en la comanda. Ya no se pueden anular (RN-10, DV-01).
+Si la cuenta se cobra con ítems sin entregar, esos ítems siguen este ciclo hasta Entregado, con la marca "cobrada" en la comanda. Ya no se pueden anular (RN-10, DV-01). Cuando quedan Listos, el mozo o el barman los ve en la franja "Para entregar" de su listado, y no en la mesa (RF-COM-11).
 
 ## 6. Ciclo de vida de la jornada
 
@@ -160,8 +161,8 @@ Lista orientativa para el diseñador. No es un diseño: indica qué necesita ver
 | Pantalla | Rol | Contenido principal |
 |----------|-----|---------------------|
 | Inicio de sesión y elección de rol | Todos | Usuario, contraseña, roles disponibles. |
-| Listado de mesas | Mozo, Gerente | Mesas por sector con estado, total, aviso de ítems listos, "pidió la cuenta". En la notebook del gerente se usa el mismo diseño que en el celular en la primera versión (D-2). |
-| Cuentas de barra | Barman, Gerente | Cuentas de barra abiertas, con el mismo nivel de información. |
+| Listado de mesas | Mozo, Gerente | Mesas por sector con estado, total, aviso de ítems listos, "pidió la cuenta". En la notebook del gerente se usa el mismo diseño que en el celular en la primera versión (D-2). Arriba, la franja "Para entregar" con los ítems listos de cuentas ya cobradas, solo cuando hay alguno (RF-COM-11). |
+| Cuentas de barra | Barman, Gerente | Cuentas de barra abiertas, con el mismo nivel de información, y la misma franja "Para entregar" (RF-COM-11). |
 | Detalle de cuenta | Mozo, Barman, Gerente | Ítems con estado, total, acciones: agregar pedido, entregar, anular, dividir, cobrar. |
 | Toma de pedido | Mozo, Barman | Categorías, búsqueda, presentaciones, cantidad, observación, resumen del borrador. |
 | Comandas de barra | Barman | Ítems por pedido, tiempo de espera, cambio de estado, ítems nuevos resaltados, avisos de anulación. |

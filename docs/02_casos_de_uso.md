@@ -18,6 +18,7 @@
 | 1.10.0  | 2026-11-28 | Claude (analista funcional)  | Aplica D-1: CU-16 lo hacen el Gerente, el Mozo y el Barman; el Cocinero no cobra (RN-17). |
 | 1.11.0  | 2026-11-28 | Claude (analista funcional)  | Aplica los puntos del diseñador en la entrega de prototipos 2. D-7: CU-01 1a y CU-03 3a y 3d. D-6: CU-03 2c. D-5: CU-04 4c. D-3: regla en CU-05. CU-03 3e: la contraseña temporal se muestra una sola vez, según el prototipo aprobado. |
 | 1.12.0  | 2026-11-28 | Claude (analista funcional)  | Aplica DV-01: CU-11 2b, CU-12 3a y CU-16 2a, sobre ítems sin entregar en cuentas cobradas. |
+| 1.13.0  | 2026-11-28 | Claude (analista funcional)  | Resuelve P-18 (opción C): CU-12 1a y 3a, con la entrega desde la franja "Para entregar" (RF-COM-11). |
 
 ---
 
@@ -54,7 +55,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 | CU-09 | Abrir cuenta | Mozo, Barman | RF-ATE-01, 02 |
 | CU-10 | Cargar pedido | Mozo, Barman | RF-ATE-03 a 05, RF-COM-01 |
 | CU-11 | Preparar comanda | Barman, Cocinero | RF-COM-02, 03, 04 |
-| CU-12 | Entregar ítems | Mozo, Barman | RF-COM-04, 05 |
+| CU-12 | Entregar ítems | Mozo, Barman | RF-COM-04, 05, 11 |
 | CU-13 | Anular ítem | Mozo, Barman, Gerente | RF-ATE-07, RF-COM-07 |
 | CU-14 | Mover cuenta de mesa | Mozo | RF-ATE-08 |
 | CU-15 | Consultar y dividir cuenta | Mozo, Barman | RF-ATE-06, 09, 10 |
@@ -239,7 +240,8 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   2. Los retira y los entrega en la mesa o la barra.
   3. Marca los ítems como Entregados (de a uno o todos los listos de la cuenta).
 - **Alternativos**:
-  - 3a. El ítem pertenece a una cuenta ya cobrada: se puede marcar como Entregado igual (RN-10, DV-01). Cómo ve el mozo ese ítem listo, con la mesa ya libre, está pendiente (P-18); mientras tanto, quien lo preparó avisa de palabra.
+  - 1a. El ítem pertenece a una cuenta ya cobrada: no aparece en la mesa, que puede estar libre o con otra cuenta, sino en la franja **"Para entregar"**, arriba del listado ("Mesa 4 (cobrada): 1 hamburguesa") (RF-COM-11).
+  - 3a. Desde esa franja, el usuario lo marca como Entregado (RN-10, DV-01). El ítem sale de la franja, y la franja desaparece cuando no queda ninguno.
 - **Postcondición**: el indicador de la cuenta se apaga cuando no quedan ítems listos sin entregar.
 - **Nota operativa**: un ítem listo puede tardar hasta 30 segundos en aparecer en el listado. Ante un pedido urgente, el barman o el cocinero puede avisar de palabra.
 

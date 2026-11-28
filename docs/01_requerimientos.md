@@ -22,6 +22,7 @@
 | 1.10.0  | 2026-11-28 | Claude (analista funcional)  | Aplica los puntos del diseñador en la entrega de prototipos 2: D-3, decisión del dueño (lo no disponible no se reinicia solo, RF-CAR-06); D-5 (las presentaciones se desactivan, RN-15); D-6 (reactivar usuarios) y D-7 (nombre de usuario en minúsculas, sin distinguir mayúsculas al entrar), ambos en RF-ACC-06. RF-COB-10 suma los motivos rápidos de descuento aprobados por el dueño. |
 | 1.11.0  | 2026-11-28 | Claude (analista funcional)  | Aplica D-4, decisión del dueño: los productos van en orden alfabético dentro de cada categoría, como alternativa inicial (RF-CAR-01). Agrega P-17, que se revisa después de la prueba inicial. |
 | 1.12.0  | 2026-11-28 | Claude (analista funcional)  | Aplica DV-01, decisión del dueño (respuesta del desarrollador al pedido de versión funcional): los ítems sin entregar de una cuenta cobrada siguen su preparación y entrega (RN-10, RF-COB-05). Agrega P-18, sobre cómo se ve un ítem listo de una cuenta ya cobrada. |
+| 1.13.0  | 2026-11-28 | Claude (analista funcional)  | Resuelve P-18, opción C elegida por el dueño: nuevo RF-COM-11, franja "Para entregar" en los listados de mesas y de cuentas de barra. |
 
 ---
 
@@ -226,6 +227,7 @@ Como el hosting es **compartido** (P-14), no hay actualización instantánea. La
 | RF-COM-08 | Al actualizar, la pantalla del sector debe resaltar los ítems nuevos desde la actualización anterior. | M |
 | RF-COM-09 | Si el usuario intenta una operación sobre datos que cambiaron desde su última actualización (por ejemplo, preparar un ítem ya anulado o abrir una mesa que otro ocupó), el sistema debe rechazarla, explicar qué cambió y actualizar la pantalla (RNF-08). | M |
 | RF-COM-10 | Las pantallas de **comandas de barra**, **comandas de cocina**, **listado de mesas** y **listado de cuentas de barra** deben actualizarse automáticamente cada **30 segundos**, sin acción del usuario y sin perder lo que esté haciendo. El intervalo lo cambia el **Gerente** desde la configuración del sistema (RF-ACC-11), y la función puede apagarse sin modificar las pantallas (P-15, QA-05, QA-26). Valores admitidos: **apagado, o entre 15 y 120 segundos**. Si se elige más de 30 segundos, la pantalla avisa que los cambios van a tardar más en verse y que deja de cumplirse RNF-05 (P-16). | M |
+| RF-COM-11 | Los listados de mesas y de cuentas de barra deben mostrar, arriba, una franja **"Para entregar"** con los ítems **Listos** de cuentas ya **cobradas** de la jornada abierta, identificados por mesa o nombre de barra con la marca "cobrada" (por ejemplo, "Mesa 4 (cobrada): 1 hamburguesa"). Desde la franja se marcan como Entregados. Cada ítem desaparece al entregarse, y la franja solo aparece cuando hay alguno. No altera el estado de la mesa, que puede tener una cuenta nueva abierta. Se actualiza como los listados (RF-COM-10) (P-18, DV-01). | M |
 
 ### 5.7 Cobro (`COB`)
 
@@ -335,7 +337,6 @@ Estos supuestos se adoptaron para completar la especificación. Si alguno no es 
 | ID | Tema | Pregunta | Propuesta mientras tanto |
 |----|------|----------|--------------------------|
 | P-17 | Carta | ¿El orden alfabético de los productos dentro de cada categoría es el definitivo, o el gerente necesita ordenarlos a mano (por ejemplo, las cervezas de la más suave a la más fuerte)? | Orden alfabético (RF-CAR-01, D-4). El dueño lo decide después de la prueba inicial de la versión funcional. |
-| P-18 | Entrega | Con DV-01, un ítem de una cuenta ya cobrada puede quedar Listo después del cobro, pero la mesa ya figura libre y el indicador de "ítems listos" solo aparece en cuentas abiertas. ¿Cómo se entera el mozo o el barman? | Mientras no se defina, quien preparó el ítem avisa de palabra (nota operativa de CU-12). Propuesta del analista: que los listados de mesas y de cuentas de barra muestren, hasta que se entreguen, los ítems listos de cuentas cobradas de la jornada, con la marca "cobrada". |
 
 ### 9.1 Puntos resueltos
 
@@ -357,6 +358,7 @@ Estos supuestos se adoptaron para completar la especificación. Si alguno no es 
 | P-01 | Se aprueba la matriz de permisos de §4.3 sin cambios. | 1.2.1 |
 | P-15 | Se activa la actualización automática cada 30 segundos en comandas de barra y cocina y en el listado de mesas (RF-COM-10, QA-05). En 1.5.0 se suma el listado de cuentas de barra. | 1.4.0 |
 | P-16 | El intervalo de actualización automática admite apagado o de 15 a 120 segundos, con aviso por encima de 30 (RF-COM-10, QA-26). | 1.7.0 |
+| P-18 | Los ítems listos de cuentas ya cobradas se muestran en una franja "Para entregar", aparte del estado de las mesas (opción C, RF-COM-11). | 1.13.0 |
 
 ## 10. Glosario
 

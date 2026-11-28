@@ -5,6 +5,7 @@
 | Versión | Fecha      | Autor                        | Cambio |
 |---------|------------|------------------------------|--------|
 | 1.0.0   | 2026-11-28 | Claude (analista funcional)  | Respuestas del dueño a DV-01 y a la parte del dueño de DV-03. Aplicado en 01 (1.12.0), 02 (1.12.0), 03 (1.7.0) y 04 (1.6.0). Se abre P-18. |
+| 1.1.0   | 2026-11-28 | Claude (analista funcional)  | El dueño resuelve P-18 con la opción C, la franja "Para entregar". Aplicado en 01 (1.13.0), 02 (1.13.0) y 03 (1.8.0). |
 
 ---
 
@@ -16,7 +17,7 @@ Responde a [respuesta_pedido_version_funcional_beer_house.md](respuesta_pedido_v
 |--------|-----------|
 | Respondida | DV-01 |
 | Respondida por el dueño; la aplica el arquitecto en 05 y 06 | DV-03 |
-| Nueva, abierta | P-18 (surge de DV-01) |
+| Nueva, resuelta por el dueño | P-18 (surge de DV-01) |
 
 ---
 
@@ -35,9 +36,22 @@ Responde a [respuesta_pedido_version_funcional_beer_house.md](respuesta_pedido_v
 ### P-18. Cómo ve el mozo un ítem listo de una cuenta ya cobrada
 
 - **Surge de DV-01**, al aplicarla. Cuando se cobra, la mesa queda libre, y el indicador de "ítems listos" (RF-COM-04) solo aparece en cuentas abiertas. Un ítem que pasa a Listo después del cobro no aparece en el listado del mozo ni del barman.
-- **Mientras tanto:** quien lo preparó avisa de palabra (nota operativa de CU-12). Con eso alcanza para la versión funcional.
-- **Propuesta del analista, pendiente del dueño:** que los listados de mesas y de cuentas de barra muestren, hasta que se entreguen, los ítems listos de las cuentas cobradas de la jornada, con la marca "cobrada".
-- **Para el desarrollador:** no hace falta esperar la respuesta para avanzar. Si el dueño acepta la propuesta, es un agregado en los listados, sin cambios en el modelo.
+- **Alternativas presentadas al dueño:**
+  - **A.** Aviso de palabra, sin cambios.
+  - **B.** Mantener la mesa en el listado con "cobrada · 1 ítem listo". Se confunde si en esa mesa ya hay una cuenta nueva.
+  - **C.** Una franja aparte, "Para entregar".
+  - **D.** No permitir cobrar con ítems sin entregar. Revierte RN-09 y DV-01.
+- **Respuesta del dueño (1.1.0): opción C.**
+  - Los listados de mesas y de cuentas de barra muestran arriba una franja **"Para entregar"** con los ítems Listos de cuentas ya cobradas de la jornada abierta. Ejemplo: "Mesa 4 (cobrada): 1 hamburguesa".
+  - Desde la franja se marcan como Entregados. Cada ítem sale al entregarse, y la franja solo aparece cuando hay alguno.
+  - No altera el estado de la mesa, que puede tener una cuenta nueva.
+  - Se actualiza cada 30 segundos, como los listados.
+- **Documentos actualizados:**
+  - 01 1.13.0: nuevo RF-COM-11; P-18 resuelto.
+  - 02 1.13.0: CU-12 1a y 3a.
+  - 03 1.8.0: §5 y §7.
+- **Para el desarrollador:** entra en la versión funcional, en la etapa 3 (CU-12), porque completa DV-01. No cambia el modelo de datos.
+- **Para el diseñador:** la franja no tiene prototipo todavía. Va arriba del listado de mesas y del de cuentas de barra.
 
 ## DV-03. Datos del sitio de testing para la prueba del dueño
 
