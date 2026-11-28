@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usuarios · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div>
+  <nav class="nav" aria-label="Gerencia">
+    <div class="nav-in">
+      <span class="marca">Juan Griego</span>
+      <div class="nav-links">
+        <a href="../prototipos_1/Jornada.html">Jornada</a>
+        <a href="../prototipos_1/Mesas.html">Mesas</a>
+        <a href="../prototipos_1/BarraCuentas.html">Barra</a>
+        <a href="../prototipos_1/Reportes.html">Reportes</a>
+        <a href="Usuarios.html" aria-current="page">Administración</a>
+      </div>
+      <span class="usuario"><span class="avatar">A</span>Ana · Gerente</span>
+    </div>
+  </nav>
+  <div class="subnav" aria-label="Administración">
+    <div class="subnav-in">
+      <a href="Usuarios.html" aria-current="page">Usuarios</a>
+      <a href="Carta.html">Carta</a>
+      <span title="Prototipo pendiente">Mesas y sectores</span>
+      <span title="Prototipo pendiente">Medios de pago</span>
+      <span title="Prototipo pendiente">Configuración</span>
+    </div>
+  </div>
+
+  <main class="pagina" style="max-width: 860px">
+    <div class="encabezado">
+      <div>
+        <h1 class="titulo">Usuarios</h1>
+        <p class="bajada">Quién entra al sistema y con qué roles.</p>
+      </div>
+      <button type="button" class="btn" onClick="{{ nuevo }}">+ Nuevo usuario</button>
+    </div>
+
+    <div class="seg" role="group" aria-label="Mostrar">
+      <button type="button" aria-pressed="{{ fActivos }}" onClick="{{ verActivos }}">Activos · {{ nActivos }}</button>
+      <button type="button" aria-pressed="{{ fInactivos }}" onClick="{{ verInactivos }}">Inactivos · {{ nInactivos }}</button>
+    </div>
+
+    <div class="lista">
+      <sc-for list="{{ lista }}" as="u">
+        <button type="button" class="{{ u.claseFila }}" onClick="{{ u.abrir }}">
+          <span class="{{ u.claseAvatar }}">{{ u.inicial }}</span>
+          <span class="crece" style="display: flex; flex-direction: column; gap: 5px">
+            <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px">
+              <span class="nombre">{{ u.nombre }}</span>
+              <span class="suave chico">usuario: {{ u.usuario }}</span>
+            </span>
+            <span class="chips">
+              <sc-for list="{{ u.roles }}" as="r"><span class="chip">{{ r }}</span></sc-for>
+              <sc-if value="{{ u.debeCambiar }}"><span class="chip info">Todavía no eligió su contraseña</span></sc-if>
+            </span>
+          </span>
+          <span class="suave" aria-hidden="true" style="font-size: 22px">›</span>
+        </button>
+      </sc-for>
+      <sc-if value="{{ vacio }}">
+        <p class="suave" style="margin: 8px 0">No hay usuarios inactivos.</p>
+      </sc-if>
+    </div>
+
+    <p class="nota">Los usuarios no se borran: se desactivan, y todo lo que hicieron queda en el historial.</p>
+  </main>
+
+  <sc-if value="{{ editando }}">
+    <div class="velo">
+      <section class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-titulo">
+        <div class="panel-cab">
+          <h2 class="titulo crece" id="panel-titulo">{{ panelTitulo }}</h2>
+          <button type="button" class="btn-icono" aria-label="Cerrar" onClick="{{ cerrar }}">×</button>
+        </div>
+        <div class="panel-cuerpo">
+          <sc-if value="{{ inactivoAviso }}">
+            <p class="nota">Este usuario está inactivo: no puede entrar.</p>
+          </sc-if>
+
+          <label class="campo">Nombre
+            <input class="{{ cNombre }}" type="text" value="{{ f.nombre }}" onChange="{{ onNombre }}" placeholder="Ej.: Juan Pérez" autocomplete="off">
+            <sc-if value="{{ eNombre }}"><span class="error-msj">{{ eNombre }}</span></sc-if>
+          </label>
+
+          <label class="campo">Nombre de usuario
+            <span class="ayuda">Es lo que escribe para entrar. Sin espacios.</span>
+            <input class="{{ cUsuario }}" type="text" value="{{ f.usuario }}" onChange="{{ onUsuario }}" placeholder="Ej.: juanp" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <sc-if value="{{ eUsuario }}"><span class="error-msj">{{ eUsuario }}</span></sc-if>
+          </label>
+
+          <div class="campo" role="group" aria-labelledby="roles-titulo">
+            <span id="roles-titulo">Roles</span>
+            <span class="ayuda">Si tiene más de uno, al entrar elige con cuál trabaja y puede cambiarlo sin salir.</span>
+            <div class="opciones">
+              <sc-for list="{{ rolesOpc }}" as="r">
+                <label class="{{ r.clase }}">
+                  <input type="checkbox" checked="{{ r.on }}" disabled="{{ r.bloq }}" onChange="{{ r.toggle }}">
+                  <span style="display: flex; flex-direction: column"><span>{{ r.nombre }}</span><span class="suave chico" style="font-weight: 400">{{ r.desc }}</span></span>
+                </label>
+              </sc-for>
+            </div>
+            <sc-if value="{{ eRoles }}"><span class="error-msj">{{ eRoles }}</span></sc-if>
+            <sc-if value="{{ ultimoGerente }}"><p class="nota acento" style="margin: 0">Es el único gerente activo: no se le puede quitar el rol Gerente ni desactivarlo. Primero hay que darle el rol a otra persona.</p></sc-if>
+          </div>
+
+          <sc-if value="{{ esNuevo }}">
+            <div class="campo">
+              <label for="clave">Contraseña temporal</label>
+              <span class="ayuda">Al menos 8 caracteres. En su primer ingreso va a tener que elegir una propia.</span>
+              <div style="display: flex; gap: 8px">
+                <input id="clave" class="{{ cClave }}" type="{{ claveTipo }}" value="{{ f.clave }}" onChange="{{ onClave }}" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex: 1">
+                <button type="button" class="btn-gris" onClick="{{ verOcultar }}">{{ verTxt }}</button>
+              </div>
+              <button type="button" class="btn-texto" style="align-self: flex-start; padding: 0" onClick="{{ generar }}">Generar otra</button>
+              <sc-if value="{{ eClave }}"><span class="error-msj">{{ eClave }}</span></sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ esExistente }}">
+            <div class="grupo">
+              <div class="separador"></div>
+              <h3>Contraseña</h3>
+              <sc-if value="{{ sinReset }}">
+                <p class="suave chico" style="margin: 0">Si se la olvidó, asignale una temporal nueva. La va a tener que cambiar al entrar.</p>
+                <button type="button" class="btn-gris" style="align-self: flex-start" onClick="{{ abrirReset }}">Restablecer contraseña…</button>
+              </sc-if>
+              <sc-if value="{{ conReset }}">
+                <div class="campo">
+                  <label for="clave-reset">Contraseña temporal nueva</label>
+                  <input id="clave-reset" class="{{ cReset }}" type="text" value="{{ resetClave }}" onChange="{{ onReset }}" autocomplete="off" autocapitalize="none" spellcheck="false">
+                  <button type="button" class="btn-texto" style="align-self: flex-start; padding: 0" onClick="{{ generarReset }}">Generar otra</button>
+                  <sc-if value="{{ eReset }}"><span class="error-msj">{{ eReset }}</span></sc-if>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <button type="button" class="btn-sec" onClick="{{ asignarReset }}">Asignar contraseña temporal</button>
+                  <button type="button" class="btn-texto" onClick="{{ cancelarReset }}">Cancelar</button>
+                </div>
+              </sc-if>
+
+              <div class="separador"></div>
+              <h3>Estado</h3>
+              <sc-if value="{{ estaActivo }}">
+                <p class="suave chico" style="margin: 0">Si lo desactivás, no puede entrar más. Lo que hizo queda en el historial.</p>
+                <button type="button" class="btn-peligro" style="align-self: flex-start" disabled="{{ ultimoGerente }}" onClick="{{ pedirDesactivar }}">Desactivar usuario…</button>
+              </sc-if>
+              <sc-if value="{{ inactivoAviso }}">
+                <button type="button" class="btn-sec" style="align-self: flex-start" onClick="{{ reactivar }}">Reactivar usuario</button>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
+        <div class="panel-pie">
+          <button type="button" class="btn" onClick="{{ guardar }}">{{ guardarTxt }}</button>
+          <button type="button" class="btn-gris" onClick="{{ cerrar }}">Cancelar</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ confirmDesact }}">
+    <div class="dialogo-centro">
+      <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="desact-titulo">
+        <h2 class="titulo" id="desact-titulo">¿Desactivar a {{ f.nombre }}?</h2>
+        <p style="margin: 0; color: var(--texto-2)">No va a poder entrar más. Si tiene la sesión abierta en algún dispositivo, se cierra ahora. Lo que hizo queda en el historial, y se puede reactivar.</p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <button type="button" class="btn-peligro lleno" onClick="{{ desactivar }}">Desactivar</button>
+          <button type="button" class="btn-gris" onClick="{{ cancelarDesact }}">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ entrega }}">
+    <div class="dialogo-centro">
+      <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="entrega-titulo">
+        <span class="chip ok" style="align-self: flex-start">{{ entrega.chip }}</span>
+        <h2 class="titulo" id="entrega-titulo">Pasale estos datos a {{ entrega.nombre }}</h2>
+        <dl class="dato-entrega" style="margin: 0">
+          <dt>Usuario</dt><dd>{{ entrega.usuario }}</dd>
+          <dt>Contraseña</dt><dd>{{ entrega.clave }}</dd>
+        </dl>
+        <p class="nota acento" style="margin: 0">Dásela ahora, en persona o por mensaje directo. Cuando cierres este aviso no se puede volver a ver. Al entrar va a tener que elegir una propia.</p>
+        <button type="button" class="btn" onClick="{{ cerrarEntrega }}">Listo, ya se la di</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ aviso }}">
+    <div class="aviso-flotante" role="status"><span>{{ aviso }}</span><button type="button" onClick="{{ cerrarAviso }}">OK</button></div>
+  </sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const ROLES = [
+      ['Gerente', 'Administra y cierra la caja'],
+      ['Mozo', 'Mesas y pedidos'],
+      ['Barman', 'Comandas y cuentas de barra'],
+      ['Cocinero', 'Comandas de cocina']
+    ];
+    const users = s.users || [
+      { id: 1, nombre: 'Ana Benítez', usuario: 'ana', roles: ['Gerente', 'Mozo'], activo: true, debeCambiar: false },
+      { id: 2, nombre: 'Martín Ríos', usuario: 'martin', roles: ['Mozo'], activo: true, debeCambiar: false },
+      { id: 3, nombre: 'Sofía Godoy', usuario: 'sofi', roles: ['Mozo', 'Barman'], activo: true, debeCambiar: false },
+      { id: 4, nombre: 'Joaquín Vera', usuario: 'joaco', roles: ['Barman'], activo: true, debeCambiar: true },
+      { id: 5, nombre: 'Rosa Acosta', usuario: 'rosa', roles: ['Cocinero'], activo: true, debeCambiar: false },
+      { id: 6, nombre: 'Diego Paz', usuario: 'diego', roles: ['Mozo'], activo: false, debeCambiar: false }
+    ];
+    const gen = () => {
+      const w = ['lupulo', 'cebada', 'malta', 'barril', 'pinta', 'espuma', 'ambar', 'trigo'];
+      return w[Math.floor(Math.random() * w.length)] + String(Math.floor(1000 + Math.random() * 9000));
+    };
+    const avisar = (txt, extra) => {
+      set(Object.assign({ aviso: txt }, extra || {}));
+      clearTimeout(this._t);
+      this._t = setTimeout(() => this.setState({ aviso: null }), 5000);
+    };
+
+    const filtro = s.filtro || 'activos';
+    const gerentesActivos = users.filter((u) => u.activo && u.roles.includes('Gerente'));
+    const visibles = users
+      .filter((u) => (filtro === 'activos' ? u.activo : !u.activo))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+    const abrir = (u) => () => set({
+      ed: u.id, f: { nombre: u.nombre, usuario: u.usuario, roles: u.roles.slice() },
+      tried: false, reset: false, resetClave: '', resetTried: false
+    });
+
+    // ----- Editor -----
+    const ed = s.ed || null;
+    const f = s.f || { nombre: '', usuario: '', roles: [], clave: '' };
+    const u0 = ed && ed !== 'nuevo' ? users.find((u) => u.id === ed) : null;
+    const esNuevo = ed === 'nuevo';
+    const norm = (f.usuario || '').trim().toLowerCase();
+    const err = {};
+    if (!f.nombre.trim()) err.nombre = 'Falta el nombre.';
+    if (!norm) err.usuario = 'Falta el nombre de usuario.';
+    else if (/\s/.test(norm)) err.usuario = 'Sin espacios. Por ejemplo: juanp.';
+    else if (users.some((u) => u.id !== ed && u.usuario === norm)) err.usuario = 'Ya hay un usuario "' + norm + '". Elegí otro.';
+    if (!f.roles.length) err.roles = 'Elegí al menos un rol.';
+    if (esNuevo && (f.clave || '').length < 8) err.clave = 'Tiene que tener al menos 8 caracteres.';
+    const ver = (k) => (s.tried ? err[k] || '' : '');
+    const ultimoGerente = !!(u0 && u0.activo && u0.roles.includes('Gerente') && gerentesActivos.length === 1);
+    const resetErr = (s.resetClave || '').length < 8 ? 'Tiene que tener al menos 8 caracteres.' : '';
+
+    const guardar = () => {
+      if (Object.keys(err).length) { set({ tried: true }); return; }
+      const datos = { nombre: f.nombre.trim(), usuario: norm, roles: ROLES.map((r) => r[0]).filter((r) => f.roles.includes(r)) };
+      if (esNuevo) {
+        const nu = Object.assign({ id: Date.now(), activo: true, debeCambiar: true }, datos);
+        set({ users: users.concat([nu]), ed: null, filtro: 'activos', entrega: { chip: 'Usuario creado', nombre: datos.nombre.split(' ')[0], usuario: nu.usuario, clave: f.clave } });
+      } else {
+        avisar('Cambios guardados.', { users: users.map((u) => (u.id === ed ? Object.assign({}, u, datos) : u)), ed: null });
+      }
+    };
+
+    return {
+      nActivos: users.filter((u) => u.activo).length,
+      nInactivos: users.filter((u) => !u.activo).length,
+      fActivos: String(filtro === 'activos'), fInactivos: String(filtro !== 'activos'),
+      verActivos: () => set({ filtro: 'activos' }),
+      verInactivos: () => set({ filtro: 'inactivos' }),
+      vacio: visibles.length === 0,
+      lista: visibles.map((u) => ({
+        nombre: u.nombre, usuario: u.usuario, roles: u.roles, inicial: u.nombre[0],
+        debeCambiar: u.activo && u.debeCambiar,
+        claseFila: 'fila' + (u.activo ? '' : ' apagada'),
+        claseAvatar: 'avatar grande' + (u.activo ? '' : ' apagado'),
+        abrir: abrir(u)
+      })),
+      nuevo: () => set({ ed: 'nuevo', f: { nombre: '', usuario: '', roles: [], clave: gen() }, verClave: true, tried: false }),
+
+      editando: !!ed,
+      panelTitulo: esNuevo ? 'Nuevo usuario' : (u0 ? u0.nombre : ''),
+      esNuevo, esExistente: !esNuevo && !!u0,
+      inactivoAviso: !!(u0 && !u0.activo),
+      estaActivo: !!(u0 && u0.activo),
+      f,
+      onNombre: (e) => set({ f: Object.assign({}, f, { nombre: e.target.value }) }),
+      onUsuario: (e) => set({ f: Object.assign({}, f, { usuario: e.target.value }) }),
+      onClave: (e) => set({ f: Object.assign({}, f, { clave: e.target.value }) }),
+      eNombre: ver('nombre'), eUsuario: ver('usuario'), eRoles: ver('roles'), eClave: ver('clave'),
+      cNombre: 'input' + (ver('nombre') ? ' error' : ''),
+      cUsuario: 'input' + (ver('usuario') ? ' error' : ''),
+      cClave: 'input' + (ver('clave') ? ' error' : ''),
+      ultimoGerente,
+      rolesOpc: ROLES.map(([r, desc]) => {
+        const on = f.roles.includes(r);
+        const bloq = ultimoGerente && r === 'Gerente';
+        return {
+          nombre: r, desc, on, bloq,
+          clase: 'opcion' + (on ? ' marcada' : '') + (bloq ? ' bloqueada' : ''),
+          toggle: () => { if (bloq) return; set({ f: Object.assign({}, f, { roles: on ? f.roles.filter((x) => x !== r) : f.roles.concat([r]) }) }); }
+        };
+      }),
+      claveTipo: s.verClave ? 'text' : 'password',
+      verTxt: s.verClave ? 'Ocultar' : 'Mostrar',
+      verOcultar: () => set({ verClave: !s.verClave }),
+      generar: () => set({ f: Object.assign({}, f, { clave: gen() }), verClave: true }),
+
+      sinReset: !s.reset, conReset: !!s.reset,
+      abrirReset: () => set({ reset: true, resetClave: gen(), resetTried: false }),
+      cancelarReset: () => set({ reset: false }),
+      resetClave: s.resetClave || '',
+      onReset: (e) => set({ resetClave: e.target.value }),
+      generarReset: () => set({ resetClave: gen() }),
+      eReset: s.resetTried ? resetErr : '',
+      cReset: 'input' + (s.resetTried && resetErr ? ' error' : ''),
+      asignarReset: () => {
+        if (resetErr) { set({ resetTried: true }); return; }
+        set({
+          users: users.map((u) => (u.id === ed ? Object.assign({}, u, { debeCambiar: true }) : u)),
+          ed: null, reset: false,
+          entrega: { chip: 'Contraseña restablecida', nombre: u0.nombre.split(' ')[0], usuario: u0.usuario, clave: s.resetClave }
+        });
+      },
+
+      pedirDesactivar: () => { if (!ultimoGerente) set({ confirmDesact: true }); },
+      cancelarDesact: () => set({ confirmDesact: false }),
+      confirmDesact: !!s.confirmDesact,
+      desactivar: () => avisar(u0.nombre.split(' ')[0] + ' quedó inactivo. Si tenía la sesión abierta, se cerró.', {
+        users: users.map((u) => (u.id === ed ? Object.assign({}, u, { activo: false }) : u)), ed: null, confirmDesact: false
+      }),
+      reactivar: () => avisar(u0.nombre.split(' ')[0] + ' puede volver a entrar, con su contraseña de antes.', {
+        users: users.map((u) => (u.id === ed ? Object.assign({}, u, { activo: true }) : u)), ed: null, filtro: 'activos'
+      }),
+
+      guardar, guardarTxt: esNuevo ? 'Crear usuario' : 'Guardar cambios',
+      cerrar: () => set({ ed: null, confirmDesact: false }),
+
+      entrega: s.entrega || null,
+      cerrarEntrega: () => set({ entrega: null }),
+      aviso: s.aviso || null,
+      cerrarAviso: () => set({ aviso: null })
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

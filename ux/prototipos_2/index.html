@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipos 2 · Juan Griego</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.tarjeta { padding: 18px; border-radius: 16px; background: var(--sup-2); border: 1px solid var(--borde); color: var(--texto); text-decoration: none; display: flex; flex-direction: column; gap: 6px; }
+.tarjeta:hover { border-color: var(--acento); }
+.tarjeta b { font-size: 17px; }
+.tarjeta span { color: var(--suave); font-size: 14px; }
+.tarjeta small { color: var(--tenue); font-size: 12px; }
+.variantes { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="pagina" style="max-width: 960px">
+  <div>
+    <h1 class="titulo">Juan Griego · Prototipos 2</h1>
+    <p class="bajada">Pantallas de la versión funcional que no tenían prototipo. Son una referencia de diseño: mandan los documentos 01 a 05. Las pantallas de <a href="../prototipos_1/index.html">prototipos 1</a> siguen vigentes, con las correcciones de las respuestas del diseñador (§4).</p>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="titulo">Gerente · Administración</h2>
+    <div class="tarjetas">
+      <a class="tarjeta" href="Usuarios.html"><b>Usuarios</b><span>Alta con contraseña temporal, roles, restablecer contraseña, desactivar y reactivar. Regla del último gerente.</span><small>CU-03 · RF-ACC-06, 07</small></a>
+      <a class="tarjeta" href="Carta.html"><b>Carta</b><span>Categorías con orden, productos, presentaciones con precio y volumen, cerveza tirada, activo e inactivo.</span><small>CU-04 · RF-CAR-01 a 05, 07</small></a>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="titulo">Barman, cocinero y gerente</h2>
+    <div class="tarjetas">
+      <div class="tarjeta"><a href="Disponibilidad.html" style="text-decoration: none; color: var(--texto)"><b>Disponibilidad</b></a><span>Marcar un producto o una presentación como agotado, desde la tablet de comandas.</span>
+        <span class="variantes"><a href="Disponibilidad.html?rol=barman">Barman</a><a href="Disponibilidad.html?rol=cocinero">Cocinero</a><a href="Disponibilidad.html?rol=gerente">Gerente</a></span>
+        <small>CU-05 · RF-CAR-06</small></div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="titulo">Mozo, barman y gerente</h2>
+    <div class="tarjetas">
+      <div class="tarjeta"><a href="Cobro.html" style="text-decoration: none; color: var(--texto)"><b>Cobro</b></a><span>Descuentos por ítem y sobre la cuenta, centavos, varios medios de pago y vuelto. Rechazos si la cuenta cambió o ya se cobró.</span>
+        <span class="variantes"><a href="Cobro.html">Normal</a><a href="Cobro.html?simular=items-nuevos">Se agregaron ítems</a><a href="Cobro.html?simular=ya-cobrada">Ya la cobró otro</a></span>
+        <small>CU-16 · RF-COB-01 a 06, 10 · RN-16</small></div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="titulo">Todos los roles</h2>
+    <div class="tarjetas">
+      <div class="tarjeta"><a href="MenuUsuario.html" style="text-decoration: none; color: var(--texto)"><b>Menú del usuario</b></a><span>Cambiar rol sin salir, cambiar la contraseña propia y cerrar sesión o cambiar de usuario.</span>
+        <span class="variantes"><a href="MenuUsuario.html?perfil=sofi">Mozo y barman, con pedido sin confirmar</a><a href="MenuUsuario.html?perfil=rosa">Cocinero en tablet compartida</a><a href="MenuUsuario.html?perfil=ana">Gerente y mozo</a></span>
+        <small>CU-02 · RF-ACC-03, 04, 07 · RN-19</small></div>
+      <div class="tarjeta"><a href="CambioClave.html" style="text-decoration: none; color: var(--texto)"><b>Elegir contraseña</b></a><span>Obligatoria después de entrar con una contraseña temporal, antes de elegir rol. También para cambiar la propia.</span>
+        <span class="variantes"><a href="CambioClave.html">Primer ingreso</a><a href="CambioClave.html?modo=propia">Cambiar la propia</a></span>
+        <small>CU-01 2b · RF-ACC-07, 09</small></div>
+    </div>
+  </section>
+
+  <p class="nota">Los datos son de ejemplo y viven solo en la pantalla: al recargar vuelven al estado inicial.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cobrar Mesa 4 · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.cel { max-width: 480px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--fondo); }
+.cel-cab { padding: 6px 16px 12px; background: var(--sup-1); border-bottom: 1px solid var(--borde); display: flex; flex-direction: column; gap: 2px; }
+.cel-cuerpo { flex: 1 1 auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+.cel-pie { position: sticky; bottom: 0; z-index: 31; padding: 10px 16px 16px; background: var(--sup-1); border-top: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; }
+.volver { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: var(--acento); font-weight: 600; text-decoration: none; }
+.bloque { padding: 14px; border-radius: 16px; background: var(--sup-2); display: flex; flex-direction: column; gap: 10px; }
+.rotulo { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); font-weight: 700; }
+.item { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--borde); }
+.item:last-child { border-bottom: 0; padding-bottom: 0; }
+.item-l { display: flex; align-items: baseline; gap: 10px; }
+.desc-l { display: flex; align-items: center; gap: 8px; color: var(--ok); font-size: 14px; }
+.tot { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; color: var(--texto-2); }
+.tot.ok { color: var(--ok); }
+.tot.grande { align-items: baseline; color: var(--texto); font-weight: 700; font-size: 16px; }
+.tot.grande b { font-family: var(--titulo); font-size: 40px; color: var(--acento); }
+.chip-btn { min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--borde-2); background: transparent; color: var(--texto-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip-btn[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.mini { min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid #2F6E66; background: transparent; color: var(--ok); font-size: 13px; font-weight: 700; cursor: pointer; }
+.btn-add { min-height: 48px; border-radius: 12px; border: 1px dashed #5A4D40; background: transparent; color: var(--texto); font-size: 15px; font-weight: 600; cursor: pointer; }
+.btn:disabled { background: var(--sup-3); color: var(--tenue); cursor: not-allowed; }
+.alerta { padding: 12px 14px; border-radius: 14px; background: #3D2C12; border: 1px solid #7A5A22; color: #F2D29A; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.alerta b { color: #FBE0B0; font-size: 15px; }
+@media (min-width: 481px) { .cel { border-left: 1px solid var(--borde); border-right: 1px solid var(--borde); } }
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div class="cel">
+<sc-if value="{{ cobrando }}">
+  <header class="cel-cab">
+    <a class="volver" href="../prototipos_1/Cuenta.html">‹ Mesa 4</a>
+    <h1 class="titulo" style="font-size: 34px">Cobrar Mesa 4</h1>
+    <span class="suave chico">Sofía · Mozo</span>
+  </header>
+
+  <main class="cel-cuerpo">
+    <sc-if value="{{ sinEntregar }}">
+      <div class="alerta" role="note">
+        <b>{{ sinEntregar }}</b>
+        <span>Se cobran como consumidos, salvo que los anules antes. <a href="../prototipos_1/Cuenta.html" style="color: #FFD48A; font-weight: 600">Revisar ítems</a></span>
+      </div>
+    </sc-if>
+
+    <section class="bloque" aria-labelledby="det-t">
+      <h2 class="rotulo" id="det-t">Detalle · podés mostrárselo al cliente</h2>
+      <sc-for list="{{ items }}" as="it">
+        <div class="item">
+          <div class="item-l">
+            <span class="crece" style="display: flex; flex-direction: column; gap: 3px">
+              <span style="font-weight: 600">{{ it.nombre }}</span>
+              <sc-if value="{{ it.pendiente }}"><span class="chip acento" style="align-self: flex-start">Sin entregar</span></sc-if>
+            </span>
+            <span style="{{ it.precioEstilo }}">{{ it.precio }}</span>
+          </div>
+          <sc-if value="{{ it.desc }}">
+            <div class="desc-l">
+              <span class="crece">{{ it.desc.txt }}</span>
+              <span style="font-weight: 700; white-space: nowrap">− {{ it.desc.monto }}</span>
+              <button type="button" class="mini" onClick="{{ it.editar }}" aria-label="{{ it.editarAria }}">Cambiar</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ it.sinDesc }}">
+            <button type="button" class="btn-texto" style="align-self: flex-start; min-height: 36px; padding: 0; font-size: 14px" onClick="{{ it.editar }}" aria-label="{{ it.descAria }}">Descontar este ítem</button>
+          </sc-if>
+        </div>
+      </sc-for>
+    </section>
+
+    <section class="bloque" aria-label="Totales">
+      <div class="tot"><span>Total bruto · {{ nItems }} ítems</span><span>{{ bruto }}</span></div>
+      <sc-if value="{{ hayDescItems }}">
+        <div class="tot ok"><span>Descuentos por ítem</span><span>− {{ descItems }}</span></div>
+        <div class="tot"><span>Subtotal</span><span>{{ subtotal }}</span></div>
+      </sc-if>
+      <sc-if value="{{ cdesc }}">
+        <div class="tot ok" style="align-items: center">
+          <span style="display: flex; flex-direction: column"><span>Descuento sobre la cuenta</span><span class="chico" style="color: #9FDCD2">{{ cdesc.txt }}</span></span>
+          <span style="display: flex; align-items: center; gap: 8px; white-space: nowrap">− {{ cdesc.monto }}<button type="button" class="mini" onClick="{{ editarCuenta }}">Cambiar</button></span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ cuentaExcede }}">
+        <p class="nota peligro" style="margin: 0">El descuento sobre la cuenta ({{ cdesc.monto }}) ya supera el subtotal ({{ subtotal }}), por los descuentos por ítem. Cambialo o quitalo para poder cobrar.</p>
+      </sc-if>
+      <div class="separador"></div>
+      <div class="tot grande"><span>Total a cobrar</span><b>{{ total }}</b></div>
+      <span class="suave chico">Sin recargos: el total es el mismo con cualquier medio de pago.</span>
+      <sc-if value="{{ sinCdesc }}">
+        <button type="button" class="btn-add" onClick="{{ editarCuenta }}">+ Descuento sobre la cuenta</button>
+      </sc-if>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px" aria-labelledby="mp-t">
+      <h2 class="rotulo" id="mp-t">Medios de pago</h2>
+      <sc-for list="{{ pagos }}" as="p">
+        <div class="bloque">
+          <div class="chips" role="group" aria-label="Medio de pago">
+            <sc-for list="{{ p.medios }}" as="m"><button type="button" class="chip-btn" aria-pressed="{{ m.on }}" onClick="{{ m.elegir }}">{{ m.nombre }}</button></sc-for>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: flex-end">
+            <label class="campo crece">Importe
+              <span class="prefijo"><span>$</span><input class="input" type="text" inputmode="decimal" value="{{ p.importe }}" onChange="{{ p.onImporte }}" style="font-weight: 700"></span>
+            </label>
+            <sc-if value="{{ p.quitable }}"><button type="button" class="btn-icono" style="width: 50px; height: 50px" aria-label="Quitar este medio" onClick="{{ p.quitar }}">×</button></sc-if>
+          </div>
+          <sc-if value="{{ p.efectivo }}">
+            <div style="display: flex; gap: 8px; align-items: flex-end">
+              <label class="campo crece">Recibido <span class="ayuda">opcional, para calcular el vuelto</span>
+                <span class="prefijo"><span>$</span><input class="input" type="text" inputmode="decimal" value="{{ recibido }}" onChange="{{ onRecibido }}" placeholder="Ej.: 30000"></span>
+              </label>
+              <div style="min-width: 120px; height: 50px; padding: 0 12px; border-radius: 12px; background: var(--sup-3); display: flex; flex-direction: column; justify-content: center">
+                <span class="suave" style="font-size: 11px">Vuelto</span><span style="font-size: 17px; font-weight: 700">{{ vuelto }}</span>
+              </div>
+            </div>
+            <sc-if value="{{ faltaRecibido }}"><span class="error-msj">Lo recibido es menos que el importe en efectivo.</span></sc-if>
+          </sc-if>
+        </div>
+      </sc-for>
+      <button type="button" class="btn-add" onClick="{{ agregarPago }}">+ Pagar con otro medio también</button>
+    </section>
+  </main>
+
+  <footer class="cel-pie">
+    <span style="{{ balanceEstilo }}">{{ balance }}</span>
+    <button type="button" class="btn ancho" style="min-height: 58px; font-size: 18px" disabled="{{ noCobrable }}" onClick="{{ pedirConfirmar }}">Cobrar {{ total }}</button>
+  </footer>
+</sc-if>
+
+<sc-if value="{{ hecho }}">
+  <main class="cel-cuerpo" style="align-items: center; text-align: center; padding-top: 90px; gap: 16px">
+    <div style="width: 96px; height: 96px; border-radius: 48px; background: var(--ok-fondo); border: 3px solid #5ED3C3; display: flex; align-items: center; justify-content: center">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#5ED3C3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+    </div>
+    <h1 class="titulo">Cuenta cobrada</h1>
+    <p style="margin: 0; font-size: 17px; color: var(--texto-2)">{{ total }} · Mesa 4 quedó libre</p>
+    <div class="bloque" style="width: 100%; text-align: left">
+      <sc-for list="{{ resumen }}" as="r"><div class="tot"><span>{{ r.medio }}</span><span style="font-weight: 700; color: var(--texto)">{{ r.monto }}</span></div></sc-for>
+      <sc-if value="{{ vueltoFinal }}"><div class="tot grande" style="font-size: 18px"><span>Vuelto a entregar</span><span style="color: var(--acento)">{{ vueltoFinal }}</span></div></sc-if>
+    </div>
+    <a class="btn ancho" href="../prototipos_1/Mesas.html" style="min-height: 58px; margin-top: auto">Volver a mesas</a>
+  </main>
+</sc-if>
+
+<sc-if value="{{ hoja }}">
+  <div class="velo" style="align-items: flex-end; justify-content: center">
+    <section class="panel" role="dialog" aria-modal="true" aria-labelledby="hoja-t" style="height: auto; max-height: 92vh; width: 480px; border-left: 0; border-radius: 20px 20px 0 0; border-top: 1px solid var(--borde-2)">
+      <div class="panel-cab">
+        <span class="crece" style="display: flex; flex-direction: column; gap: 2px">
+          <h2 class="titulo" id="hoja-t" style="font-size: 26px">{{ hoja.titulo }}</h2>
+          <span class="suave chico">{{ hoja.base }}</span>
+        </span>
+        <button type="button" class="btn-icono" aria-label="Cerrar" onClick="{{ cerrarHoja }}">×</button>
+      </div>
+      <div class="panel-cuerpo" style="gap: 14px">
+        <div class="seg ancho" role="group" aria-label="Tipo de descuento">
+          <sc-for list="{{ hoja.tipos }}" as="t"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.elegir }}">{{ t.nombre }}</button></sc-for>
+        </div>
+        <sc-if value="{{ hoja.pideValor }}">
+          <label class="campo">{{ hoja.valorRotulo }}
+            <span class="{{ hoja.valorClase }}"><sc-if value="{{ hoja.esPct }}"><span>%</span></sc-if><sc-if value="{{ hoja.esImp }}"><span>$</span></sc-if><input class="{{ hoja.inputClase }}" type="text" inputmode="decimal" value="{{ hoja.valor }}" onChange="{{ onValor }}"></span>
+          </label>
+        </sc-if>
+        <div class="campo" role="group" aria-labelledby="mot-t">
+          <span id="mot-t">Motivo</span>
+          <div class="chips">
+            <sc-for list="{{ hoja.motivos }}" as="m"><button type="button" class="chip-btn" aria-pressed="{{ m.on }}" onClick="{{ m.elegir }}">{{ m.nombre }}</button></sc-for>
+          </div>
+          <sc-if value="{{ hoja.esOtro }}">
+            <input class="input" type="text" value="{{ hoja.otro }}" onChange="{{ onOtro }}" placeholder="Escribí el motivo" aria-label="Otro motivo">
+          </sc-if>
+        </div>
+        <div class="tot grande" style="font-size: 15px"><span>Descuento</span><span style="font-size: 22px; color: var(--ok)">{{ hoja.previa }}</span></div>
+        <sc-if value="{{ hoja.error }}"><span class="error-msj">{{ hoja.error }}</span></sc-if>
+      </div>
+      <div class="panel-pie" style="flex-wrap: wrap">
+        <button type="button" class="btn" onClick="{{ aplicar }}">Aplicar</button>
+        <sc-if value="{{ hoja.quitable }}"><button type="button" class="btn-peligro" onClick="{{ quitarDesc }}">Quitar</button></sc-if>
+        <button type="button" class="btn-gris" onClick="{{ cerrarHoja }}">Cancelar</button>
+      </div>
+    </section>
+  </div>
+</sc-if>
+
+<sc-if value="{{ confirmando }}">
+  <div class="dialogo-centro">
+    <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="conf-t">
+      <h2 class="titulo" id="conf-t">¿Confirmás el cobro?</h2>
+      <sc-for list="{{ resumen }}" as="r"><div class="tot"><span>{{ r.medio }}</span><span style="font-weight: 700; color: var(--texto)">{{ r.monto }}</span></div></sc-for>
+      <sc-if value="{{ hayDescuentos }}"><div class="tot ok"><span>Descuentos de cortesía</span><span>− {{ descTotal }}</span></div></sc-if>
+      <sc-if value="{{ sinEntregar }}"><p style="margin: 0; font-size: 14px; color: #F2D29A">Incluye {{ sinEntregarCorto }}.</p></sc-if>
+      <p style="margin: 0; font-size: 14px; color: var(--texto-2)">Después de cobrar, la cuenta no admite cambios y la mesa queda libre.</p>
+      <button type="button" class="btn" style="min-height: 56px; font-size: 18px" onClick="{{ confirmar }}">Sí, cobrar {{ total }}</button>
+      <button type="button" class="btn-gris" onClick="{{ cancelarConfirmar }}">Volver</button>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ rechazo }}">
+  <div class="dialogo-centro">
+    <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="rech-t">
+      <span class="chip peligro" style="align-self: flex-start">No se cobró</span>
+      <h2 class="titulo" id="rech-t">{{ rechazo.titulo }}</h2>
+      <p style="margin: 0; color: var(--texto-2)">{{ rechazo.txt }}</p>
+      <sc-if value="{{ rechazo.recargar }}"><button type="button" class="btn" onClick="{{ revisarNuevo }}">Ver el total nuevo</button></sc-if>
+      <sc-if value="{{ rechazo.salir }}"><a class="btn" href="../prototipos_1/Mesas.html">Volver a mesas</a></sc-if>
+    </div>
+  </div>
+</sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"simular":{"editor":"enum","options":["nada","items-nuevos","ya-cobrada"],"default":"nada"}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const fmtN = (n) => n.toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    const fmt = (n) => '$ ' + fmtN(n);
+    const parse = (t) => {
+      const c = String(t == null ? '' : t).replace(/[$%\s]/g, '').replace(/\./g, '').replace(',', '.');
+      if (!c || !/^\d+(\.\d{1,2})?$/.test(c)) return null;
+      return Number(c);
+    };
+    const simular = this.props.simular || 'nada';
+
+    let items = [
+      { id: 'a', nombre: '2 × Pinta IPA', v: 10400, ok: true },
+      { id: 'b', nombre: '1 × Hamburguesa Clásica', v: 9500, ok: false },
+      { id: 'c', nombre: '2 × Media pinta Golden Ale', v: 6000, ok: true },
+      { id: 'd', nombre: '1 × Papas con cheddar y panceta', v: 8500, ok: false },
+      { id: 'e', nombre: '2 × Empanada de carne', v: 3600, ok: true }
+    ];
+    if (s.recargada) items = items.concat([{ id: 'f', nombre: '1 × Agua sin gas', v: 2000, ok: false }]);
+
+    const idisc = s.idisc || {};
+    const cdisc = s.cdisc || null;
+    const montoDe = (d, base) => (d.tipo === '100' ? base : d.tipo === 'pct' ? r2(base * d.valor / 100) : d.valor);
+    const bruto = items.reduce((a, i) => a + i.v, 0);
+    const descItems = r2(items.reduce((a, i) => a + (idisc[i.id] ? montoDe(idisc[i.id], i.v) : 0), 0));
+    const subtotal = r2(bruto - descItems);
+    const cMonto = cdisc ? montoDe(cdisc, subtotal) : 0;
+    const cuentaExcede = !!cdisc && cMonto > subtotal;
+    const total = r2(subtotal - (cuentaExcede ? 0 : cMonto));
+    const pend = items.filter((i) => !i.ok).length;
+    const etiqueta = (d) => (d.tipo === '100' ? 'Invitado' : d.tipo === 'pct' ? fmtN(d.valor) + ' %' : 'Importe fijo') + ' · ' + d.motivo;
+
+    // ----- Hoja de descuento -----
+    const MOTIVOS = ['Invitación de la casa', 'Demora', 'Error del local', 'Otro'];
+    const abrirHoja = (target) => () => {
+      const prev = target === 'cuenta' ? cdisc : idisc[target];
+      const esOtro = prev && MOTIVOS.indexOf(prev.motivo) < 0;
+      set({ h: {
+        target,
+        tipo: prev ? prev.tipo : (target === 'cuenta' ? 'pct' : '100'),
+        valor: prev && prev.tipo !== '100' ? fmtN(prev.valor) : (target === 'cuenta' ? '10' : ''),
+        motivo: prev ? (esOtro ? 'Otro' : prev.motivo) : '',
+        otro: esOtro ? prev.motivo : '', tried: false, existe: !!prev
+      } });
+    };
+    const h = s.h || null;
+    let hoja = null;
+    let hojaOk = null;
+    if (h) {
+      const esCuenta = h.target === 'cuenta';
+      const it = esCuenta ? null : items.find((i) => i.id === h.target);
+      const base = esCuenta ? subtotal : it.v;
+      const updH = (p) => set({ h: Object.assign({}, h, p) });
+      const val = parse(h.valor);
+      let previa = null;
+      let error = '';
+      if (h.tipo === '100') previa = base;
+      else if (val == null || val <= 0) error = h.tipo === 'pct' ? 'Indicá el porcentaje.' : 'Indicá el importe.';
+      else if (h.tipo === 'pct' && val > 100) error = 'No puede superar el 100 %.';
+      else { previa = h.tipo === 'pct' ? r2(base * val / 100) : val; if (previa > base) { error = 'Supera la base de ' + fmt(base) + '.'; previa = null; } }
+      const motivo = h.motivo === 'Otro' ? (h.otro || '').trim() : h.motivo;
+      if (!error && !h.motivo) error = 'Elegí un motivo.';
+      else if (!error && !motivo) error = 'Escribí el motivo.';
+      if (!error) hojaOk = { tipo: h.tipo, valor: h.tipo === '100' ? 100 : val, motivo };
+      const tipos = esCuenta ? [['pct', '%'], ['imp', '$ importe']] : [['100', 'Invitar (100 %)'], ['pct', '%'], ['imp', '$ importe']];
+      hoja = {
+        titulo: esCuenta ? 'Descuento sobre la cuenta' : 'Descontar ' + it.nombre.replace(/^\d+ × /, '').toLowerCase(),
+        base: esCuenta ? 'Se calcula sobre ' + fmt(base) + (descItems ? ', el total después de los descuentos por ítem' : ', el total de la cuenta') + '.' : 'Ítem de ' + fmt(base) + ' (' + it.nombre + ').',
+        tipos: tipos.map(([k, n]) => ({ nombre: n, on: String(h.tipo === k), elegir: () => updH({ tipo: k, valor: k === 'pct' ? '10' : '' }) })),
+        pideValor: h.tipo !== '100',
+        esPct: h.tipo === 'pct', esImp: h.tipo === 'imp',
+        valorRotulo: h.tipo === 'pct' ? 'Porcentaje' : 'Importe a descontar',
+        valorClase: h.tipo === 'pct' ? 'sufijo' : 'prefijo',
+        inputClase: 'input' + (h.tried && error && error.indexOf('motivo') < 0 ? ' error' : ''),
+        valor: h.valor,
+        motivos: MOTIVOS.map((m) => ({ nombre: m, on: String(h.motivo === m), elegir: () => updH({ motivo: m }) })),
+        esOtro: h.motivo === 'Otro', otro: h.otro || '',
+        previa: previa != null ? '− ' + fmt(previa) : '—',
+        error: h.tried ? error : '',
+        quitable: h.existe
+      };
+      hoja._upd = updH;
+    }
+
+    // ----- Pagos -----
+    const MEDIOS = ['Efectivo', 'Débito', 'QR', 'Mercado Pago', 'Transferencia'];
+    const pagos = s.pagos || [{ medio: 'Efectivo', imp: null }];
+    const setPagos = (p) => set({ pagos: p });
+    const otros = (idx) => pagos.reduce((a, p, i) => a + (i !== idx && p.imp != null ? (parse(p.imp) || 0) : 0), 0);
+    const ef = pagos.map((p, i) => (p.imp != null ? (parse(p.imp) || 0) : Math.max(0, r2(total - otros(i)))));
+    const suma = r2(ef.reduce((a, b) => a + b, 0));
+    const dif = r2(total - suma);
+    const iEf = pagos.findIndex((p) => p.medio === 'Efectivo');
+    const recibido = s.recibido || '';
+    const rec = parse(recibido);
+    const vuelto = iEf >= 0 && rec != null && rec >= ef[iEf] ? r2(rec - ef[iEf]) : 0;
+    const faltaRecibido = iEf >= 0 && rec != null && rec > 0 && rec < ef[iEf];
+    const cuadra = dif === 0 && total > 0 && !cuentaExcede;
+    const resetPagos = { pagos: null, recibido: '' };
+
+    return {
+      cobrando: !s.hecho, hecho: !!s.hecho,
+      sinEntregar: pend ? pend + (pend === 1 ? ' ítem todavía sin entregar' : ' ítems todavía sin entregar') : '',
+      sinEntregarCorto: pend + (pend === 1 ? ' ítem sin entregar' : ' ítems sin entregar'),
+      items: items.map((i) => {
+        const d = idisc[i.id];
+        return {
+          nombre: i.nombre, precio: fmt(i.v), pendiente: !i.ok,
+          precioEstilo: 'font-weight: 700; white-space: nowrap' + (d ? '; color: var(--tenue); text-decoration: line-through' : ''),
+          desc: d ? { txt: etiqueta(d), monto: fmt(montoDe(d, i.v)) } : null,
+          sinDesc: !d,
+          editar: abrirHoja(i.id),
+          editarAria: 'Cambiar el descuento de ' + i.nombre,
+          descAria: 'Descontar ' + i.nombre
+        };
+      }),
+      nItems: items.length,
+      bruto: fmt(bruto),
+      hayDescItems: descItems > 0, descItems: fmt(descItems), subtotal: fmt(subtotal),
+      cdesc: cdisc ? { txt: etiqueta(cdisc), monto: fmt(cMonto) } : null,
+      sinCdesc: !cdisc,
+      editarCuenta: abrirHoja('cuenta'),
+      cuentaExcede,
+      total: fmt(total),
+      hayDescuentos: descItems > 0 || (cdisc && !cuentaExcede),
+      descTotal: fmt(r2(bruto - total)),
+
+      hoja,
+      cerrarHoja: () => set({ h: null }),
+      onValor: (e) => hoja && hoja._upd({ valor: e.target.value }),
+      onOtro: (e) => hoja && hoja._upd({ otro: e.target.value }),
+      aplicar: () => {
+        if (!hojaOk) { hoja._upd({ tried: true }); return; }
+        if (h.target === 'cuenta') set(Object.assign({ cdisc: hojaOk, h: null }, resetPagos));
+        else set(Object.assign({ idisc: Object.assign({}, idisc, { [h.target]: hojaOk }), h: null }, resetPagos));
+      },
+      quitarDesc: () => {
+        if (h.target === 'cuenta') set(Object.assign({ cdisc: null, h: null }, resetPagos));
+        else { const n = Object.assign({}, idisc); delete n[h.target]; set(Object.assign({ idisc: n, h: null }, resetPagos)); }
+      },
+
+      pagos: pagos.map((p, i) => ({
+        medios: MEDIOS.map((m) => ({ nombre: m, on: String(p.medio === m), elegir: () => setPagos(pagos.map((q, j) => (j === i ? Object.assign({}, q, { medio: m }) : q))) })),
+        importe: p.imp != null ? p.imp : fmtN(ef[i]),
+        onImporte: (e) => setPagos(pagos.map((q, j) => (j === i ? Object.assign({}, q, { imp: e.target.value }) : q))),
+        efectivo: i === iEf,
+        quitable: pagos.length > 1,
+        quitar: () => setPagos(pagos.filter((_, j) => j !== i).map((q, j) => (j === 0 ? Object.assign({}, q, { imp: null }) : q)))
+      })),
+      agregarPago: () => {
+        const usados = pagos.map((p) => p.medio);
+        const sig = MEDIOS.find((m) => usados.indexOf(m) < 0) || 'QR';
+        const fijos = pagos.map((p, i) => Object.assign({}, p, { imp: fmtN(ef[i]) }));
+        if (pagos.length === 1) fijos[0].imp = fmtN(Math.floor(total / 2));
+        setPagos(fijos.concat([{ medio: sig, imp: null }]));
+      },
+      recibido, onRecibido: (e) => set({ recibido: e.target.value }),
+      vuelto: fmt(vuelto), faltaRecibido,
+      balance: cuentaExcede ? 'Revisá el descuento sobre la cuenta' : cuadra ? 'Los importes suman el total' : (dif > 0 ? 'Falta asignar ' + fmt(dif) : 'Los importes superan el total por ' + fmt(-dif)),
+      balanceEstilo: 'text-align: center; font-size: 14px; font-weight: 600; color: ' + (cuadra ? 'var(--ok)' : '#F7C873'),
+      noCobrable: !cuadra,
+      pedirConfirmar: () => { if (cuadra) set({ confirmando: true }); },
+      confirmando: !!s.confirmando,
+      cancelarConfirmar: () => set({ confirmando: false }),
+      confirmar: () => {
+        if (simular === 'items-nuevos' && !s.recargada) {
+          set({ confirmando: false, rechazo: { titulo: 'La cuenta cambió', txt: 'Mientras cobrabas, alguien agregó 1 × Agua sin gas ($ 2.000). El total ya no es ' + fmt(total) + '. Revisalo y confirmá de nuevo.', recargar: true } });
+        } else if (simular === 'ya-cobrada') {
+          set({ confirmando: false, rechazo: { titulo: 'Esta cuenta ya está cobrada', txt: 'Martín la cobró a las 23:41 desde otro dispositivo. No se registró ningún pago tuyo.', salir: true } });
+        } else set({ confirmando: false, hecho: true });
+      },
+      rechazo: s.rechazo || null,
+      revisarNuevo: () => set(Object.assign({ rechazo: null, recargada: true }, resetPagos)),
+      resumen: pagos.map((p, i) => ({ medio: p.medio, monto: fmt(ef[i]) })),
+      vueltoFinal: vuelto > 0 ? fmt(vuelto) : ''
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

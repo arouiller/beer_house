@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú del usuario · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.cab { background: var(--sup-1); border-bottom: 1px solid var(--borde); }
+.cab-in { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip-usuario { margin-left: auto; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px 0 8px; border-radius: 24px; border: 1px solid var(--borde-2); background: var(--sup-2); color: var(--texto); font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip-usuario .rol { color: var(--acento); }
+.fondo-rol { max-width: 1180px; margin: 0 auto; padding: 24px 16px; display: flex; flex-direction: column; gap: 14px; }
+.hueco { height: 120px; border-radius: 16px; border: 1px dashed var(--borde-2); display: flex; align-items: center; justify-content: center; color: var(--tenue); font-size: 14px; text-align: center; padding: 12px; }
+.menu { position: fixed; z-index: 41; top: 70px; right: 16px; width: 360px; max-width: calc(100% - 32px); max-height: calc(100vh - 90px); overflow-y: auto; background: var(--sup-2); border: 1px solid var(--borde-2); border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,.6); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.velo-menu { position: fixed; inset: 0; z-index: 40; background: rgba(8,6,4,.55); }
+.opcion-menu { width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--borde-2); background: var(--sup-1); color: var(--texto); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.opcion-menu small { display: block; font-weight: 400; color: var(--suave); font-size: 13px; }
+.opcion-menu.actual { border-color: var(--acento); background: #2A2014; cursor: default; }
+.opcion-menu.salir { border-color: #5A2E27; color: var(--peligro); }
+@media (max-width: 640px) {
+  .menu { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-width: 100%; border-radius: 22px 22px 0 0; padding-bottom: 24px; }
+}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div>
+<sc-if value="{{ conSesion }}">
+  <header class="cab">
+    <div class="cab-in">
+      <span class="marca" style="font-size: 22px">{{ pantalla.titulo }}</span>
+      <sc-if value="{{ pantalla.comandas }}">
+        <a class="btn-gris" href="Disponibilidad.html" style="text-decoration: none">Disponibilidad</a>
+        <button type="button" class="btn-gris" onClick="{{ pedirSalir }}">Cambiar de usuario</button>
+      </sc-if>
+      <button type="button" class="chip-usuario" aria-haspopup="dialog" aria-expanded="{{ abiertoTxt }}" onClick="{{ abrir }}">
+        <span class="avatar">{{ u.inicial }}</span>{{ u.corto }} · <span class="rol">{{ rol }}</span> <span aria-hidden="true">▾</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="fondo-rol">
+    <h1 class="titulo">{{ pantalla.titulo }}</h1>
+    <div class="hueco"><span>Pantalla de inicio de {{ rol }}. El diseño está en <a href="{{ pantalla.href }}">{{ pantalla.ref }}</a>.</span></div>
+    <sc-if value="{{ hayBorrador }}">
+      <p class="nota acento" style="margin: 0">En este dispositivo hay un pedido sin confirmar para Mesa 7 (3 ítems).</p>
+    </sc-if>
+    <p class="nota" style="margin: 0">El nombre y el rol activo se ven siempre arriba a la derecha (RF-ACC-03). Tocándolos se abre el menú.</p>
+  </main>
+
+  <sc-if value="{{ abierto }}">
+    <div class="velo-menu" onClick="{{ cerrar }}"></div>
+    <section class="menu" role="dialog" aria-modal="true" aria-labelledby="menu-t">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span class="avatar grande">{{ u.inicial }}</span>
+        <span class="crece" style="display: flex; flex-direction: column">
+          <span class="nombre" id="menu-t">{{ u.nombre }}</span>
+          <span class="suave chico">Trabajando como <b style="color: var(--acento)">{{ rol }}</b></span>
+        </span>
+        <button type="button" class="btn-icono" aria-label="Cerrar menú" onClick="{{ cerrar }}">×</button>
+      </div>
+
+      <sc-if value="{{ variosRoles }}">
+        <div class="separador"></div>
+        <h2 class="rotulo-menu" style="margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave)">Cambiar rol</h2>
+        <sc-for list="{{ roles }}" as="r">
+          <button type="button" class="{{ r.clase }}" aria-current="{{ r.actualAttr }}" onClick="{{ r.elegir }}">
+            <span class="crece">{{ r.nombre }}<small>{{ r.desc }}</small></span>
+            <sc-if value="{{ r.actual }}"><span class="chip acento">Actual</span></sc-if>
+          </button>
+        </sc-for>
+      </sc-if>
+
+      <div class="separador"></div>
+      <a class="opcion-menu" href="CambioClave.html?modo=propia"><span class="crece">Cambiar mi contraseña</span><span class="suave" aria-hidden="true">›</span></a>
+      <button type="button" class="opcion-menu salir" onClick="{{ pedirSalir }}">
+        <span class="crece">{{ salirTxt }}<small>{{ salirAyuda }}</small></span>
+      </button>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ avisoBorrador }}">
+    <div class="dialogo-centro" style="z-index: 50">
+      <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="bor-t">
+        <h2 class="titulo" id="bor-t">Tenés un pedido sin confirmar</h2>
+        <p style="margin: 0; color: var(--texto-2)">Mesa 7 · 3 ítems. Todavía no llegó a barra ni a cocina. Si cerrás la sesión, se pierde.</p>
+        <a class="btn" href="../prototipos_1/Pedido.html">Volver y confirmarlo</a>
+        <button type="button" class="btn-peligro" onClick="{{ salir }}">Cerrar sesión igual</button>
+        <button type="button" class="btn-gris" onClick="{{ cancelarSalir }}">Cancelar</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ aviso }}">
+    <div class="aviso-flotante" role="status"><span>{{ aviso }}</span><button type="button" onClick="{{ cerrarAviso }}">OK</button></div>
+  </sc-if>
+</sc-if>
+
+<sc-if value="{{ sinSesion }}">
+  <main style="max-width: 420px; margin: 0 auto; padding: 80px 20px; display: flex; flex-direction: column; gap: 16px; text-align: center; align-items: center">
+    <span class="marca" style="font-size: 30px">Juan Griego</span>
+    <h1 class="titulo">Sesión cerrada</h1>
+    <p style="margin: 0; color: var(--texto-2)">{{ u.corto }} salió. Quien sigue entra con su propio usuario.</p>
+    <a class="btn ancho" href="../prototipos_1/Main.html" style="min-height: 56px">Ingresar</a>
+  </main>
+</sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"perfil":{"editor":"enum","options":["sofi","rosa","ana"],"default":"sofi"},"abierto":{"editor":"boolean","default":true}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const PERFILES = {
+      sofi: { nombre: 'Sofía Godoy', corto: 'Sofía', roles: ['Mozo', 'Barman'], compartido: false, borrador: true },
+      rosa: { nombre: 'Rosa Acosta', corto: 'Rosa', roles: ['Cocinero'], compartido: true, borrador: false },
+      ana: { nombre: 'Ana Benítez', corto: 'Ana', roles: ['Gerente', 'Mozo'], compartido: false, borrador: false }
+    };
+    const DESC = { Gerente: 'Panel de la jornada y administración', Mozo: 'Mesas y pedidos', Barman: 'Comandas y cuentas de barra', Cocinero: 'Comandas de cocina' };
+    const INICIO = {
+      Gerente: { titulo: 'Jornada', href: '../prototipos_1/Jornada.html', ref: 'Jornada (prototipos 1)' },
+      Mozo: { titulo: 'Mesas', href: '../prototipos_1/Mesas.html', ref: 'Mesas (prototipos 1)' },
+      Barman: { titulo: 'Comandas de barra', href: '../prototipos_1/Comandas.html?sector=barra', ref: 'Comandas (prototipos 1)', comandas: true },
+      Cocinero: { titulo: 'Comandas de cocina', href: '../prototipos_1/Comandas.html?sector=cocina', ref: 'Comandas (prototipos 1)', comandas: true }
+    };
+    const u = PERFILES[this.props.perfil] || PERFILES.sofi;
+    const rol = s.rol || u.roles[0];
+    const abierto = s.abierto == null ? this.props.abierto !== false && this.props.abierto !== 'false' : s.abierto;
+    const hayBorrador = u.borrador && !s.salio;
+    const salir = () => set({ salio: true, avisoBorrador: false, abierto: false });
+
+    return {
+      conSesion: !s.salio, sinSesion: !!s.salio,
+      u: { nombre: u.nombre, corto: u.corto, inicial: u.nombre[0] },
+      rol,
+      pantalla: INICIO[rol],
+      hayBorrador,
+      abierto, abiertoTxt: String(!!abierto),
+      abrir: () => set({ abierto: true }),
+      cerrar: () => set({ abierto: false }),
+      variosRoles: u.roles.length > 1,
+      roles: u.roles.map((r) => ({
+        nombre: r, desc: DESC[r], actual: r === rol,
+        actualAttr: r === rol ? 'true' : null,
+        clase: 'opcion-menu' + (r === rol ? ' actual' : ''),
+        elegir: () => {
+          if (r === rol) return;
+          set({ rol: r, abierto: false, aviso: 'Ahora trabajás como ' + r + '.' });
+          clearTimeout(this._t);
+          this._t = setTimeout(() => this.setState({ aviso: null }), 4000);
+        }
+      })),
+      salirTxt: u.compartido ? 'Cambiar de usuario' : 'Cerrar sesión',
+      salirAyuda: u.compartido ? 'Cerrás tu sesión para que entre quien toma el puesto.' : 'En un dispositivo compartido, hacelo siempre al dejar el puesto.',
+      pedirSalir: () => (hayBorrador ? set({ avisoBorrador: true, abierto: false }) : salir()),
+      avisoBorrador: !!s.avisoBorrador,
+      cancelarSalir: () => set({ avisoBorrador: false }),
+      salir,
+      aviso: s.aviso || null,
+      cerrarAviso: () => set({ aviso: null })
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

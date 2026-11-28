@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carta · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div>
+  <nav class="nav" aria-label="Gerencia">
+    <div class="nav-in">
+      <span class="marca">Juan Griego</span>
+      <div class="nav-links">
+        <a href="../prototipos_1/Jornada.html">Jornada</a>
+        <a href="../prototipos_1/Mesas.html">Mesas</a>
+        <a href="../prototipos_1/BarraCuentas.html">Barra</a>
+        <a href="../prototipos_1/Reportes.html">Reportes</a>
+        <a href="Usuarios.html" aria-current="page">Administración</a>
+      </div>
+      <span class="usuario"><span class="avatar">A</span>Ana · Gerente</span>
+    </div>
+  </nav>
+  <div class="subnav" aria-label="Administración">
+    <div class="subnav-in">
+      <a href="Usuarios.html">Usuarios</a>
+      <a href="Carta.html" aria-current="page">Carta</a>
+      <span title="Prototipo pendiente">Mesas y sectores</span>
+      <span title="Prototipo pendiente">Medios de pago</span>
+      <span title="Prototipo pendiente">Configuración</span>
+    </div>
+  </div>
+
+  <main class="pagina">
+    <div class="encabezado">
+      <div>
+        <h1 class="titulo">Carta</h1>
+        <p class="bajada">Lo que se guarda acá se ve en la toma de pedidos al actualizar, y en la carta QR al abrirla.</p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <a class="btn-gris" href="Disponibilidad.html?rol=gerente" style="text-decoration: none">Disponibilidad</a>
+        <a class="btn-gris" href="../prototipos_1/CartaQR.html" style="text-decoration: none">Ver carta QR</a>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+      <div class="solo-cel chips-scroll" role="group" aria-label="Categoría" style="flex: 1 1 100%; min-width: 0">
+        <sc-for list="{{ catsLista }}" as="c"><button type="button" aria-pressed="{{ c.elegidaTxt }}" onClick="{{ c.elegir }}">{{ c.nombre }}</button></sc-for>
+        <button type="button" onClick="{{ abrirCats }}">Ordenar y editar…</button>
+      </div>
+
+      <aside class="{{ catsClase }}" style="flex: 1 1 300px; max-width: 100%; display: flex; flex-direction: column; gap: 10px" aria-labelledby="cat-titulo">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+          <h2 id="cat-titulo" style="margin: 0; font-size: 17px">Categorías</h2>
+          <button type="button" class="btn-texto" onClick="{{ nuevaCat }}">+ Categoría</button>
+          <button type="button" class="btn-gris solo-cel" onClick="{{ cerrarCats }}">Listo</button>
+        </div>
+        <p class="suave chico" style="margin: 0">En este orden aparecen en la carta y en la toma de pedidos.</p>
+        <div class="lista" style="gap: 6px">
+          <sc-for list="{{ catsLista }}" as="c">
+            <div class="{{ c.clase }}">
+              <button type="button" class="boton-plano" style="gap: 2px" onClick="{{ c.elegir }}" aria-pressed="{{ c.elegidaTxt }}">
+                <span style="font-weight: 700">{{ c.nombre }}</span>
+                <span class="suave chico">{{ c.cuenta }}<sc-if value="{{ c.inactiva }}"> · inactiva</sc-if></span>
+              </button>
+              <button type="button" class="btn-icono" aria-label="{{ c.subirTxt }}" disabled="{{ c.primera }}" onClick="{{ c.subir }}">▲</button>
+              <button type="button" class="btn-icono" aria-label="{{ c.bajarTxt }}" disabled="{{ c.ultima }}" onClick="{{ c.bajar }}">▼</button>
+              <button type="button" class="btn-icono" aria-label="{{ c.editarTxt }}" onClick="{{ c.editar }}">✎</button>
+            </div>
+          </sc-for>
+        </div>
+      </aside>
+
+      <section style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px" aria-labelledby="prod-titulo">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap">
+          <h2 class="titulo" id="prod-titulo">{{ catActual.nombre }}</h2>
+          <button type="button" class="btn" onClick="{{ nuevoProd }}">+ Producto</button>
+        </div>
+        <sc-if value="{{ catActual.inactiva }}">
+          <p class="nota" style="margin: 0">Categoría inactiva: ni ella ni sus productos se ven en la carta QR ni en la toma de pedidos.</p>
+        </sc-if>
+
+        <div class="lista">
+          <sc-for list="{{ prodsLista }}" as="p">
+            <div class="{{ p.clase }}" style="cursor: default; align-items: flex-start">
+              <button type="button" class="boton-plano" onClick="{{ p.abrir }}" aria-label="{{ p.abrirTxt }}">
+                <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px">
+                  <span class="nombre">{{ p.nombre }}</span>
+                  <span class="chips">
+                    <sc-if value="{{ p.tirada }}"><span class="chip acento">Tirada</span></sc-if>
+                    <span class="chip">{{ p.sector }}</span>
+                    <sc-if value="{{ p.inactivo }}"><span class="chip borde">Inactivo</span></sc-if>
+                    <sc-if value="{{ p.agotado }}"><span class="chip peligro">Agotado por hoy</span></sc-if>
+                  </span>
+                </span>
+                <sc-if value="{{ p.desc }}"><span class="suave chico">{{ p.desc }}</span></sc-if>
+                <span style="display: flex; flex-direction: column; gap: 2px; margin-top: 2px">
+                  <sc-for list="{{ p.pres }}" as="pr">
+                    <span class="{{ pr.clase }}"><span>{{ pr.nombre }}<sc-if value="{{ pr.ml }}"> · {{ pr.ml }} ml</sc-if><sc-if value="{{ pr.agotada }}"> · <span class="chip peligro">agotada</span></sc-if></span><span style="font-weight: 700">{{ pr.precio }}</span></span>
+                  </sc-for>
+                  <sc-if value="{{ p.sinPres }}"><span class="error-msj">Sin presentaciones</span></sc-if>
+                </span>
+              </button>
+              <sc-if value="{{ p.activo }}">
+                <label class="switch" style="flex-shrink: 0; flex-direction: column; gap: 4px; min-height: 0; font-size: 12px; color: var(--suave)">
+                  <input type="checkbox" checked="{{ p.disponible }}" onChange="{{ p.toggleDisp }}" aria-label="{{ p.dispAria }}">
+                  <span class="pista"></span>
+                  <span>{{ p.dispTxt }}</span>
+                </label>
+              </sc-if>
+            </div>
+          </sc-for>
+          <sc-if value="{{ sinProds }}">
+            <p class="suave" style="margin: 8px 0">Todavía no hay productos en esta categoría.</p>
+          </sc-if>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <sc-if value="{{ editando }}">
+    <div class="velo">
+      <section class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-titulo">
+        <div class="panel-cab">
+          <h2 class="titulo crece" id="panel-titulo">{{ panelTitulo }}</h2>
+          <button type="button" class="btn-icono" aria-label="Cerrar" onClick="{{ cerrar }}">×</button>
+        </div>
+        <div class="panel-cuerpo">
+          <label class="campo">Nombre
+            <input class="{{ cNombre }}" type="text" value="{{ f.nombre }}" onChange="{{ onNombre }}" placeholder="Ej.: Golden Ale" autocomplete="off">
+            <sc-if value="{{ eNombre }}"><span class="error-msj">{{ eNombre }}</span></sc-if>
+          </label>
+
+          <label class="campo">Descripción <span class="ayuda">Opcional. Se ve en la carta QR.</span>
+            <textarea class="input" rows="2" onChange="{{ onDesc }}" placeholder="Ej.: Rubia, liviana y fresca." value="{{ f.desc }}"></textarea>
+          </label>
+
+          <label class="campo">Categoría
+            <select class="input" value="{{ f.catId }}" onChange="{{ onCat }}">
+              <sc-for list="{{ catsOpc }}" as="o"><option value="{{ o.id }}">{{ o.nombre }}</option></sc-for>
+            </select>
+          </label>
+
+          <div class="campo" role="group" aria-labelledby="sector-t">
+            <span id="sector-t">Se prepara en</span>
+            <div class="seg ancho">
+              <button type="button" aria-pressed="{{ sBarra }}" onClick="{{ ponerBarra }}">Barra</button>
+              <button type="button" aria-pressed="{{ sCocina }}" onClick="{{ ponerCocina }}">Cocina</button>
+            </div>
+            <span class="ayuda">Define a qué comanda va cuando lo piden.</span>
+            <sc-if value="{{ cambioSector }}"><span class="ayuda" style="color: #FFC56B">Lo que ya está pedido sigue en la comanda donde está. El cambio rige para los pedidos nuevos.</span></sc-if>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" checked="{{ f.tirada }}" onChange="{{ toggleTirada }}">
+            <span class="pista"></span>
+            <span>Es cerveza tirada<small>Cada presentación lleva su volumen en ml, para el reporte de litros.</small></span>
+          </label>
+
+          <div class="campo" role="group" aria-labelledby="pres-t">
+            <span id="pres-t">Presentaciones</span>
+            <span class="ayuda">Con una sola, el mozo no la elige y la carta muestra solo el precio. El precio va en pesos; si hace falta, con centavos después de una coma.</span>
+            <div style="{{ presCols }}" class="suave chico" aria-hidden="true">
+              <span>Nombre</span><span>Precio</span><sc-if value="{{ f.tirada }}"><span>Volumen</span></sc-if>
+            </div>
+            <sc-for list="{{ presRows }}" as="r">
+              <div class="{{ r.clase }}">
+                <div style="{{ presCols }}">
+                  <input class="{{ r.cNombre }}" type="text" aria-label="Nombre de la presentación" value="{{ r.nombre }}" onChange="{{ r.onNombre }}" placeholder="Ej.: Pinta" disabled="{{ r.baja }}">
+                  <div class="prefijo"><span>$</span><input class="{{ r.cPrecio }}" type="text" inputmode="decimal" aria-label="Precio" value="{{ r.precio }}" onChange="{{ r.onPrecio }}" placeholder="4500" disabled="{{ r.baja }}"></div>
+                  <sc-if value="{{ f.tirada }}"><div class="sufijo"><input class="{{ r.cMl }}" type="text" inputmode="numeric" aria-label="Volumen en mililitros" value="{{ r.ml }}" onChange="{{ r.onMl }}" placeholder="473" disabled="{{ r.baja }}"><span>ml</span></div></sc-if>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                  <sc-if value="{{ r.error }}"><span class="error-msj">{{ r.error }}</span></sc-if>
+                  <sc-if value="{{ r.cambio }}"><span class="chip acento">{{ r.cambio }}</span></sc-if>
+                  <sc-if value="{{ r.baja }}"><span class="chip borde">Dada de baja: no se ve ni se puede pedir</span></sc-if>
+                  <button type="button" class="btn-texto" style="margin-left: auto; min-height: 36px" onClick="{{ r.accion }}">{{ r.accionTxt }}</button>
+                </div>
+              </div>
+            </sc-for>
+            <button type="button" class="btn-gris" style="align-self: flex-start" onClick="{{ agregarPres }}">+ Agregar presentación</button>
+          </div>
+
+          <sc-if value="{{ hayCambioPrecio }}">
+            <p class="nota acento" style="margin: 0">Los precios nuevos rigen para lo que se pida desde que guardes. Lo que ya está pedido conserva el precio con que se pidió.</p>
+          </sc-if>
+
+          <div class="separador"></div>
+          <label class="switch">
+            <input type="checkbox" checked="{{ f.activo }}" onChange="{{ toggleActivo }}">
+            <span class="pista"></span>
+            <span>Activo<small>Se ve en la carta QR y en la toma de pedidos. Si lo desactivás, deja de verse pero queda en el historial.</small></span>
+          </label>
+          <sc-if value="{{ eActivo }}"><span class="error-msj">{{ eActivo }}</span></sc-if>
+        </div>
+        <div class="panel-pie">
+          <button type="button" class="btn" onClick="{{ guardar }}">{{ guardarTxt }}</button>
+          <button type="button" class="btn-gris" onClick="{{ cerrar }}">Cancelar</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ editandoCat }}">
+    <div class="dialogo-centro">
+      <div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="cat-dlg">
+        <h2 class="titulo" id="cat-dlg">{{ catDlgTitulo }}</h2>
+        <label class="campo">Nombre
+          <input class="{{ cCatNombre }}" type="text" value="{{ fc.nombre }}" onChange="{{ onCatNombre }}" placeholder="Ej.: Pizzas" autocomplete="off">
+          <sc-if value="{{ eCat }}"><span class="error-msj">{{ eCat }}</span></sc-if>
+        </label>
+        <label class="switch">
+          <input type="checkbox" checked="{{ fc.activa }}" onChange="{{ toggleCatActiva }}">
+          <span class="pista"></span>
+          <span>Activa<small>Si la desactivás, ni ella ni sus productos se ven en la carta ni en los pedidos.</small></span>
+        </label>
+        <div style="display: flex; gap: 10px">
+          <button type="button" class="btn" style="flex: 1" onClick="{{ guardarCat }}">Guardar</button>
+          <button type="button" class="btn-gris" onClick="{{ cerrarCat }}">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ aviso }}">
+    <div class="aviso-flotante" role="status"><span>{{ aviso }}</span><button type="button" onClick="{{ cerrarAviso }}">OK</button></div>
+  </sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const fmt = (n) => '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    const txtPrecio = (n) => (n == null ? '' : n.toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2, useGrouping: false }));
+    const parsePrecio = (t) => {
+      const c = String(t || '').replace(/[$\s]/g, '').replace(/\./g, '').replace(',', '.');
+      if (!c || !/^\d+(\.\d{1,2})?$/.test(c)) return null;
+      const n = Number(c);
+      return n > 0 ? n : null;
+    };
+    const parseMl = (t) => { const c = String(t || '').trim(); return /^\d+$/.test(c) && Number(c) > 0 ? Number(c) : null; };
+    const avisar = (txt, extra) => {
+      set(Object.assign({ aviso: txt }, extra || {}));
+      clearTimeout(this._t);
+      this._t = setTimeout(() => this.setState({ aviso: null }), 5000);
+    };
+    const P = (nombre, precio, ml, disponible) => ({ id: 'pr' + Math.random().toString(36).slice(2, 8), nombre, precio, ml: ml || null, disponible: disponible !== false, activa: true });
+
+    const cats = s.cats || [
+      { id: 'c1', nombre: 'Cervezas tiradas', activa: true },
+      { id: 'c2', nombre: 'Otras bebidas', activa: true },
+      { id: 'c3', nombre: 'Hamburguesas', activa: true },
+      { id: 'c4', nombre: 'Papas', activa: true },
+      { id: 'c5', nombre: 'Empanadas', activa: true },
+      { id: 'c6', nombre: 'Pizzas', activa: true },
+      { id: 'c7', nombre: 'Postres', activa: false }
+    ];
+    if (!this._seed) {
+      this._seed = [
+        { id: 'p1', catId: 'c1', nombre: 'Golden Ale', desc: 'Rubia, liviana y fresca.', sector: 'barra', tirada: true, activo: true, disponible: true, pres: [P('Pinta', 4500, 473), P('Media pinta', 3000, 284)] },
+        { id: 'p2', catId: 'c1', nombre: 'Honey', desc: 'Con miel, suave y dulzona.', sector: 'barra', tirada: true, activo: true, disponible: true, pres: [P('Pinta', 4800, 473), P('Media pinta', 3200, 284, false)] },
+        { id: 'p3', catId: 'c1', nombre: 'IPA', desc: 'Amarga y aromática.', sector: 'barra', tirada: true, activo: true, disponible: true, pres: [P('Pinta', 5200, 473), P('Media pinta', 3400, 284)] },
+        { id: 'p4', catId: 'c1', nombre: 'Stout', desc: 'Negra, con notas de café.', sector: 'barra', tirada: true, activo: true, disponible: false, pres: [P('Pinta', 5000, 473), P('Media pinta', 3300, 284)] },
+        { id: 'p5', catId: 'c2', nombre: 'Agua sin gas', desc: '500 ml.', sector: 'barra', tirada: false, activo: true, disponible: true, pres: [P('Unidad', 2000)] },
+        { id: 'p6', catId: 'c2', nombre: 'Fernet con cola', desc: '', sector: 'barra', tirada: false, activo: true, disponible: true, pres: [P('Vaso', 5500)] },
+        { id: 'p7', catId: 'c2', nombre: 'Gaseosa', desc: 'Cola, lima-limón o naranja. 500 ml.', sector: 'barra', tirada: false, activo: true, disponible: true, pres: [P('Unidad', 2500)] },
+        { id: 'p8', catId: 'c3', nombre: 'Clásica', desc: 'Carne, queso, lechuga y tomate. Con papas.', sector: 'cocina', tirada: false, activo: true, disponible: true, pres: [P('Unidad', 9500)] },
+        { id: 'p9', catId: 'c3', nombre: 'Doble cheddar', desc: 'Doble carne, doble cheddar y panceta. Con papas.', sector: 'cocina', tirada: false, activo: true, disponible: true, pres: [P('Unidad', 12000)] },
+        { id: 'p10', catId: 'c3', nombre: 'Veggie', desc: 'Medallón de lentejas. Con papas.', sector: 'cocina', tirada: false, activo: false, disponible: true, pres: [P('Unidad', 10000)] },
+        { id: 'p11', catId: 'c4', nombre: 'Papas fritas', desc: '', sector: 'cocina', tirada: false, activo: true, disponible: true, pres: [P('Porción', 6000), P('Con cheddar y panceta', 8500)] },
+        { id: 'p12', catId: 'c5', nombre: 'Carne cortada a cuchillo', desc: '', sector: 'cocina', tirada: false, activo: true, disponible: true, pres: [P('Unidad', 1800), P('Docena', 19000)] },
+        { id: 'p13', catId: 'c5', nombre: 'Jamón y queso', desc: '', sector: 'cocina', tirada: false, activo: true, disponible: true, pres: [P('Unidad', 1700), P('Docena', 18000)] },
+        { id: 'p14', catId: 'c6', nombre: 'Muzzarella', desc: '', sector: 'cocina', tirada: false, activo: true, disponible: true, pres: [P('Entera', 11000)] },
+        { id: 'p15', catId: 'c6', nombre: 'Especial', desc: 'Jamón, morrones y aceitunas.', sector: 'cocina', tirada: false, activo: true, disponible: true, pres: [P('Entera', 13500)] },
+        { id: 'p16', catId: 'c7', nombre: 'Flan casero', desc: 'Con dulce de leche.', sector: 'cocina', tirada: false, activo: true, disponible: true, pres: [P('Porción', 4000)] }
+      ];
+    }
+    const prods = s.prods || this._seed;
+    const catSel = cats.some((c) => c.id === s.cat) ? s.cat : cats[0].id;
+    const cat = cats.find((c) => c.id === catSel);
+
+    const mover = (i, d) => () => {
+      const j = i + d;
+      if (j < 0 || j >= cats.length) return;
+      const n = cats.slice();
+      const t = n[i]; n[i] = n[j]; n[j] = t;
+      set({ cats: n });
+    };
+
+    const catsLista = cats.map((c, i) => {
+      const n = prods.filter((p) => p.catId === c.id && p.activo).length;
+      return {
+        nombre: c.nombre, inactiva: !c.activa,
+        cuenta: n === 1 ? '1 activo' : n + ' activos',
+        clase: 'fila compacta' + (c.id === catSel ? ' elegida' : '') + (c.activa ? '' : ' apagada'),
+        elegidaTxt: String(c.id === catSel),
+        elegir: () => set({ cat: c.id }),
+        primera: i === 0, ultima: i === cats.length - 1,
+        subir: mover(i, -1), bajar: mover(i, 1),
+        subirTxt: 'Subir ' + c.nombre, bajarTxt: 'Bajar ' + c.nombre, editarTxt: 'Editar ' + c.nombre,
+        editar: () => set({ edCat: c.id, fc: { nombre: c.nombre, activa: c.activa }, triedCat: false })
+      };
+    });
+
+    const enCat = prods.filter((p) => p.catId === catSel)
+      .sort((a, b) => (a.activo === b.activo ? a.nombre.localeCompare(b.nombre, 'es') : a.activo ? -1 : 1));
+
+    const formDe = (p) => ({
+      nombre: p.nombre, desc: p.desc || '', catId: p.catId, sector: p.sector, tirada: p.tirada, activo: p.activo,
+      sectorOrig: p.sector,
+      pres: p.pres.map((r) => ({ id: r.id, nombre: r.nombre, precio: txtPrecio(r.precio), ml: r.ml ? String(r.ml) : '', activa: r.activa, disponible: r.disponible, orig: r.precio }))
+    });
+
+    const prodsLista = enCat.map((p) => {
+      const activas = p.pres.filter((r) => r.activa);
+      return {
+        nombre: p.nombre, desc: p.desc, tirada: p.tirada,
+        sector: p.sector === 'barra' ? 'Barra' : 'Cocina',
+        inactivo: !p.activo, activo: p.activo,
+        agotado: p.activo && !p.disponible,
+        disponible: p.disponible,
+        dispTxt: p.disponible ? 'Disponible' : 'Agotado',
+        dispAria: p.nombre + ': disponible',
+        clase: 'fila' + (p.activo ? '' : ' apagada'),
+        abrirTxt: 'Editar ' + p.nombre,
+        sinPres: activas.length === 0,
+        pres: activas.map((r) => ({
+          nombre: r.nombre, ml: p.tirada ? r.ml : null, precio: fmt(r.precio),
+          agotada: p.disponible && !r.disponible,
+          clase: 'pres-linea' + (!p.disponible || !r.disponible ? ' agotada' : '')
+        })),
+        abrir: () => set({ ed: p.id, f: formDe(p), tried: false }),
+        toggleDisp: () => avisar(p.nombre + (p.disponible ? ' quedó agotado: ya no se puede pedir.' : ' vuelve a estar disponible.'), {
+          prods: prods.map((x) => (x.id === p.id ? Object.assign({}, x, { disponible: !x.disponible }) : x))
+        })
+      };
+    });
+
+    // ----- Editor de producto -----
+    const ed = s.ed || null;
+    const esNuevo = ed === 'nuevo';
+    const f = s.f || { nombre: '', desc: '', catId: catSel, sector: 'barra', tirada: false, activo: true, pres: [] };
+    const updF = (patch) => set({ f: Object.assign({}, f, patch) });
+    const updRow = (i, patch) => updF({ pres: f.pres.map((r, j) => (j === i ? Object.assign({}, r, patch) : r)) });
+
+    const activasF = f.pres.filter((r) => r.activa);
+    const nombresVistos = {};
+    const rowErr = f.pres.map((r) => {
+      if (!r.activa) return '';
+      const k = r.nombre.trim().toLowerCase();
+      if (!k) return 'Falta el nombre.';
+      if (nombresVistos[k]) return 'Ya hay otra presentación con ese nombre.';
+      nombresVistos[k] = true;
+      if (!String(r.precio).trim()) return 'Falta el precio.';
+      if (parsePrecio(r.precio) == null) return 'Precio no válido. Ejemplos: 4500 o 4500,50.';
+      if (f.tirada && parseMl(r.ml) == null) return 'Falta el volumen en ml: es cerveza tirada.';
+      return '';
+    });
+    const err = {};
+    if (!f.nombre.trim()) err.nombre = 'Falta el nombre.';
+    if (f.activo && activasF.length === 0) err.activo = 'Para que esté activo necesita al menos una presentación.';
+    const hayErrores = !!(err.nombre || err.activo || rowErr.some((e) => e));
+    const ver = (v) => (s.tried ? v || '' : '');
+
+    const cambios = f.pres.map((r) => {
+      if (!r.id || r.orig == null || !r.activa) return '';
+      const n = parsePrecio(r.precio);
+      return n != null && n !== r.orig ? fmt(r.orig) + ' → ' + fmt(n) : '';
+    });
+
+    const cols = f.tirada ? 'minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, .9fr)' : 'minmax(0, 1.6fr) minmax(0, 1fr)';
+
+    const guardar = () => {
+      if (hayErrores) { set({ tried: true }); return; }
+      const datos = {
+        nombre: f.nombre.trim(), desc: f.desc.trim(), catId: f.catId, sector: f.sector, tirada: f.tirada, activo: f.activo,
+        pres: f.pres.map((r) => ({
+          id: r.id || 'pr' + Math.random().toString(36).slice(2, 8),
+          nombre: r.nombre.trim(),
+          precio: r.activa ? parsePrecio(r.precio) : r.orig,
+          ml: f.tirada ? parseMl(r.ml) : null,
+          disponible: r.disponible !== false, activa: r.activa
+        }))
+      };
+      const huboPrecio = cambios.some((c) => c);
+      const msj = huboPrecio ? 'Guardado. Los precios nuevos rigen para lo que se pida desde ahora.' : (esNuevo ? datos.nombre + ' quedó en la carta.' : 'Cambios guardados.');
+      const nuevos = esNuevo
+        ? prods.concat([Object.assign({ id: 'p' + Date.now(), disponible: true }, datos)])
+        : prods.map((p) => (p.id === ed ? Object.assign({}, p, datos) : p));
+      avisar(msj, { prods: nuevos, ed: null, cat: datos.catId });
+    };
+
+    // ----- Editor de categoría -----
+    const edCat = s.edCat || null;
+    const fc = s.fc || { nombre: '', activa: true };
+    const nomCat = fc.nombre.trim();
+    let eCat = '';
+    if (!nomCat) eCat = 'Falta el nombre.';
+    else if (cats.some((c) => c.id !== edCat && c.nombre.toLowerCase() === nomCat.toLowerCase())) eCat = 'Ya hay una categoría con ese nombre.';
+
+    const sectorDe = (catId) => {
+      const ps = prods.filter((p) => p.catId === catId);
+      if (!ps.length) return { sector: 'cocina', tirada: false };
+      const barra = ps.filter((p) => p.sector === 'barra').length;
+      return { sector: barra * 2 >= ps.length ? 'barra' : 'cocina', tirada: ps.every((p) => p.tirada) };
+    };
+
+    return {
+      catsLista,
+      catsClase: 'card cats-panel' + (s.verCats ? ' abierta' : ''),
+      abrirCats: () => set({ verCats: true }),
+      cerrarCats: () => set({ verCats: false }),
+      catActual: { nombre: cat.nombre, inactiva: !cat.activa },
+      prodsLista, sinProds: prodsLista.length === 0,
+      nuevaCat: () => set({ edCat: 'nueva', fc: { nombre: '', activa: true }, triedCat: false }),
+      nuevoProd: () => {
+        const d = sectorDe(catSel);
+        set({
+          ed: 'nuevo', tried: false,
+          f: { nombre: '', desc: '', catId: catSel, sector: d.sector, tirada: d.tirada, activo: true, sectorOrig: null,
+            pres: [{ id: null, nombre: d.tirada ? 'Pinta' : 'Unidad', precio: '', ml: d.tirada ? '473' : '', activa: true, disponible: true, orig: null }] }
+        });
+      },
+
+      editando: !!ed,
+      panelTitulo: esNuevo ? 'Nuevo producto' : f.nombre || 'Producto',
+      f,
+      onNombre: (e) => updF({ nombre: e.target.value }),
+      onDesc: (e) => updF({ desc: e.target.value }),
+      onCat: (e) => updF({ catId: e.target.value }),
+      catsOpc: cats.map((c) => ({ id: c.id, nombre: c.nombre + (c.activa ? '' : ' (inactiva)') })),
+      sBarra: String(f.sector === 'barra'), sCocina: String(f.sector === 'cocina'),
+      ponerBarra: () => updF({ sector: 'barra' }), ponerCocina: () => updF({ sector: 'cocina' }),
+      cambioSector: !!(f.sectorOrig && f.sectorOrig !== f.sector),
+      toggleTirada: () => updF({ tirada: !f.tirada }),
+      toggleActivo: () => updF({ activo: !f.activo }),
+      eNombre: ver(err.nombre), cNombre: 'input' + (ver(err.nombre) ? ' error' : ''),
+      eActivo: ver(err.activo),
+      presCols: 'display: grid; gap: 8px; grid-template-columns: ' + cols,
+      presRows: f.pres.map((r, i) => {
+        const e = ver(rowErr[i]);
+        const baja = !r.activa;
+        return {
+          nombre: r.nombre, precio: r.precio, ml: r.ml, baja,
+          clase: 'pres-fila' + (baja ? ' baja' : ''),
+          error: e, cambio: cambios[i],
+          cNombre: 'input' + (e && (e.indexOf('nombre') >= 0) ? ' error' : ''),
+          cPrecio: 'input' + (e && e.indexOf('recio') >= 0 ? ' error' : ''),
+          cMl: 'input' + (e && e.indexOf('ml') >= 0 ? ' error' : ''),
+          onNombre: (ev) => updRow(i, { nombre: ev.target.value }),
+          onPrecio: (ev) => updRow(i, { precio: ev.target.value }),
+          onMl: (ev) => updRow(i, { ml: ev.target.value }),
+          accionTxt: !r.id ? 'Quitar' : (baja ? 'Reactivar' : 'Dar de baja'),
+          accion: () => {
+            if (!r.id) updF({ pres: f.pres.filter((_, j) => j !== i) });
+            else updRow(i, baja ? { activa: true } : { activa: false, precio: txtPrecio(r.orig) });
+          }
+        };
+      }),
+      agregarPres: () => updF({ pres: f.pres.concat([{ id: null, nombre: '', precio: '', ml: '', activa: true, disponible: true, orig: null }]) }),
+      hayCambioPrecio: cambios.some((c) => c),
+      guardar, guardarTxt: esNuevo ? 'Agregar a la carta' : 'Guardar cambios',
+      cerrar: () => set({ ed: null }),
+
+      editandoCat: !!edCat,
+      catDlgTitulo: edCat === 'nueva' ? 'Nueva categoría' : 'Editar categoría',
+      fc,
+      onCatNombre: (e) => set({ fc: Object.assign({}, fc, { nombre: e.target.value }) }),
+      toggleCatActiva: () => set({ fc: Object.assign({}, fc, { activa: !fc.activa }) }),
+      eCat: s.triedCat ? eCat : '',
+      cCatNombre: 'input' + (s.triedCat && eCat ? ' error' : ''),
+      guardarCat: () => {
+        if (eCat) { set({ triedCat: true }); return; }
+        if (edCat === 'nueva') {
+          const id = 'c' + Date.now();
+          avisar('Categoría agregada al final. Movela con las flechas.', { cats: cats.concat([{ id, nombre: nomCat, activa: fc.activa }]), edCat: null, cat: id });
+        } else {
+          avisar('Categoría guardada.', { cats: cats.map((c) => (c.id === edCat ? Object.assign({}, c, { nombre: nomCat, activa: fc.activa }) : c)), edCat: null });
+        }
+      },
+      cerrarCat: () => set({ edCat: null }),
+
+      aviso: s.aviso || null,
+      cerrarAviso: () => set({ aviso: null })
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

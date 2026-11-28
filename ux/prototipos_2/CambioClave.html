@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elegí tu contraseña · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.caja { max-width: 420px; margin: 0 auto; padding: 40px 20px 64px; display: flex; flex-direction: column; gap: 18px; }
+.regla { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--suave); }
+.regla .marca-r { width: 22px; height: 22px; border-radius: 11px; border: 2px solid var(--borde-2); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+.regla.cumple { color: var(--ok); }
+.regla.cumple .marca-r { border-color: var(--ok); background: var(--ok-fondo); }
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div class="caja">
+  <span class="marca" style="font-size: 30px">Juan Griego</span>
+
+  <sc-if value="{{ pidiendo }}">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 class="titulo">{{ titulo }}</h1>
+      <p style="margin: 0; color: var(--texto-2)">{{ bajada }}</p>
+    </div>
+
+    <sc-if value="{{ propia }}">
+      <label class="campo">Contraseña actual
+        <input class="{{ cActual }}" type="{{ tipo }}" value="{{ actual }}" onChange="{{ onActual }}" autocomplete="current-password" autocapitalize="none" spellcheck="false">
+      </label>
+    </sc-if>
+
+    <label class="campo">Contraseña nueva
+      <input class="{{ cNueva }}" type="{{ tipo }}" value="{{ nueva }}" onChange="{{ onNueva }}" autocomplete="new-password" autocapitalize="none" spellcheck="false">
+    </label>
+    <label class="campo">Repetila
+      <input class="{{ cRepe }}" type="{{ tipo }}" value="{{ repe }}" onChange="{{ onRepe }}" autocomplete="new-password" autocapitalize="none" spellcheck="false">
+    </label>
+    <label class="switch" style="min-height: 40px">
+      <input type="checkbox" checked="{{ ver }}" onChange="{{ toggleVer }}">
+      <span class="pista"></span>
+      <span>Mostrar lo que escribo</span>
+    </label>
+
+    <div style="display: flex; flex-direction: column; gap: 8px" aria-live="polite">
+      <sc-for list="{{ reglas }}" as="r">
+        <span class="{{ r.clase }}"><span class="marca-r" aria-hidden="true">{{ r.icono }}</span>{{ r.txt }}</span>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ error }}"><p class="nota peligro" style="margin: 0">{{ error }}</p></sc-if>
+
+    <button type="button" class="btn ancho" style="min-height: 56px; font-size: 17px" onClick="{{ guardar }}">{{ guardarTxt }}</button>
+    <a href="{{ salirHref }}" style="align-self: center; font-size: 14px">{{ salirTxt }}</a>
+    <p class="suave chico" style="margin: 0; text-align: center">Para probar el prototipo: {{ pista }}</p>
+  </sc-if>
+
+  <sc-if value="{{ listo }}">
+    <span class="chip ok" style="align-self: flex-start">Contraseña guardada</span>
+    <h1 class="titulo">{{ listoTitulo }}</h1>
+    <p style="margin: 0; color: var(--texto-2)">{{ listoTxt }}</p>
+    <a class="btn ancho" href="{{ listoHref }}" style="min-height: 56px">{{ listoBtn }}</a>
+  </sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["temporal","propia"],"default":"temporal"}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const propia = this.props.modo === 'propia';
+    const ANTERIOR = propia ? 'sofi12345' : 'lupulo7342';
+    const actual = s.actual || '';
+    const nueva = s.nueva || '';
+    const repe = s.repe || '';
+    const actualOk = !propia || actual === ANTERIOR;
+    const largo = nueva.length >= 8;
+    const distinta = nueva.length > 0 && nueva !== ANTERIOR;
+    const iguales = nueva.length > 0 && nueva === repe;
+    const regla = (ok, txt) => ({ clase: 'regla' + (ok ? ' cumple' : ''), icono: ok ? '✓' : '', txt });
+    const primerError = !actualOk ? 'La contraseña actual no es correcta.'
+      : !largo ? 'Tiene que tener al menos 8 caracteres.'
+      : !distinta ? (propia ? 'Tiene que ser distinta de la actual.' : 'Tiene que ser distinta de la temporal que te dieron.')
+      : !iguales ? 'Las dos no coinciden. Escribilas de nuevo.' : '';
+    return {
+      propia,
+      titulo: propia ? 'Cambiar mi contraseña' : 'Hola, Joaquín. Elegí tu contraseña',
+      bajada: propia ? 'Para cambiarla, primero escribí la que usás ahora.' : 'La que te dieron es temporal. Para empezar a trabajar, elegí una tuya. Nadie más la va a conocer, ni el gerente.',
+      actual, onActual: (e) => set({ actual: e.target.value, tried: false }),
+      cActual: 'input' + (s.tried && !actualOk ? ' error' : ''),
+      guardarTxt: propia ? 'Guardar' : 'Guardar y entrar',
+      salirHref: propia ? 'MenuUsuario.html' : '../prototipos_1/Main.html',
+      salirTxt: propia ? 'Cancelar' : 'Salir sin cambiarla',
+      pista: propia ? 'la actual es sofi12345.' : 'la temporal es lupulo7342.',
+      listoTitulo: propia ? 'Contraseña cambiada' : 'Listo, Joaquín',
+      listoTxt: propia ? 'La próxima vez que entres, usá la nueva.' : 'Desde ahora entrás con tu usuario joaco y la contraseña que elegiste.',
+      listoHref: propia ? 'MenuUsuario.html?abierto=false' : '../prototipos_1/Comandas.html?sector=barra',
+      listoBtn: propia ? 'Volver' : 'Ir a las comandas de barra',
+      pidiendo: !s.listo, listo: !!s.listo,
+      nueva, repe,
+      onNueva: (e) => set({ nueva: e.target.value, tried: false }),
+      onRepe: (e) => set({ repe: e.target.value, tried: false }),
+      ver: !!s.ver, tipo: s.ver ? 'text' : 'password',
+      toggleVer: () => set({ ver: !s.ver }),
+      reglas: [regla(largo, 'Al menos 8 caracteres'), regla(distinta, propia ? 'Distinta de la actual' : 'Distinta de la temporal'), regla(iguales, 'Las dos iguales')],
+      cNueva: 'input' + (s.tried && (!largo || !distinta) ? ' error' : ''),
+      cRepe: 'input' + (s.tried && largo && distinta && !iguales ? ' error' : ''),
+      error: s.tried ? primerError : '',
+      guardar: () => (primerError ? set({ tried: true }) : set({ listo: true }))
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

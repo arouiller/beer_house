@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disponibilidad · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.disp { min-height: 48px; min-width: 150px; padding: 0 14px; border-radius: 24px; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; }
+.disp.si { background: var(--ok-fondo); color: var(--ok); border: 2px solid #2D6A62; }
+.disp.no { background: var(--peligro-fondo); color: var(--peligro); border: 2px solid var(--peligro-fuerte); }
+.disp.chica { min-height: 44px; min-width: 128px; font-size: 14px; }
+.punto { width: 10px; height: 10px; border-radius: 5px; background: currentColor; }
+.grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
+.prod { padding: 12px 12px 12px 16px; border-radius: 14px; background: var(--sup-2); border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; }
+.prod.agotado { background: #241815; border-color: #4A2A24; }
+.prod-cab { display: flex; align-items: center; gap: 12px; }
+.sub { display: flex; align-items: center; gap: 12px; padding: 4px 0 0 12px; border-left: 2px solid var(--borde-2); }
+@media (max-width: 400px) { .grilla { grid-template-columns: minmax(0, 1fr); } .disp { min-width: 124px; } }
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div>
+  <header class="nav">
+    <div class="nav-in" style="max-width: 1180px">
+      <a href="{{ volverHref }}" class="btn-gris" style="text-decoration: none">← {{ volverTxt }}</a>
+      <span class="marca" style="font-size: 22px">Disponibilidad</span>
+      <span class="usuario"><span class="avatar">{{ inicial }}</span>{{ quien }}</span>
+    </div>
+  </header>
+
+  <main class="pagina" style="max-width: 1180px; gap: 16px">
+    <div>
+      <h1 class="titulo">{{ titulo }}</h1>
+      <p class="bajada">Lo que marques como agotado deja de poder pedirse en el momento, y la carta QR lo muestra "Agotado por hoy".</p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+      <input class="input" type="search" style="flex: 1 1 260px; max-width: 420px" value="{{ q }}" onChange="{{ onQ }}" placeholder="Buscar producto" aria-label="Buscar producto">
+      <div class="seg" role="group" aria-label="Mostrar">
+        <button type="button" aria-pressed="{{ fTodos }}" onClick="{{ verTodos }}">Todos</button>
+        <button type="button" aria-pressed="{{ fAgotados }}" onClick="{{ verAgotados }}">Agotados · {{ nAgotados }}</button>
+      </div>
+    </div>
+
+    <sc-for list="{{ grupos }}" as="g">
+      <section style="display: flex; flex-direction: column; gap: 10px" aria-label="{{ g.nombre }}">
+        <h2 style="margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .06em">{{ g.nombre }}</h2>
+        <div class="grilla">
+          <sc-for list="{{ g.prods }}" as="p">
+            <div class="{{ p.clase }}">
+              <div class="prod-cab">
+                <span class="crece" style="display: flex; flex-direction: column; gap: 2px">
+                  <span class="nombre">{{ p.nombre }}</span>
+                  <sc-if value="{{ p.resumen }}"><span class="suave chico">{{ p.resumen }}</span></sc-if>
+                </span>
+                <button type="button" role="switch" aria-checked="{{ p.onTxt }}" aria-label="{{ p.aria }}" class="{{ p.btnClase }}" onClick="{{ p.toggle }}"><span class="punto"></span>{{ p.estado }}</button>
+              </div>
+              <sc-if value="{{ p.verSubs }}">
+                <sc-for list="{{ p.subs }}" as="r">
+                  <div class="sub">
+                    <span class="crece" style="font-size: 15px; color: var(--texto-2)">{{ r.nombre }}</span>
+                    <button type="button" role="switch" aria-checked="{{ r.onTxt }}" aria-label="{{ r.aria }}" class="{{ r.btnClase }}" onClick="{{ r.toggle }}"><span class="punto"></span>{{ r.estado }}</button>
+                  </div>
+                </sc-for>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+
+    <sc-if value="{{ vacio }}">
+      <p class="suave">{{ vacioTxt }}</p>
+    </sc-if>
+
+    <sc-if value="{{ notaSector }}">
+      <p class="nota" style="margin-top: 8px">{{ notaSector }}</p>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{ aviso }}">
+    <div class="aviso-flotante" role="status"><span>{{ aviso }}</span><button type="button" onClick="{{ deshacer }}">Deshacer</button></div>
+  </sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"rol":{"editor":"enum","options":["barman","cocinero","gerente"],"default":"barman"}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const rol = ['barman', 'cocinero', 'gerente'].includes(this.props.rol) ? this.props.rol : 'barman';
+    const R = (nombre, disponible) => ({ nombre, disponible: disponible !== false });
+    const prods = s.prods || [
+      { id: 1, cat: 'Cervezas tiradas', nombre: 'Golden Ale', sector: 'barra', disponible: true, pres: [R('Pinta'), R('Media pinta')] },
+      { id: 2, cat: 'Cervezas tiradas', nombre: 'Honey', sector: 'barra', disponible: true, pres: [R('Pinta'), R('Media pinta', false)] },
+      { id: 3, cat: 'Cervezas tiradas', nombre: 'IPA', sector: 'barra', disponible: true, pres: [R('Pinta'), R('Media pinta')] },
+      { id: 4, cat: 'Cervezas tiradas', nombre: 'Stout', sector: 'barra', disponible: false, pres: [R('Pinta'), R('Media pinta')] },
+      { id: 5, cat: 'Otras bebidas', nombre: 'Agua sin gas', sector: 'barra', disponible: true, pres: [R('Unidad')] },
+      { id: 6, cat: 'Otras bebidas', nombre: 'Fernet con cola', sector: 'barra', disponible: true, pres: [R('Vaso')] },
+      { id: 7, cat: 'Otras bebidas', nombre: 'Gaseosa', sector: 'barra', disponible: true, pres: [R('Unidad')] },
+      { id: 8, cat: 'Hamburguesas', nombre: 'Clásica', sector: 'cocina', disponible: true, pres: [R('Unidad')] },
+      { id: 9, cat: 'Hamburguesas', nombre: 'Doble cheddar', sector: 'cocina', disponible: false, pres: [R('Unidad')] },
+      { id: 11, cat: 'Papas', nombre: 'Papas fritas', sector: 'cocina', disponible: true, pres: [R('Porción'), R('Con cheddar y panceta')] },
+      { id: 12, cat: 'Empanadas', nombre: 'Carne cortada a cuchillo', sector: 'cocina', disponible: true, pres: [R('Unidad'), R('Docena')] },
+      { id: 13, cat: 'Empanadas', nombre: 'Jamón y queso', sector: 'cocina', disponible: true, pres: [R('Unidad'), R('Docena', false)] },
+      { id: 14, cat: 'Pizzas', nombre: 'Muzzarella', sector: 'cocina', disponible: true, pres: [R('Entera')] },
+      { id: 15, cat: 'Pizzas', nombre: 'Especial', sector: 'cocina', disponible: true, pres: [R('Entera')] }
+    ];
+    const mios = prods.filter((p) => rol === 'gerente' || p.sector === (rol === 'barman' ? 'barra' : 'cocina'));
+    const q = (s.q || '').trim().toLowerCase();
+    const filtro = s.filtro || 'todos';
+    const agotado = (p) => !p.disponible || p.pres.some((r) => !r.disponible);
+    const visibles = mios.filter((p) => (!q || p.nombre.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q)) && (filtro === 'todos' || agotado(p)));
+
+    const cambiar = (nuevos, txt) => {
+      set({ prev: prods, prods: nuevos, aviso: txt });
+      clearTimeout(this._t);
+      this._t = setTimeout(() => this.setState({ aviso: null, prev: null }), 6000);
+    };
+    const btn = (on, chica) => 'disp ' + (on ? 'si' : 'no') + (chica ? ' chica' : '');
+
+    const grupos = [];
+    visibles.forEach((p) => {
+      let g = grupos.find((x) => x.nombre === p.cat);
+      if (!g) { g = { nombre: p.cat, prods: [] }; grupos.push(g); }
+      const varias = p.pres.length > 1;
+      const agotadas = p.pres.filter((r) => !r.disponible).map((r) => r.nombre);
+      g.prods.push({
+        nombre: p.nombre,
+        clase: 'prod' + (p.disponible ? '' : ' agotado'),
+        resumen: !p.disponible ? 'No se puede pedir' : (agotadas.length ? 'Sin ' + agotadas.join(', ').toLowerCase() : ''),
+        estado: p.disponible ? 'Disponible' : 'Agotado',
+        onTxt: String(p.disponible),
+        aria: p.nombre + ', disponible',
+        btnClase: btn(p.disponible),
+        toggle: () => cambiar(prods.map((x) => (x.id === p.id ? Object.assign({}, x, { disponible: !x.disponible }) : x)),
+          p.nombre + (p.disponible ? ': agotado. Ya no se puede pedir.' : ': disponible de nuevo.')),
+        verSubs: varias && p.disponible,
+        subs: p.pres.map((r, i) => ({
+          nombre: r.nombre,
+          estado: r.disponible ? 'Disponible' : 'Agotada',
+          onTxt: String(r.disponible),
+          aria: p.nombre + ' ' + r.nombre + ', disponible',
+          btnClase: btn(r.disponible, true),
+          toggle: () => {
+            const pres = p.pres.map((x, j) => (j === i ? Object.assign({}, x, { disponible: !x.disponible }) : x));
+            const nuevos = prods.map((x) => (x.id === p.id ? Object.assign({}, x, { pres }) : x));
+            if (pres.every((x) => !x.disponible)) {
+              cambiar(prods.map((x) => (x.id === p.id ? Object.assign({}, x, { disponible: false, pres: p.pres }) : x)),
+                p.nombre + ': no queda ninguna presentación, así que quedó agotado entero.');
+            } else {
+              cambiar(nuevos, p.nombre + ', ' + r.nombre.toLowerCase() + (r.disponible ? ': agotada.' : ': disponible de nuevo.'));
+            }
+          }
+        }))
+      });
+    });
+
+    const nombres = { barman: ['Joaquín', 'Joaquín · Barman', 'Barra', '../prototipos_1/Comandas.html?sector=barra', 'Comandas'],
+      cocinero: ['Rosa', 'Rosa · Cocinero', 'Cocina', '../prototipos_1/Comandas.html?sector=cocina', 'Comandas'],
+      gerente: ['Ana', 'Ana · Gerente', 'Toda la carta', 'Carta.html', 'Carta'] }[rol];
+
+    return {
+      inicial: nombres[0][0], quien: nombres[1], titulo: nombres[2],
+      volverHref: nombres[3], volverTxt: nombres[4],
+      q: s.q || '', onQ: (e) => set({ q: e.target.value }),
+      fTodos: String(filtro === 'todos'), fAgotados: String(filtro !== 'todos'),
+      verTodos: () => set({ filtro: 'todos' }), verAgotados: () => set({ filtro: 'agotados' }),
+      nAgotados: mios.filter(agotado).length,
+      grupos,
+      vacio: grupos.length === 0,
+      vacioTxt: filtro === 'agotados' && !q ? 'No hay nada agotado.' : 'No hay productos que coincidan.',
+      notaSector: rol === 'gerente' ? '' : 'Ves solo lo que se prepara en ' + (rol === 'barman' ? 'la barra' : 'la cocina') + '. Lo demás lo cambia quien lo prepara, o el gerente.',
+      aviso: s.aviso || null,
+      deshacer: () => { clearTimeout(this._t); set({ prods: s.prev || prods, prev: null, aviso: null }); }
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>
