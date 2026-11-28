@@ -56,7 +56,7 @@ Seguimiento del [pedido de versión funcional](pedido_version_funcional_beer_hou
 
   Colores de `ux/prototipos_2/estilos.css` y tipografías servidas desde el propio dominio (QA-17). Las pantallas de inicio de cada rol muestran qué llega en la etapa 3.
 - **Pruebas:**
-  - 130 unitarias y de integración, contra MariaDB 11.8.9;
+  - 126 unitarias y de integración, contra MariaDB 11.8.9;
   - un recorrido de punta a punta con Playwright, en tamaño de celular (`npm run test:e2e`), que cubre los pasos 1 y 11 de la prueba del dueño.
 
 ## 3. Decisiones técnicas de la etapa (para el arquitecto)
