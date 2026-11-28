@@ -7,6 +7,7 @@
 | 1.0.0   | 2026-11-28 | Claude (arquitecto de software) | Borrador del pedido al desarrollador, con la propuesta de "lo básico". Pendiente de que el dueño lo ajuste y lo apruebe (§6). |
 | 1.1.0   | 2026-11-28 | Claude (arquitecto de software) | Aplica las decisiones del dueño sobre §6, registradas en la [entrega del diseñador](entrega_prototipos2_diseno_beer_house.md) §6: entran la anulación de ítems, los movimientos de caja, los descuentos y el cambio de rol; las fotos quedan fuera. §5 pasa a citar los prototipos 2 aprobados. Agrega a §4 los pasos de prueba de lo nuevo y a §2.3 las notas para el desarrollador. |
 | 1.2.0   | 2026-11-28 | Claude (arquitecto de software) | **Aprobado por el dueño.** Pasa a ser el pedido vigente para el desarrollador. |
+| 1.2.1   | 2026-11-28 | Claude (arquitecto de software) | §2.3: los puntos D-3 a D-7 ya están respondidos por el analista y aplicados en 01, 02 y 04. Nota sobre P-17. Sin cambios de alcance. |
 
 ---
 
@@ -64,7 +65,13 @@ Sin estos, el recorrido no funciona de verdad con varias personas a la vez. Est�
 - **Disponibilidad con "Deshacer"** (entrega del diseñador §2.3): cada toque se guarda **en el momento** y queda auditado. "Deshacer" es otra operación, la inversa, también auditada. Así no hay cambios que esperan en el dispositivo y que otro usuario no ve.
 - **Producto agotado por sus presentaciones:** que un producto se vea agotado cuando todas sus presentaciones lo están se **calcula al mostrarlo**. No se escribe en el producto. Así, al volver a habilitar una presentación, el producto vuelve solo.
 - **Cerrar sesión con un pedido sin confirmar** (entrega del diseñador §2.6): si se elige "Cerrar sesión igual", el borrador de ese usuario **se borra del dispositivo**. En una tablet compartida no debe quedar para la persona siguiente (RN-19). Cambiar de rol no lo borra (05 §7.3).
-- **Consultas abiertas del diseñador al analista** (D-4 a D-7: orden de los productos, presentaciones dadas de baja, reactivar usuarios, nombre de usuario en minúsculas): los prototipos siguen las propuestas. El desarrollador también las sigue, salvo que el analista responda otra cosa. D-3 ya está respondida: un producto agotado sigue agotado hasta que alguien lo cambia.
+- **Puntos D-3 a D-7 del diseñador, ya respondidos y aplicados** en 01 (1.11.0), 02 (1.11.0) y 04 (1.5.0), tal como los proponían los prototipos ([respuestas del analista](respuestas_analista_prototipos2_beer_house.md)):
+  - lo no disponible sigue así hasta que alguien lo habilita (RF-CAR-06);
+  - productos en orden alfabético dentro de cada categoría (RF-CAR-01). Es la alternativa inicial: el dueño la revisa después de la prueba (P-17), así que conviene que el orden no quede fijo en muchos lugares del código;
+  - las presentaciones se desactivan, no se borran (RN-15);
+  - el gerente puede reactivar usuarios (RF-ACC-06, CU-03 2c);
+  - el nombre de usuario se guarda en minúsculas, sin espacios, y es único sin distinguir mayúsculas (RF-ACC-06, CU-01 1a, CU-03 3a y 3d);
+  - la contraseña temporal se muestra una sola vez (CU-03 3e), y los motivos rápidos de descuento están en RF-COB-10.
 - **Colores:** tomar los valores de `ux/prototipos_2/estilos.css`, no los que hoy tiene `src/web/theme/tema.css`, que son parecidos pero no iguales (por ejemplo, `#16100b` en lugar de `#15110E`).
 
 ## 3. Qué no incluye
