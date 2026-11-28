@@ -16,6 +16,7 @@
 | 1.8.0   | 2026-11-28 | Claude (analista funcional)  | CU-03: la contraseña temporal del primer gerente de producción es una excepción al mínimo de 8 caracteres y debe cambiarse apenas se publica producción (QA-31, RN-20). |
 | 1.9.0   | 2026-11-28 | Claude (analista funcional)  | Aplica QA-32 (consultas de arquitectura, ronda 4): CU-06, paso 3, con las reglas del diseñador para los productos no disponibles en la carta QR (QA-16): se marcan y no se ocultan. |
 | 1.10.0  | 2026-11-28 | Claude (analista funcional)  | Aplica D-1: CU-16 lo hacen el Gerente, el Mozo y el Barman; el Cocinero no cobra (RN-17). |
+| 1.11.0  | 2026-11-28 | Claude (analista funcional)  | Aplica los puntos del diseñador en la entrega de prototipos 2. D-7: CU-01 1a y CU-03 3a y 3d. D-6: CU-03 2c. D-5: CU-04 4c. D-3: regla en CU-05. CU-03 3e: la contraseña temporal se muestra una sola vez, según el prototipo aprobado. |
 
 ---
 
@@ -77,6 +78,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   3. Si el usuario tiene más de un rol, el sistema muestra sus roles y el usuario elige uno.
   4. El sistema inicia la sesión con ese rol activo y muestra la pantalla de inicio del rol: el listado de mesas (Mozo), las comandas de barra y las cuentas de barra (Barman), las comandas de cocina (Cocinero) o el panel de la jornada (Gerente).
 - **Alternativos**:
+  - 1a. El nombre de usuario se compara sin distinguir mayúsculas: "Martin" y "martin" entran como el mismo usuario (D-7).
   - 2a. Credenciales incorrectas o usuario inactivo: el sistema informa el error sin indicar cuál de los dos datos falló.
   - 3a. El usuario tiene un solo rol: se asigna sin preguntar.
   - 2b. La contraseña es temporal (RF-ACC-09): antes de continuar, el sistema pide una contraseña nueva, de al menos 8 caracteres (RNF-09) y distinta de la temporal, y luego sigue en el paso 3.
@@ -101,8 +103,11 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   3. El sistema guarda los cambios.
 - **Alternativos**:
   - 2a. Desactivar un usuario: deja de poder iniciar sesión; su historial se conserva. Si tenía sesión abierta, se cierra.
+  - 2c. Reactivar un usuario desactivado: vuelve a poder iniciar sesión con su contraseña anterior. Si no la recuerda, el gerente se la restablece (2b) (D-6).
+  - 3d. Al guardar, el nombre de usuario se pasa a minúsculas; si tiene espacios, el sistema lo rechaza (D-7).
+  - 3e. Después de crear un usuario o restablecer su contraseña, el sistema muestra **una sola vez** el usuario y la contraseña temporal, para que el gerente se la dé en persona o por mensaje directo. Después no se puede volver a ver, porque se guarda cifrada.
   - 2b. Restablecer la contraseña: el gerente define una nueva contraseña temporal.
-  - 3a. El nombre de usuario ya existe: el sistema lo rechaza.
+  - 3a. El nombre de usuario ya existe, sin distinguir mayúsculas: el sistema lo rechaza.
   - 3b. Usuario sin ningún rol: el sistema lo rechaza.
   - 3c. Contraseña temporal de menos de 8 caracteres: el sistema la rechaza (RNF-09). Esta validación rige siempre para las contraseñas que asigna el gerente.
 - **Regla**: el sistema no permite desactivar ni quitarle el rol Gerente al último gerente activo.
@@ -121,6 +126,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   - 3a. Producto sin presentaciones: el sistema no permite activarlo.
   - 4a. Cerveza tirada sin volumen en alguna presentación: el sistema lo rechaza.
   - 4b. Cambio de precio: aplica solo a pedidos futuros (RN-06).
+  - 4c. Quitar una presentación ya guardada: se desactiva, no se borra, y puede reactivarse. Una presentación agregada y todavía no guardada se descarta (RN-15, D-5).
 - **Postcondición**: cambio de precio auditado.
 
 ### CU-05 Cambiar disponibilidad de un producto
@@ -132,6 +138,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   3. El sistema guarda el cambio. Desde ese momento el producto no se puede pedir, aunque la pantalla de otro usuario todavía lo muestre disponible (FA-DESACT, CU-10 5a).
 - **Alternativos**:
   - 2a. Un Barman o Cocinero solo puede cambiar productos de su sector de preparación (matriz aprobada, P-01).
+- **Regla**: lo no disponible sigue así hasta que alguien lo vuelve a habilitar. No se reinicia solo al abrir la jornada (RF-CAR-06, D-3).
 
 ### CU-06 Consultar carta QR
 

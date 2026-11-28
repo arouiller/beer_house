@@ -32,6 +32,8 @@
 | 1.2.17  | 2026-11-28 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (1.6.1) y 06 (1.4.1): producción se crea recién cuando haya en testing una versión funcional. |
 | 1.2.18  | 2026-11-28 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (1.7.0) y 06 (1.5.0) tras aplicar la revisión del desarrollador, los resultados de la prueba técnica y las rondas 2 y 3 del despliegue. |
 | 1.2.19  | 2026-11-28 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (1.7.1) tras revisar la entrega de prototipos 2. |
+| 1.2.20  | 2026-11-28 | Claude (analista funcional)  | Actualiza las versiones vigentes tras aplicar los puntos D-3, D-5, D-6 y D-7 del diseñador (01 1.10.0, 02 1.11.0, 04 1.5.0). |
+| 1.2.21  | 2026-11-28 | Claude (analista funcional)  | Actualiza la versión vigente de 01 (1.11.0) tras aplicar D-4. |
 
 ---
 
@@ -76,11 +78,11 @@ La fila más reciente va al final de la tabla. Cada documento versiona por separ
 
 | Documento | Versión vigente |
 |-----------|-----------------|
-| 00 Índice | 1.2.19 |
-| 01 Requerimientos | 1.9.0 |
-| 02 Casos de uso | 1.10.0 |
+| 00 Índice | 1.2.21 |
+| 01 Requerimientos | 1.11.0 |
+| 02 Casos de uso | 1.11.0 |
 | 03 Flujos operativos | 1.6.0 |
-| 04 Modelo conceptual | 1.4.4 |
+| 04 Modelo conceptual | 1.5.0 |
 | 05 Arquitectura | 1.7.1 |
 | 06 Procedimientos en el hosting | 1.5.0 |
 

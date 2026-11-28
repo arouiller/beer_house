@@ -15,6 +15,7 @@
 | 1.4.2   | 2026-11-28 | Claude (analista funcional)  | Aplica QA-30 (consultas de arquitectura, ronda 3): las filas "Productos activos en la carta", "Banquetas en la barra" y "Conservación de datos" vuelven a la tabla de §4. §5, fila USUARIO: la contraseña temporal la genera el técnico y el script la guarda solo cifrada, en línea con 05 DA-18. Sin cambios de significado. |
 | 1.4.3   | 2026-11-28 | Claude (analista funcional)  | §5, fila USUARIO: la contraseña temporal del primer gerente la define el dueño, como excepción (QA-31, RN-20). |
 | 1.4.4   | 2026-11-28 | Claude (analista funcional)  | PAGO: los registran el Gerente, el Mozo o el Barman; el Cocinero no cobra (D-1, RN-17). |
+| 1.5.0   | 2026-11-28 | Claude (analista funcional)  | PRESENTACION: se desactiva, no se elimina (D-5), y la disponibilidad no se reinicia sola (D-3). USUARIO: reactivación (D-6) y nombre de usuario en minúsculas, único sin distinguir mayúsculas (D-7). |
 
 ---
 
@@ -56,7 +57,7 @@ erDiagram
 
 | Entidad | Atributos principales | Notas |
 |---------|----------------------|-------|
-| **USUARIO** | nombre, nombre de usuario, contraseña (hash), contraseña temporal (sí/no), activo | Nunca se elimina (RN-15). Con contraseña temporal, debe cambiarla al ingresar (RF-ACC-09). |
+| **USUARIO** | nombre, nombre de usuario, contraseña (hash), contraseña temporal (sí/no), activo | Nunca se elimina (RN-15); se desactiva y puede reactivarse (D-6). Con contraseña temporal, debe cambiarla al ingresar (RF-ACC-09). El nombre de usuario se guarda en minúsculas, sin espacios, y es único sin distinguir mayúsculas (D-7). |
 | **ROL** | nombre: Gerente, Mozo, Barman, Cocinero | Catálogo fijo en la primera versión. |
 | **USUARIO_ROL** | usuario, rol | Un usuario tiene uno o más roles. |
 | **SESION** | usuario, rol activo, inicio, último uso | El rol activo puede cambiar durante la sesión (S-01). |
@@ -67,7 +68,7 @@ erDiagram
 |---------|----------------------|-------|
 | **CATEGORIA** | nombre, orden, activa | |
 | **PRODUCTO** | nombre, descripción, categoría, sector de preparación (barra / cocina), es cerveza tirada, foto, activo, disponible | Cada variedad de cerveza es un producto con "es cerveza tirada" = sí. |
-| **PRESENTACION** | producto, nombre, precio, volumen en ml (obligatorio si es cerveza tirada), orden, activa, disponible | Todo producto tiene al menos una. |
+| **PRESENTACION** | producto, nombre, precio, volumen en ml (obligatorio si es cerveza tirada), orden, activa, disponible | Todo producto activo tiene al menos una activa. No se elimina: se desactiva y puede reactivarse, porque los ítems pedidos la referencian (RN-15, D-5). "Disponible" no se reinicia solo (D-3). |
 
 ### Salón
 

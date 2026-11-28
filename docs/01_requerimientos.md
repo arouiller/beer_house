@@ -19,6 +19,8 @@
 | 1.8.0   | 2026-11-28 | Claude (analista funcional)  | Aplica QA-31, opción (c): la contraseña temporal del primer gerente de producción la define el dueño y queda como única excepción al mínimo de 8 caracteres. El dueño asume el riesgo, que se mitiga con el primer ingreso inmediato (RNF-09, RF-ACC-10, nueva RN-20). |
 | 1.8.1   | 2026-11-28 | Claude (analista funcional)  | RF-QR-03: aclara que el QR se genera con la dirección vigente del sitio, sin ingreso manual, y que se reimprime si cambia la dirección (QA-24). |
 | 1.9.0   | 2026-11-28 | Claude (analista funcional)  | Aplica D-1 (punto del diseñador, decidido por el dueño): el Cocinero deja de poder cobrar y de aplicar descuentos (§4.1, matriz de §4.3, RN-17, RF-COB-10). D-2: el listado de mesas del gerente en notebook queda como en celular para la primera versión; no cambia ningún requerimiento. |
+| 1.10.0  | 2026-11-28 | Claude (analista funcional)  | Aplica los puntos del diseñador en la entrega de prototipos 2: D-3, decisión del dueño (lo no disponible no se reinicia solo, RF-CAR-06); D-5 (las presentaciones se desactivan, RN-15); D-6 (reactivar usuarios) y D-7 (nombre de usuario en minúsculas, sin distinguir mayúsculas al entrar), ambos en RF-ACC-06. RF-COB-10 suma los motivos rápidos de descuento aprobados por el dueño. |
+| 1.11.0  | 2026-11-28 | Claude (analista funcional)  | Aplica D-4, decisión del dueño: los productos van en orden alfabético dentro de cada categoría, como alternativa inicial (RF-CAR-01). Agrega P-17, que se revisa después de la prueba inicial. |
 
 ---
 
@@ -152,7 +154,7 @@ Los requerimientos que en versiones anteriores eran deseables (**D**) entran tod
 | RF-ACC-03 | El sistema debe mostrar siempre, en pantalla, el usuario y el rol activo. | M |
 | RF-ACC-04 | El usuario debe poder cambiar de rol activo, entre sus roles asignados, sin cerrar sesión. | M |
 | RF-ACC-05 | El sistema debe mostrar y habilitar solo las operaciones permitidas al rol activo, y rechazar cualquier operación no permitida aunque se intente por otra vía. | M |
-| RF-ACC-06 | El gerente debe poder crear, modificar y desactivar usuarios, y asignarles uno o más roles. Al crearlo, le asigna una contraseña temporal (RF-ACC-09). Un usuario desactivado no puede iniciar sesión, pero su historial se conserva. | M |
+| RF-ACC-06 | El gerente debe poder crear, modificar y desactivar usuarios, y asignarles uno o más roles. Al crearlo, le asigna una contraseña temporal (RF-ACC-09). Un usuario desactivado no puede iniciar sesión, pero su historial se conserva, y el gerente puede **reactivarlo**: vuelve a entrar con su contraseña anterior (D-6). El **nombre de usuario** se guarda en minúsculas y sin espacios, y al ingresar no importa si se escribe con mayúsculas; por eso no pueden existir dos usuarios que solo difieran en mayúsculas (D-7). | M |
 | RF-ACC-07 | El gerente debe poder restablecer la contraseña de un usuario, asignándole una contraseña temporal. El usuario debe poder cambiar la propia. | M |
 | RF-ACC-08 | El sistema debe cerrar la sesión tras un período de inactividad. El valor inicial es **6 horas**, igual para todos los dispositivos, incluidos los fijos de barra y cocina, y el gerente puede cambiarlo. La actualización automática de pantallas (RF-COM-10) no cuenta como actividad (QA-10). | M |
 | RF-ACC-09 | Toda contraseña **temporal** (la inicial de un usuario nuevo o la restablecida por el gerente) obliga al usuario a elegir una nueva en su primer ingreso, antes de poder operar (QA-12). | M |
@@ -163,12 +165,12 @@ Los requerimientos que en versiones anteriores eran deseables (**D**) entran tod
 
 | ID | Requerimiento | Prioridad |
 |----|---------------|:---------:|
-| RF-CAR-01 | El gerente debe poder crear, modificar, ordenar y desactivar **categorías** de la carta (por ejemplo: Cervezas tiradas, Otras bebidas, Hamburguesas, Pizzas, Empanadas, Papas). | M |
+| RF-CAR-01 | El gerente debe poder crear, modificar, ordenar y desactivar **categorías** de la carta (por ejemplo: Cervezas tiradas, Otras bebidas, Hamburguesas, Pizzas, Empanadas, Papas). Dentro de cada categoría, los productos se muestran en **orden alfabético**, en la toma de pedidos y en la carta QR, sin ordenamiento manual. En la pantalla de carta del gerente, los inactivos van al final. Es la alternativa inicial: se revisa después de la prueba inicial (D-4, P-17). | M |
 | RF-CAR-02 | El gerente debe poder crear, modificar y desactivar **productos**, con nombre, descripción opcional, categoría, sector de preparación (barra o cocina) y foto opcional. | M |
 | RF-CAR-03 | Cada producto debe tener una o más **presentaciones**, cada una con nombre y precio (por ejemplo: Pinta, Media pinta; Empanada unidad, Docena). Un producto con una sola presentación se muestra sin elegir presentación. El precio admite centavos, pero la pantalla de carga sugiere pesos enteros (QA-08). | M |
 | RF-CAR-04 | Un producto puede marcarse como **cerveza tirada**. En ese caso cada presentación debe indicar su volumen en mililitros, que se usa para el reporte de litros por variedad. | M |
 | RF-CAR-05 | Las variedades de cerveza, sus medidas y sus volúmenes deben poder ser modificados por el **Gerente** en cualquier momento, sin intervención técnica, ya que están en etapa de prueba (Q-06, Q-07, P-08). | M |
-| RF-CAR-06 | Los roles habilitados (ver matriz) deben poder marcar un producto o una presentación como **no disponible** temporalmente (por ejemplo, se terminó un barril). Un producto no disponible no puede pedirse y se muestra como tal en la carta QR. | M |
+| RF-CAR-06 | Los roles habilitados (ver matriz) deben poder marcar un producto o una presentación como **no disponible** temporalmente (por ejemplo, se terminó un barril). Un producto no disponible no puede pedirse y se muestra como tal en la carta QR. **Sigue no disponible hasta que alguien lo vuelve a habilitar**: no se reinicia solo al abrir una jornada (D-3, decisión del dueño). | M |
 | RF-CAR-07 | Un cambio de precio aplica solo a los ítems que se pidan desde ese momento; los ítems ya cargados conservan el precio con que se pidieron (RN-06). | M |
 
 ### 5.3 Carta pública por QR (`QR`)
@@ -237,7 +239,7 @@ Como el hosting es **compartido** (P-14), no hay actualización instantánea. La
 | RF-COB-07 | El gerente debe poder **anular una cuenta completa** abierta (por ejemplo, abierta por error), indicando un motivo. | M |
 | RF-COB-08 | El gerente debe poder **reabrir una cuenta cobrada** de la jornada en curso para corregir un error de cobro, indicando un motivo. Los pagos y descuentos de ese cobro quedan anulados (RN-18). La operación queda auditada. | M |
 | RF-COB-09 | El sistema debe mostrar el detalle de la cuenta en pantalla para que el cliente lo vea. No es un comprobante fiscal y no se imprime. | M |
-| RF-COB-10 | El usuario que cobra (Gerente, Mozo o Barman, RN-17) debe poder aplicar un **descuento de cortesía** antes de confirmar el cobro, sin tope de porcentaje (P-13): (a) sobre la cuenta completa, como porcentaje o importe fijo; o (b) sobre un ítem, incluso al 100 % (por ejemplo, "invitamos esta ronda"). El motivo es obligatorio. Una cuenta puede tener a la vez descuentos por ítem (como máximo uno por ítem) y **un único** descuento sobre la cuenta. El porcentaje sobre la cuenta se calcula sobre el total **después** de los descuentos por ítem (QA-07). El importe de un descuento porcentual se redondea al centavo más cercano (QA-08). El sistema muestra el total bruto, los descuentos y el total a cobrar (RN-16). | M |
+| RF-COB-10 | El usuario que cobra (Gerente, Mozo o Barman, RN-17) debe poder aplicar un **descuento de cortesía** antes de confirmar el cobro, sin tope de porcentaje (P-13): (a) sobre la cuenta completa, como porcentaje o importe fijo; o (b) sobre un ítem, incluso al 100 % (por ejemplo, "invitamos esta ronda"). El motivo es obligatorio, con opciones rápidas: **Invitación de la casa, Demora, Error del local y Otro**; "Otro" pide escribirlo (aprobado por el dueño en prototipos 2). Una cuenta puede tener a la vez descuentos por ítem (como máximo uno por ítem) y **un único** descuento sobre la cuenta. El porcentaje sobre la cuenta se calcula sobre el total **después** de los descuentos por ítem (QA-07). El importe de un descuento porcentual se redondea al centavo más cercano (QA-08). El sistema muestra el total bruto, los descuentos y el total a cobrar (RN-16). | M |
 | RF-COB-11 | El sistema **no** aplica recargos por medio de pago: el total a cobrar es el mismo cualquiera sea el medio (P-09). | M |
 
 ### 5.8 Caja y jornada (`CAJ`)
@@ -306,7 +308,7 @@ Todos los reportes se calculan sobre **cuentas cobradas** y **excluyen los ítem
 | RN-12 | Cada producto tiene **un único sector de preparación** (barra o cocina). |
 | RN-13 | Los litros vendidos se calculan con el volumen de la presentación **vigente al momento del pedido** (se congela junto con el precio). |
 | RN-14 | No hay promociones ni recargos (Q-10, P-09). El total a cobrar es la suma de los ítems no anulados menos los descuentos de cortesía. |
-| RN-15 | Los usuarios, productos, mesas y medios de pago no se eliminan: se desactivan, para conservar el historial. |
+| RN-15 | Los usuarios, productos, **presentaciones**, mesas y medios de pago no se eliminan: se desactivan, para conservar el historial, y pueden reactivarse. Una presentación desactivada no se ve ni se puede pedir. Solo se descarta del todo una presentación agregada en el editor que todavía no se guardó (D-5). |
 | RN-16 | Un descuento de cortesía requiere motivo, queda auditado y no puede superar su base. La base de un descuento por ítem es el importe del ítem. La de un descuento sobre la cuenta es el total después de los descuentos por ítem. Hay como máximo un descuento por ítem y uno sobre la cuenta (QA-07). El redondeo al centavo nunca lleva el descuento por encima de su base (QA-08). No afecta la cantidad vendida ni los litros por variedad: solo el importe. |
 | RN-17 | Pueden cobrar una cuenta, y aplicar descuentos de cortesía, los roles **Gerente, Mozo y Barman**. El **Cocinero no cobra**: su pantalla son las comandas de cocina y no accede a las cuentas (P-02; D-1, decisión del dueño). El cobro queda registrado con el usuario y el rol activo, y suma a la caja de la jornada abierta. |
 | RN-18 | Al reabrir una cuenta cobrada, sus pagos y descuentos quedan **anulados** (fecha, hora, usuario y motivo) y dejan de sumar a la caja, al arqueo y a los reportes. No se borran. Al volver a cobrar, se registran pagos y descuentos nuevos (QA-09). |
@@ -331,7 +333,7 @@ Estos supuestos se adoptaron para completar la especificación. Si alguno no es 
 
 | ID | Tema | Pregunta | Propuesta mientras tanto |
 |----|------|----------|--------------------------|
-| — | — | No hay puntos abiertos en este documento. | — |
+| P-17 | Carta | ¿El orden alfabético de los productos dentro de cada categoría es el definitivo, o el gerente necesita ordenarlos a mano (por ejemplo, las cervezas de la más suave a la más fuerte)? | Orden alfabético (RF-CAR-01, D-4). El dueño lo decide después de la prueba inicial de la versión funcional. |
 
 ### 9.1 Puntos resueltos
 
