@@ -17,6 +17,7 @@
 | 1.9.0   | 2026-11-28 | Claude (analista funcional)  | Aplica QA-32 (consultas de arquitectura, ronda 4): CU-06, paso 3, con las reglas del diseñador para los productos no disponibles en la carta QR (QA-16): se marcan y no se ocultan. |
 | 1.10.0  | 2026-11-28 | Claude (analista funcional)  | Aplica D-1: CU-16 lo hacen el Gerente, el Mozo y el Barman; el Cocinero no cobra (RN-17). |
 | 1.11.0  | 2026-11-28 | Claude (analista funcional)  | Aplica los puntos del diseñador en la entrega de prototipos 2. D-7: CU-01 1a y CU-03 3a y 3d. D-6: CU-03 2c. D-5: CU-04 4c. D-3: regla en CU-05. CU-03 3e: la contraseña temporal se muestra una sola vez, según el prototipo aprobado. |
+| 1.12.0  | 2026-11-28 | Claude (analista funcional)  | Aplica DV-01: CU-11 2b, CU-12 3a y CU-16 2a, sobre ítems sin entregar en cuentas cobradas. |
 
 ---
 
@@ -227,6 +228,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 - **Alternativos**:
   - 1a. Hay anulaciones desde la actualización anterior: los ítems anulados desaparecen y se muestra el aviso de anulación hasta que el usuario lo descarte.
   - 2a. El ítem fue anulado después de la última actualización: el sistema rechaza el cambio de estado y lo informa (FA-DESACT).
+  - 2b. El ítem pertenece a una cuenta que ya se cobró: se prepara igual y la comanda lo muestra con la marca "cobrada" (RN-10, DV-01).
   - 3a. El usuario marcó Listo por error: puede volverlo a En preparación mientras no se haya entregado.
 
 ### CU-12 Entregar ítems
@@ -236,6 +238,8 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   1. El usuario ve qué cuentas tienen ítems listos. Los listados de mesas y de cuentas de barra se actualizan solos cada 30 segundos (RF-COM-10).
   2. Los retira y los entrega en la mesa o la barra.
   3. Marca los ítems como Entregados (de a uno o todos los listos de la cuenta).
+- **Alternativos**:
+  - 3a. El ítem pertenece a una cuenta ya cobrada: se puede marcar como Entregado igual (RN-10, DV-01). Cómo ve el mozo ese ítem listo, con la mesa ya libre, está pendiente (P-18); mientras tanto, quien lo preparó avisa de palabra.
 - **Postcondición**: el indicador de la cuenta se apaga cuando no quedan ítems listos sin entregar.
 - **Nota operativa**: un ítem listo puede tardar hasta 30 segundos en aparecer en el listado. Ante un pedido urgente, el barman o el cocinero puede avisar de palabra.
 
@@ -288,7 +292,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   5. Confirma.
   6. El sistema registra el cobro, pasa la cuenta a Cobrada y libera la mesa.
 - **Alternativos**:
-  - 2a. Hay ítems sin entregar: el sistema lo advierte y pide confirmación (RN-09); el usuario puede volver y anularlos (CU-13).
+  - 2a. Hay ítems sin entregar: el sistema lo advierte y pide confirmación (RN-09); el usuario puede volver y anularlos (CU-13). Si cobra igual, esos ítems siguen en la comanda con la marca "cobrada" hasta que se entregan (RN-10, DV-01).
   - 2b. Descuento de cortesía (RF-COB-10): el usuario elige "Aplicar descuento", indica si es sobre la cuenta (porcentaje o importe) o sobre un ítem (porcentaje, importe o 100 %), y escribe el motivo. Puede hacerlo quien cobra, con cualquier porcentaje (P-13, RN-17). El sistema recalcula el total a cobrar. Reglas (RN-16, RF-COB-10):
     - como máximo un descuento por ítem y uno sobre la cuenta, que pueden convivir;
     - el porcentaje sobre la cuenta se calcula sobre el total después de los descuentos por ítem. Ejemplo: cuenta de $ 20.000 con una ronda de $ 5.000 invitada al 100 % y 10 % sobre la cuenta: el 10 % es $ 1.500 y el total a cobrar es $ 13.500;

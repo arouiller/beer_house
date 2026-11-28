@@ -11,6 +11,7 @@
 | 1.4.0   | 2026-11-27 | Claude (analista funcional)  | El listado de cuentas de barra también se actualiza solo (§3, §7, §8). §1: sesión por persona en las tablets fijas (QA-11, RN-19). §4: se quitan las marcas de "deseable" según QA-15. |
 | 1.5.0   | 2026-11-28 | Claude (analista funcional)  | Aplica QA-28: regla operativa de pantalla siempre encendida en las tablets fijas durante el servicio (§1, §8). |
 | 1.6.0   | 2026-11-28 | Claude (analista funcional)  | Aplica D-1: el cocinero no cobra (§2, §7). Aplica D-2: el listado de mesas del gerente en notebook usa el diseño del celular en la primera versión (§7). |
+| 1.7.0   | 2026-11-28 | Claude (analista funcional)  | Aplica DV-01: nota en §5 sobre los ítems sin entregar de una cuenta cobrada. |
 
 ---
 
@@ -137,6 +138,8 @@ stateDiagram-v2
 ```
 
 El borrador vive solo en el dispositivo de quien carga el pedido hasta que se confirma; los sectores nunca ven ítems en borrador.
+
+Si la cuenta se cobra con ítems sin entregar, esos ítems siguen este ciclo hasta Entregado, con la marca "cobrada" en la comanda. Ya no se pueden anular (RN-10, DV-01).
 
 ## 6. Ciclo de vida de la jornada
 

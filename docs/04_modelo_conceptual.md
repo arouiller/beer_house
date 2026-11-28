@@ -16,6 +16,7 @@
 | 1.4.3   | 2026-11-28 | Claude (analista funcional)  | §5, fila USUARIO: la contraseña temporal del primer gerente la define el dueño, como excepción (QA-31, RN-20). |
 | 1.4.4   | 2026-11-28 | Claude (analista funcional)  | PAGO: los registran el Gerente, el Mozo o el Barman; el Cocinero no cobra (D-1, RN-17). |
 | 1.5.0   | 2026-11-28 | Claude (analista funcional)  | PRESENTACION: se desactiva, no se elimina (D-5), y la disponibilidad no se reinicia sola (D-3). USUARIO: reactivación (D-6) y nombre de usuario en minúsculas, único sin distinguir mayúsculas (D-7). |
+| 1.6.0   | 2026-11-28 | Claude (analista funcional)  | §5: la carga inicial de testing trae solo los datos de la tabla, sin carta ni otros usuarios, y se repite vaciando la base (DV-03, decisión del dueño). |
 
 ---
 
@@ -153,4 +154,4 @@ El script de carga inicial, que prepara el responsable técnico, genera estos da
 
 **No se cargan en el script:** la carta (categorías, productos, presentaciones y precios) ni los demás usuarios. Los carga el gerente desde el sistema (CU-03, CU-04), según lo confirmó el dueño. Las cuentas, jornadas y demás datos de operación nacen del uso.
 
-**Sitio de testing:** el mismo script genera los mismos tipos de datos, con valores que define el técnico, incluido un gerente de testing. Puede sumar datos inventados para probar. Esos datos nunca se cargan en producción.
+**Sitio de testing:** el mismo script genera **solo** los mismos tipos de datos de esta tabla, con valores que define el técnico, incluido un gerente de testing. **No trae carta ni otros usuarios**: el dueño hace la prueba como en producción, cargándolos él (DV-03, decisión del dueño). El técnico le pasa al dueño los datos del gerente de testing por mensaje directo, no por el repositorio. Para empezar de cero, el dueño vacía la base de testing desde el panel y la carga inicial vuelve a correr sola. Ningún dato de testing se carga en producción.

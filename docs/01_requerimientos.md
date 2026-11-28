@@ -21,6 +21,7 @@
 | 1.9.0   | 2026-11-28 | Claude (analista funcional)  | Aplica D-1 (punto del diseñador, decidido por el dueño): el Cocinero deja de poder cobrar y de aplicar descuentos (§4.1, matriz de §4.3, RN-17, RF-COB-10). D-2: el listado de mesas del gerente en notebook queda como en celular para la primera versión; no cambia ningún requerimiento. |
 | 1.10.0  | 2026-11-28 | Claude (analista funcional)  | Aplica los puntos del diseñador en la entrega de prototipos 2: D-3, decisión del dueño (lo no disponible no se reinicia solo, RF-CAR-06); D-5 (las presentaciones se desactivan, RN-15); D-6 (reactivar usuarios) y D-7 (nombre de usuario en minúsculas, sin distinguir mayúsculas al entrar), ambos en RF-ACC-06. RF-COB-10 suma los motivos rápidos de descuento aprobados por el dueño. |
 | 1.11.0  | 2026-11-28 | Claude (analista funcional)  | Aplica D-4, decisión del dueño: los productos van en orden alfabético dentro de cada categoría, como alternativa inicial (RF-CAR-01). Agrega P-17, que se revisa después de la prueba inicial. |
+| 1.12.0  | 2026-11-28 | Claude (analista funcional)  | Aplica DV-01, decisión del dueño (respuesta del desarrollador al pedido de versión funcional): los ítems sin entregar de una cuenta cobrada siguen su preparación y entrega (RN-10, RF-COB-05). Agrega P-18, sobre cómo se ve un ítem listo de una cuenta ya cobrada. |
 
 ---
 
@@ -234,7 +235,7 @@ Como el hosting es **compartido** (P-14), no hay actualización instantánea. La
 | RF-COB-02 | Medios de pago: **Efectivo, Débito, QR, Mercado Pago, Transferencia** (Q-17). El gerente debe poder activar o desactivar medios de pago. | M |
 | RF-COB-03 | Una cuenta puede cobrarse con **más de un medio de pago en el mismo acto de cobro** (por ejemplo, parte en efectivo y parte por QR, tras dividir la cuenta). La suma de los importes debe ser igual al total a cobrar. | M |
 | RF-COB-04 | Si el pago es en efectivo, el sistema debe permitir ingresar el monto entregado y calcular el vuelto (informativo). | M |
-| RF-COB-05 | Al cobrar, la cuenta pasa a **Cobrada**, deja de admitir cambios y la mesa queda libre. | M |
+| RF-COB-05 | Al cobrar, la cuenta pasa a **Cobrada**, deja de admitir cambios que alteren la cuenta y la mesa queda libre. Los ítems que quedaron sin entregar siguen su preparación y entrega (RN-10, DV-01). | M |
 | RF-COB-06 | No se puede cobrar una cuenta con ítems sin entregar sin una confirmación explícita (RN-09). | M |
 | RF-COB-07 | El gerente debe poder **anular una cuenta completa** abierta (por ejemplo, abierta por error), indicando un motivo. | M |
 | RF-COB-08 | El gerente debe poder **reabrir una cuenta cobrada** de la jornada en curso para corregir un error de cobro, indicando un motivo. Los pagos y descuentos de ese cobro quedan anulados (RN-18). La operación queda auditada. | M |
@@ -303,7 +304,7 @@ Todos los reportes se calculan sobre **cuentas cobradas** y **excluyen los ítem
 | RN-07 | La división de la cuenta es **informativa**: no altera el total ni genera cuentas separadas. |
 | RN-08 | Anular un ítem requiere motivo. Si el ítem ya está Listo o Entregado, solo puede anularlo el Gerente. |
 | RN-09 | Cobrar una cuenta con ítems que no están Entregados requiere una confirmación explícita; los ítems pendientes o en preparación se consideran consumidos salvo que se anulen. |
-| RN-10 | Una cuenta Cobrada o Anulada no admite cambios, salvo la reapertura por el Gerente durante la jornada en curso (RF-COB-08). |
+| RN-10 | Una cuenta Cobrada o Anulada no admite cambios, salvo la reapertura por el Gerente durante la jornada en curso (RF-COB-08). **Excepción (DV-01):** en una cuenta Cobrada, sus ítems sin entregar pueden seguir pasando a En preparación, Listo y Entregado, porque no cambian ningún importe. Siguen bloqueados los pedidos nuevos, las anulaciones, los descuentos y el cambio de nombre. La comanda muestra esos ítems con la marca "cobrada". Al cerrar la jornada, las comandas muestran solo la jornada abierta, así que los que hayan quedado sin entregar dejan de verse. |
 | RN-11 | Un producto o presentación no disponible no puede agregarse a un pedido nuevo; los ítems ya confirmados no se ven afectados. |
 | RN-12 | Cada producto tiene **un único sector de preparación** (barra o cocina). |
 | RN-13 | Los litros vendidos se calculan con el volumen de la presentación **vigente al momento del pedido** (se congela junto con el precio). |
@@ -334,6 +335,7 @@ Estos supuestos se adoptaron para completar la especificación. Si alguno no es 
 | ID | Tema | Pregunta | Propuesta mientras tanto |
 |----|------|----------|--------------------------|
 | P-17 | Carta | ¿El orden alfabético de los productos dentro de cada categoría es el definitivo, o el gerente necesita ordenarlos a mano (por ejemplo, las cervezas de la más suave a la más fuerte)? | Orden alfabético (RF-CAR-01, D-4). El dueño lo decide después de la prueba inicial de la versión funcional. |
+| P-18 | Entrega | Con DV-01, un ítem de una cuenta ya cobrada puede quedar Listo después del cobro, pero la mesa ya figura libre y el indicador de "ítems listos" solo aparece en cuentas abiertas. ¿Cómo se entera el mozo o el barman? | Mientras no se defina, quien preparó el ítem avisa de palabra (nota operativa de CU-12). Propuesta del analista: que los listados de mesas y de cuentas de barra muestren, hasta que se entreguen, los ítems listos de cuentas cobradas de la jornada, con la marca "cobrada". |
 
 ### 9.1 Puntos resueltos
 
