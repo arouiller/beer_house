@@ -1,0 +1,20 @@
+import type { Migration, MigrationProvider } from 'kysely/migration';
+import type { Ambiente } from '../../config.js';
+import { migracionBase } from './0001_base.js';
+
+/**
+ * Las migraciones se registran acá, en el código, y no se leen de una carpeta
+ * en tiempo de ejecución: el build queda autocontenido (QA-19).
+ *
+ * Regla de DA-15: cada migración solo agrega, sin romper la versión anterior.
+ * Nunca se modifica una migración ya publicada: se agrega otra.
+ */
+export class ProveedorMigraciones implements MigrationProvider {
+  constructor(private readonly ambiente: Ambiente) {}
+
+  async getMigrations(): Promise<Record<string, Migration>> {
+    return {
+      '0001_base': migracionBase(this.ambiente),
+    };
+  }
+}

@@ -1,0 +1,86 @@
+/*
+ * Variables de tema (05 §5.4). La identidad definitiva (RNF-15) se cambia acá.
+ * Las tipografías Inter y Barlow Condensed se agregan servidas desde el propio
+ * dominio (QA-17) cuando lleguen las pantallas reales; por ahora, las de respaldo.
+ */
+:root {
+  --color-fondo: #16100b;
+  --color-superficie: #221811;
+  --color-borde: #3a2a1c;
+  --color-texto: #f3e9da;
+  --color-texto-suave: #a8957f;
+  --color-acento: #e8a33d;
+  --color-peligro: #c0392b;
+  --fuente-texto: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fuente-titulo: 'Arial Narrow', 'Roboto Condensed', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--fuente-texto);
+  font-size: 16px;
+}
+
+.franja-ambiente {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--color-peligro);
+  color: #fff;
+  text-align: center;
+  font-weight: 700;
+  padding: 6px;
+  letter-spacing: 0.08em;
+}
+
+.pantalla {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.pantalla h1 {
+  font-family: var(--fuente-titulo);
+  font-size: 28px;
+  margin: 8px 0 16px;
+}
+
+.tarjeta {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.tarjeta dt {
+  color: var(--color-texto-suave);
+  font-size: 14px;
+}
+
+.tarjeta dd {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+.aviso {
+  color: var(--color-peligro);
+  font-weight: 600;
+}
+
+button {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--color-acento);
+  color: #1a1209;
+  font-weight: 700;
+  font-size: 16px;
+}
