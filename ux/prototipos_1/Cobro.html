@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cobro de cuenta · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15110E}
+a{color:#F2A93B}a:hover{color:#FFC56B}
+input::placeholder{color:#9A8E80}
+select{appearance:none}
+</style>
+<style>#dc-root > *{margin-left:auto;margin-right:auto}</style>
+<style>@media (max-width: 430px){#dc-root > div{width:100% !important;height:100dvh !important}#dc-root > div > div[style*="height: 844px"]{height:100% !important}}</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #15110E; color: #F5EFE6; font-family: Inter, system-ui, sans-serif; overflow: hidden; position: relative; display: flex; flex-direction: column">
+
+<sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">
+<div style="height: 844px; display: flex; flex-direction: column">
+  <header style="padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 6px; background: #1A1511; border-bottom: 1px solid #332A23">
+    <a href="Cuenta.html" style="align-self: flex-start; display: flex; align-items: center; gap: 4px; min-height: 44px; padding-right: 8px; color: #F2A93B; font-size: 16px; font-weight: 600; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      Mesa 4
+    </a>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">Cobrar Mesa 4</h1>
+  </header>
+
+  <main style="flex-grow: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="padding: 12px 14px; border-radius: 14px; background: #3D2C12; border: 1px solid #7A5A22; display: flex; gap: 10px; align-items: flex-start">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F7C873" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M12 3l10 18H2L12 3z"></path><path d="M12 10v5M12 18h.01"></path></svg>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 15px; font-weight: 700; color: #FBE0B0">4 ítems todavía sin entregar</span>
+        <span style="font-size: 13px; color: #F2D29A">Se cobran como consumidos, salvo que los anules antes. <a href="Cuenta.html" style="color: #FFD48A; font-weight: 600">Revisar ítems</a></span>
+      </div>
+    </div>
+
+    <section style="padding: 14px; border-radius: 16px; background: #221C17; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; font-size: 15px; color: #D9CFC3"><span>Total bruto · 7 ítems</span><span>$ 26.000</span></div>
+      <sc-if value="{{ hasDisc }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; color: #7FE3D5">
+          <span style="display: flex; flex-direction: column"><span>Descuento de cortesía</span><span style="font-size: 12px; color: #9FDCD2">{{ discLabel }}</span></span>
+          <span style="display: flex; align-items: center; gap: 6px">− {{ discAmt }}
+            <button type="button" aria-label="Quitar descuento" onClick="{{ removeDisc }}" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid #2F6E66; background: transparent; color: #7FE3D5; font-size: 18px; cursor: pointer">×</button>
+          </span>
+        </div>
+      </sc-if>
+      <div style="height: 1px; background: #40362D"></div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 16px; font-weight: 700">Total a cobrar</span><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 38px; color: #F2A93B">{{ totalLabel }}</span></div>
+      <span style="font-size: 12px; color: #A89C8E">Sin recargos: el total es el mismo con cualquier medio de pago.</span>
+    </section>
+
+    <sc-if value="{{ showDiscBtn }}" hint-placeholder-val="{{ true }}">
+      <button type="button" onClick="{{ openDisc }}" style="height: 48px; border-radius: 12px; border: 1px dashed #5A4D40; background: transparent; color: #F5EFE6; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">+ Aplicar descuento de cortesía</button>
+    </sc-if>
+
+    <sc-if value="{{ discOpen }}" hint-placeholder-val="{{ false }}">
+      <section style="padding: 14px; border-radius: 16px; background: #221C17; border: 1px solid #4A3F35; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Descuento de cortesía</h2>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+          <button type="button" onClick="{{ setPct }}" style="{{ segPct }}">% cuenta</button>
+          <button type="button" onClick="{{ setImp }}" style="{{ segImp }}">$ cuenta</button>
+          <button type="button" onClick="{{ setItem }}" style="{{ segItem }}">Un ítem</button>
+        </div>
+        <sc-if value="{{ isItemScope }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{ itemOpts }}" as="o" hint-placeholder-count="3">
+              <button type="button" onClick="{{ o.pick }}" style="{{ o.style }}"><span>{{ o.name }}</span><span>{{ o.price }}</span></button>
+            </sc-for>
+            <span style="font-size: 12px; color: #B9AD9F">El ítem elegido se invita al 100 %.</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isAmountScope }}" hint-placeholder-val="{{ true }}">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #D9CFC3">{{ valueLabel }}
+            <input type="text" inputmode="numeric" value="{{ dVal }}" onChange="{{ onVal }}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #40362D; background: #1A1511; color: #F5EFE6; font-size: 18px; font-family: inherit">
+          </label>
+        </sc-if>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #D9CFC3">Motivo (obligatorio)</span>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <sc-for list="{{ motivos }}" as="m" hint-placeholder-count="4">
+              <button type="button" onClick="{{ m.pick }}" style="{{ m.style }}">{{ m.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <sc-if value="{{ discError }}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 13px; color: #FF9C8E">{{ discError }}</span>
+        </sc-if>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <button type="button" onClick="{{ closeDisc }}" style="height: 48px; border-radius: 12px; border: 1px solid #40362D; background: transparent; color: #F5EFE6; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">Cancelar</button>
+          <button type="button" onClick="{{ applyDisc }}" style="{{ applyStyle }}">Aplicar {{ previewAmt }}</button>
+        </div>
+      </section>
+    </sc-if>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #B9AD9F">Medios de pago</h2>
+      <sc-for list="{{ pays }}" as="p" hint-placeholder-count="1">
+        <div style="padding: 12px; border-radius: 14px; background: #221C17; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <sc-for list="{{ p.medios }}" as="md" hint-placeholder-count="5">
+              <button type="button" onClick="{{ md.pick }}" style="{{ md.style }}">{{ md.label }}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: flex-end">
+            <label style="flex-grow: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #D9CFC3">Importe
+              <input type="text" inputmode="numeric" value="{{ p.amtStr }}" onChange="{{ p.onAmt }}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #40362D; background: #1A1511; color: #F5EFE6; font-size: 18px; font-weight: 700; font-family: inherit">
+            </label>
+            <sc-if value="{{ p.removable }}" hint-placeholder-val="{{ false }}">
+              <button type="button" aria-label="Quitar medio" onClick="{{ p.remove }}" style="width: 48px; height: 48px; border-radius: 10px; border: 1px solid #40362D; background: transparent; color: #D9CFC3; font-size: 20px; cursor: pointer">×</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{ p.isCash }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; gap: 8px; align-items: flex-end">
+              <label style="flex-grow: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #D9CFC3">Recibido (opcional)
+                <input type="text" inputmode="numeric" value="{{ recibido }}" onChange="{{ onRecibido }}" placeholder="Ej.: 30000" style="height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #40362D; background: #1A1511; color: #F5EFE6; font-size: 18px; font-family: inherit">
+              </label>
+              <div style="min-width: 120px; height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; background: #2C251F; display: flex; flex-direction: column; justify-content: center">
+                <span style="font-size: 11px; color: #B9AD9F">Vuelto</span>
+                <span style="font-size: 17px; font-weight: 800">{{ vuelto }}</span>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+      <button type="button" onClick="{{ addPay }}" style="height: 48px; border-radius: 12px; border: 1px dashed #5A4D40; background: transparent; color: #F5EFE6; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">+ Pagar con otro medio también</button>
+    </section>
+  </main>
+
+  <footer style="padding: 12px 16px 20px; background: #1A1511; border-top: 1px solid #332A23; display: flex; flex-direction: column; gap: 8px">
+    <span style="{{ balanceStyle }}">{{ balanceLabel }}</span>
+    <button type="button" onClick="{{ askConfirm }}" style="{{ confirmStyle }}">Cobrar {{ totalLabel }}</button>
+  </footer>
+</div>
+</sc-if>
+
+<sc-if value="{{ confirming }}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: rgba(8,6,4,0.78); display: flex; align-items: center; padding: 20px">
+    <div role="dialog" aria-label="Confirmar cobro" style="width: 100%; padding: 22px 20px; border-radius: 20px; background: #221C17; border: 1px solid #4A3F35; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px">¿Confirmás el cobro?</h2>
+      <div style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">
+        <sc-for list="{{ paySummary }}" as="ps" hint-placeholder-count="1">
+          <div style="display: flex; justify-content: space-between"><span style="color: #D9CFC3">{{ ps.medio }}</span><span style="font-weight: 700">{{ ps.amt }}</span></div>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: #F2D29A">Incluye 4 ítems sin entregar. Después de cobrar, la cuenta no admite cambios y la mesa queda libre.</p>
+      <button type="button" onClick="{{ confirm }}" style="height: 58px; border-radius: 14px; border: 0; background: #F2A93B; color: #1A1208; font-size: 18px; font-weight: 700; font-family: inherit; cursor: pointer">Sí, cobrar {{ totalLabel }}</button>
+      <button type="button" onClick="{{ cancelConfirm }}" style="height: 50px; border-radius: 14px; border: 1px solid #40362D; background: transparent; color: #F5EFE6; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer">Volver</button>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+  <div style="height: 844px; box-sizing: border-box; padding: 120px 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+    <div style="width: 96px; height: 96px; border-radius: 48px; background: #163A36; border: 3px solid #5ED3C3; display: flex; align-items: center; justify-content: center">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#5ED3C3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+    </div>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px">Cuenta cobrada</h1>
+    <p style="margin: 0; font-size: 17px; color: #D9CFC3">{{ totalLabel }} · Mesa 4 quedó libre</p>
+    <a href="Mesas.html" style="margin-top: auto; width: 100%; height: 58px; border-radius: 14px; background: #F2A93B; color: #1A1208; font-size: 18px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Volver a mesas</a>
+  </div>
+</sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const fmt = (v) => '$ ' + Math.round(v).toLocaleString('es-AR');
+    const num = (t) => { const v = parseInt(String(t || '').replace(/\D/g, ''), 10); return isNaN(v) ? 0 : v; };
+    const bruto = 26000;
+    const items = [
+      { id: 'a', name: '2 × Pinta IPA', v: 7000 },
+      { id: 'b', name: '1 × Hamburguesa clásica', v: 8500 },
+      { id: 'c', name: '2 × Media pinta Honey', v: 5000 },
+      { id: 'd', name: '1 × Papas fritas grandes', v: 4200 },
+      { id: 'e', name: '1 × Empanada de carne', v: 1300 }
+    ];
+    const disc = s.disc || null;
+    const total = bruto - (disc ? disc.amt : 0);
+
+    const scope = s.dScope || 'pct';
+    const dVal = s.dVal == null ? '10' : s.dVal;
+    const dItem = s.dItem || 'a';
+    const motivo = s.dMot || '';
+    let preview = 0;
+    if (scope === 'pct') preview = bruto * num(dVal) / 100;
+    else if (scope === 'imp') preview = num(dVal);
+    else preview = (items.find((i) => i.id === dItem) || items[0]).v;
+    let discError = '';
+    if (preview > bruto) discError = 'El descuento no puede superar el total de la cuenta.';
+    else if (!motivo) discError = '';
+    const canApply = preview > 0 && preview <= bruto && !!motivo;
+    const seg = (on) => 'height: 44px; border-radius: 10px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; ' + (on ? 'background: #F5EFE6; color: #15110E; border: 1px solid #F5EFE6' : 'background: transparent; color: #D9CFC3; border: 1px solid #4A3F35');
+    const chip = (on) => 'min-height: 40px; padding: 0 12px; border-radius: 20px; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; ' + (on ? 'background: #F2A93B; color: #1A1208; border: 1px solid #F2A93B' : 'background: transparent; color: #D9CFC3; border: 1px solid #4A3F35');
+    const itemName = (items.find((i) => i.id === dItem) || items[0]).name;
+
+    const medios = ['Efectivo', 'Débito', 'QR', 'Mercado Pago', 'Transferencia'];
+    const pays = s.pays || [{ medio: 'Efectivo', amt: null }];
+    const setPays = (p) => this.setState({ pays: p });
+    const explicitOthers = (idx) => pays.reduce((a, p, i) => a + (i !== idx && p.amt != null ? p.amt : 0), 0);
+    const eff = pays.map((p, i) => p.amt != null ? p.amt : Math.max(0, total - explicitOthers(i)));
+    const sum = eff.reduce((a, b) => a + b, 0);
+    const diff = total - sum;
+    const cashIdx = pays.findIndex((p) => p.medio === 'Efectivo');
+    const recibido = s.recibido || '';
+    const vuelto = cashIdx >= 0 && num(recibido) > 0 ? Math.max(0, num(recibido) - eff[cashIdx]) : 0;
+    const ok = diff === 0 && total > 0;
+
+    return {
+      notDone: !s.done, done: !!s.done, confirming: !!s.confirm && !s.done,
+      hasDisc: !!disc, discLabel: disc ? disc.label : '', discAmt: disc ? fmt(disc.amt) : '',
+      removeDisc: () => this.setState({ disc: null }),
+      totalLabel: fmt(total),
+      showDiscBtn: !disc && !s.discOpen, discOpen: !!s.discOpen && !disc,
+      openDisc: () => this.setState({ discOpen: true }),
+      closeDisc: () => this.setState({ discOpen: false }),
+      segPct: seg(scope === 'pct'), segImp: seg(scope === 'imp'), segItem: seg(scope === 'item'),
+      setPct: () => this.setState({ dScope: 'pct', dVal: '10' }),
+      setImp: () => this.setState({ dScope: 'imp', dVal: '2000' }),
+      setItem: () => this.setState({ dScope: 'item' }),
+      isItemScope: scope === 'item', isAmountScope: scope !== 'item',
+      valueLabel: scope === 'pct' ? 'Porcentaje sobre la cuenta' : 'Importe a descontar',
+      dVal, onVal: (e) => this.setState({ dVal: e.target.value }),
+      itemOpts: items.map((i) => ({ name: i.name, price: fmt(i.v), pick: () => this.setState({ dItem: i.id }),
+        style: 'min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-family: inherit; cursor: pointer; display: flex; justify-content: space-between; align-items: center; color: #F5EFE6; ' + (i.id === dItem ? 'background: #3D2C12; border: 2px solid #F2A93B' : 'background: #1A1511; border: 2px solid #1A1511') })),
+      motivos: ['Invitación de la casa', 'Demora', 'Error del local', 'Otro…'].map((m) => ({ label: m, pick: () => this.setState({ dMot: m }), style: chip(motivo === m) })),
+      discError,
+      previewAmt: preview > 0 ? '− ' + fmt(preview) : '',
+      applyStyle: 'height: 48px; border-radius: 12px; border: 0; font-size: 15px; font-weight: 700; font-family: inherit; ' + (canApply ? 'background: #5ED3C3; color: #0E2522; cursor: pointer' : 'background: #2C251F; color: #8C8073; cursor: not-allowed'),
+      applyDisc: () => { if (!canApply) return; const label = (scope === 'pct' ? num(dVal) + ' % de la cuenta' : scope === 'imp' ? 'Importe fijo' : itemName + ' al 100 %') + ' · ' + motivo; this.setState({ disc: { amt: Math.round(preview), label }, discOpen: false, pays: null }); },
+      pays: pays.map((p, i) => ({
+        medios: medios.map((m) => ({ label: m, pick: () => setPays(pays.map((q, j) => j === i ? { ...q, medio: m } : q)), style: chip(p.medio === m) })),
+        amtStr: eff[i].toLocaleString('es-AR'),
+        onAmt: (e) => setPays(pays.map((q, j) => j === i ? { ...q, amt: num(e.target.value) } : q)),
+        isCash: p.medio === 'Efectivo' && i === cashIdx,
+        removable: pays.length > 1,
+        remove: () => setPays(pays.filter((_, j) => j !== i).map((q, j) => j === 0 ? { ...q, amt: null } : q))
+      })),
+      addPay: () => { const used = pays.map((p) => p.medio); const next = medios.find((m) => used.indexOf(m) < 0) || 'QR'; const first = { ...pays[0], amt: Math.round(total / 2) }; setPays([first, ...pays.slice(1), { medio: next, amt: null }].map((q, j, arr) => j === arr.length - 1 ? { ...q, amt: null } : q)); },
+      recibido, onRecibido: (e) => this.setState({ recibido: e.target.value }),
+      vuelto: fmt(vuelto),
+      balanceLabel: ok ? 'Los importes suman el total' : (diff > 0 ? 'Falta asignar ' + fmt(diff) : 'Los importes superan el total por ' + fmt(-diff)),
+      balanceStyle: 'text-align: center; font-size: 14px; font-weight: 600; color: ' + (ok ? '#7FE3D5' : '#F7C873'),
+      confirmStyle: 'height: 60px; border-radius: 14px; border: 0; font-size: 18px; font-weight: 700; font-family: inherit; ' + (ok ? 'background: #F2A93B; color: #1A1208; cursor: pointer' : 'background: #2C251F; color: #8C8073; cursor: not-allowed'),
+      askConfirm: () => { if (ok) this.setState({ confirm: true }); },
+      cancelConfirm: () => this.setState({ confirm: false }),
+      confirm: () => this.setState({ done: true }),
+      paySummary: pays.map((p, i) => ({ medio: p.medio, amt: fmt(eff[i]) }))
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

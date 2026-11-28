@@ -1,0 +1,616 @@
+# Juan Griego Beer House — Documento de arquitectura
+
+## Control de versiones
+
+| Versión | Fecha      | Autor                          | Cambio |
+|---------|------------|--------------------------------|--------|
+| 1.0.0   | 2026-11-27 | Claude (arquitecto de software) | Versión inicial, elaborada a partir de los documentos 01 (1.2.1), 02 (1.2.1), 03 (1.2.0) y 04 (1.1.1), los prototipos de `ux/prototipos_1` y la documentación pública de Hostinger consultada el 2026-11-27. |
+| 1.1.0   | 2026-11-27 | Claude (arquitecto de software) | Aplica las respuestas de la ronda 1 de consultas de arquitectura (QA-01 a QA-15) y alinea el documento con 01 (1.5.0), 02 (1.5.0), 03 (1.4.0) y 04 (1.3.0). Sin acceso del responsable técnico al panel ni ambiente de pruebas (QA-04): se reescriben §9 a §11, se agregan DA-18 a DA-21 y los procedimientos del documento 06. Actualización automática cada 30 s en cuatro pantallas (QA-05, DA-02, §7.1). Reglas de descuentos, redondeo y reapertura (QA-06 a QA-09, §6.2, §7.6, §7.7). Sesión de 6 horas, contraseña temporal y de al menos 8 caracteres (QA-10, QA-12, QA-13, §8). Respaldo de 7 días con copia mensual (QA-02, §10.2). Volúmenes confirmados (QA-03, §6.5). Resuelve PA-02 a PA-05. Agrega PA-07 y las restricciones H-14 a H-17. |
+| 1.2.0   | 2026-11-27 | Claude (arquitecto de software) | El responsable del proyecto confirma **dos sitios separados, con dos bases de datos diferentes**: pruebas y producción. Se revisa lo derivado de QA-04 (sin ambiente de pruebas): DA-14, DA-20 y DA-21, §9 y §11. Se agregan DA-22 (marca de ambiente en la base), DA-23 (sin pull requests hasta VP-10), las restricciones H-18 y H-19 y VP-10. La puesta en marcha ya no cambia de base. |
+| 1.3.0   | 2026-11-28 | Claude (arquitecto de software) | Aplica las respuestas de la ronda 2 (QA-23, QA-26, QA-28 y QA-29) y alinea con 01 (1.7.1), 02 (1.7.0), 03 (1.5.0) y 04 (1.4.1). DA-18: los datos iniciales los genera un script de carga inicial que corre una sola vez al arrancar, con un juego de datos por ambiente, y la contraseña temporal se guarda solo como hash (se descartan las variables del panel). `configuracion` como fila única con rango validado (RF-ACC-11, CU-21). La actualización automática toma el intervalo vigente en cada respuesta. El sitio de pruebas pasa a llamarse **testing**, como lo llama el dueño (rama `testing`, `AMBIENTE=testing`). |
+| 1.4.0   | 2026-11-28 | Claude (arquitecto de software) | Aplica las respuestas del dueño a QA-21, QA-22, QA-24, QA-25 y QA-31 y del diseñador a QA-16 a QA-18, y alinea con 01 (1.8.1), 02 (1.8.0) y 04 (1.4.3). Producción sin despliegue automático: publica el dueño con Redeploy (DA-14, §9). Se elimina la ventana de despliegue. Diagnóstico aprobado (DA-19). Contraseña corta del primer gerente como excepción, cuyo juego de datos entra al repositorio recién en la puesta en marcha (DA-18, RN-20). QR con la dirección vigente (DA-17). Fotos en dos versiones (DA-10, §6.3, §7.4). Reglas de disponibilidad en la carta QR (§7.4). Tipografías en el propio dominio (§5.4, §8). Agrega H-20 y VP-11. Resuelve PA-07 y agrega PA-09. |
+| 1.5.0   | 2026-11-28 | Claude (arquitecto de software) | Aplica las respuestas del desarrollador (QA-19, QA-20) y sus observaciones: `.npmrc` con `include=dev` y verificación con `NODE_ENV=production` (O-1); MySQL o MariaDB, columnas generadas `STORED` y nuevo criterio de VP-03 (O-2); tipos y zona horaria de `mysql2` (O-3); Wake Lock en comandas (O-4); hilos y memoria en el diagnóstico (O-5). GitHub Actions (O-6) queda sujeto al dueño (QA-34). Express 5 (DA-07). Registra QA-33 (plan B aceptado) y D-1 (el Cocinero no cobra). Resuelve PA-09. Alinea con 01 (1.9.0), 02 (1.10.0), 03 (1.6.0) y 04 (1.4.4). |
+| 1.5.1   | 2026-11-28 | Claude (arquitecto de software) | Registra QA-34 en §2.1: el técnico usa la conexión a GitHub del equipo del dueño, y el dueño crea los sitios por su cuenta. GitHub Actions queda a confirmar. |
+| 1.5.2   | 2026-11-28 | Claude (arquitecto de software) | QA-34, pedido 2: el dueño decide **no activar GitHub Actions** por ahora. La verificación previa al *push* queda solo en la máquina del técnico (DA-21, §9.4, §12). |
+
+---
+
+## 1. Propósito y alcance
+
+Este documento define **cómo** se construye el sistema descrito en los documentos 01 a 04: estilo de arquitectura, tecnologías, despliegue en Hostinger, modelo físico de datos, API, manejo de concurrencia, seguridad y operación.
+
+Lectores: el **desarrollador**, que lo implementa, y el **analista funcional** o el dueño, que deben aprobar las decisiones que afectan requerimientos (§13). Las tareas que el dueño hace en el panel de Hostinger están en el documento [06 Procedimientos en el hosting](06_procedimientos_hosting.md), escrito para él.
+
+Convención de identificadores propia de este documento, además de las del [índice](00_indice.md):
+
+| Prefijo | Significado |
+|---------|-------------|
+| `DA-nn` | Decisión de arquitectura |
+| `VP-nn` | Verificación de plataforma a hacer en la prueba técnica inicial (§11) |
+| `PA-nn` | Punto abierto de arquitectura |
+| `H-nn` | Restricción verificada de la plataforma (§2.2) |
+| `PRO-nn` | Procedimiento en el panel del hosting (documento 06) |
+
+## 2. Fuentes y datos de entrada
+
+### 2.1 Datos aportados por el responsable del proyecto y el dueño
+
+| Tema | Dato | Fuente |
+|------|------|--------|
+| Plan de hosting | Hostinger **Business Web Hosting** (compartido). | Responsable del proyecto |
+| Lenguaje del servidor | **Node.js** (preferencia del equipo). | Responsable del proyecto |
+| Framework de interfaz y lenguaje | Sin preferencia: los elige el arquitecto (DA-04, DA-05). | Responsable del proyecto |
+| Dominio | El local tendrá un dominio propio, que **está en trámite**. El sistema ocupará el dominio principal. | QA-01 |
+| Acceso al panel de Hostinger | El responsable técnico **no** tiene acceso al panel (hPanel). El **dueño hace de intermediario**: ejecuta él mismo las tareas, o las hace junto con el responsable técnico. | QA-04 |
+| Ambientes | **Dos sitios separados, con dos bases de datos diferentes**: uno de **testing** y uno de **producción**, en el mismo plan. Reemplaza la respuesta original de QA-04, que decía que solo había producción. | Responsable del proyecto (2026-11-27), confirmado por el dueño en QA-29 |
+| Datos iniciales | Los genera un **script de carga inicial** sobre una base vacía: primer gerente (con contraseña temporal que el técnico conoce, aceptado por el dueño), roles, medios de pago, sectores, 12 mesas (1 a 6 en Interior, 7 a 12 en Exterior) y configuración. La carta y los demás usuarios los carga el gerente. En testing, los mismos tipos de datos con valores del técnico, más datos inventados (04 §5, RF-ACC-10). | QA-23 |
+| Configuración | La cambia el gerente (RF-ACC-11, CU-21). Intervalo de actualización: apagado, o de 15 a 120 s, con aviso por encima de 30 (RF-COM-10). | QA-26 |
+| Tablets fijas | Enchufadas y con la pantalla siempre encendida durante el servicio (S-04). | QA-28 |
+| Publicación en producción | **Manual**: el dueño publica cada versión con **Redeploy**, incluidas las correcciones urgentes. Testing despliega solo. | QA-21 (opción c) |
+| Página de diagnóstico | **Aprobada**, como se propuso (DA-19). | QA-22 |
+| Sitios y dominio | Los dos sitios se crean ya, con producción en una dirección temporal. **No hay fecha** para el dominio propio. El QR lo genera el sistema con la dirección vigente. | QA-24 |
+| Horarios y canal | Se puede publicar **en cualquier horario**; el dueño decide cuándo. Está disponible para las tareas del panel en cualquier momento. El canal con el técnico es el habitual, sin uno fijo. | QA-25 |
+| Primer gerente | Alejandro, usuario `arouiller`. Contraseña temporal **definida por el dueño, corta**, como excepción a RNF-09 (RN-20). Debe cambiarla apenas se publica producción. | QA-31 (opción c) |
+| Carta QR | Los productos no disponibles se **marcan**, en su lugar, con la etiqueta "Agotado por hoy". Los inactivos no se muestran. | QA-16 (diseñador) |
+| Tipografías y fotos | Tipografías servidas desde el propio dominio: Inter 400, 600 y 700 y Barlow Condensed 700, en WOFF2. Fotos en dos versiones: miniatura y grande. | QA-17 y QA-18 (diseñador) |
+| Plan B de publicación | Si no se puede apagar el despliegue automático solo en producción, el técnico sube a `produccion` únicamente cuando el dueño dice "publicá". | QA-33 |
+| Permiso de cobrar | El **Cocinero ya no cobra** ni aplica descuentos (01 §4.3, RN-17). No cambia el diseño: la matriz de `src/shared/permisos.ts` se copia de la de 01 (§8). | D-1 (dueño) |
+| Tecnologías y prueba técnica | El desarrollador **confirma las tecnologías de §4 sin cambios** y hace él la prueba técnica. Sus observaciones O-1 a O-5 se incorporan. O-6 (GitHub Actions) no se activa por ahora (QA-34). | QA-19 y QA-20 (desarrollador) |
+| Repositorio y sitios | El técnico usa la conexión a GitHub ya configurada en el equipo del dueño. Los *commits* quedan a nombre de esa cuenta, y el técnico indica en el mensaje quién hizo el cambio. El dueño crea los sitios por su cuenta (PRO-01 a PRO-05). **GitHub Actions no se activa** por ahora, por decisión del dueño. | QA-34 |
+| Respaldo | Copias diarias del plan (7 días) y **una copia mensual que descarga el gerente** (RNF-12). | QA-02 |
+| Actualización automática | Cada **30 s** en comandas de barra y cocina y en los listados de mesas y de cuentas de barra (RF-COM-10). | QA-05 |
+| Volúmenes | Hasta 6 dispositivos internos en paralelo, unos 53 clientes y unas 17 cuentas abiertas a la vez, sin noches especiales (04 §4). | QA-03 |
+| Documentación de arquitectura anterior | Se descarta. Este documento no la toma como antecedente. | Responsable del proyecto |
+
+### 2.2 Restricciones verificadas de la plataforma
+
+Datos tomados de la documentación pública de Hostinger el 2026-11-27. Donde la documentación no dice algo, se indica y se agrega una verificación (§11).
+
+| # | Restricción | Fuente | Impacto en el diseño |
+|---|-------------|--------|----------------------|
+| H-01 | Node.js está disponible en los planes Business/Unlimited y Cloud. Versiones 18, 20, 22 y 24. | [Node.js overview](https://docs.hostinger.com/node.js/overview), [deploy](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/) | DA-03 |
+| H-02 | **No** se aceptan WebSockets entrantes. **No** hay procesos permanentes en segundo plano (workers, colas, timers): se detienen al desplegar o reiniciar. No se pueden abrir puertos propios ni usar Docker o Redis. | [Límites Node.js](https://www.hostinger.com/support/hostinger-node-js-limits-for-web-and-cloud-plans/) | No hay tiempo real (DA-02). Sesiones y bloqueos se guardan en MySQL. |
+| H-03 | Cada request se corta a los **120 segundos**. | Límites Node.js | Ninguna operación puede ser larga (los reportes se calculan con consultas indexadas). |
+| H-04 | Hay un límite de **120 procesos e hilos (NPROC)** y **60 *entry processes***, compartidos por todos los sitios del plan. Al superarlo, la app puede responder 503. | Límites Node.js | Una sola app, sin hilos extra, con un pool de conexiones chico (VP-05). |
+| H-05 | Si la app no recibe tráfico durante un tiempo, Hostinger la **detiene**. El request siguiente la vuelve a arrancar. La documentación no dice cuánto tiempo de inactividad ni cuánto tarda el arranque. | Node.js overview | Durante el servicio, la actualización automática mantiene la app activa. Puede afectar el primer request de la noche y el primer acceso a la carta (VP-02). |
+| H-06 | La base de datos disponible es **MySQL**. La app se conecta a `127.0.0.1:3306`; usar `localhost` falla desde Node 17 en adelante. No se informa la versión de MySQL. | [MySQL con Node.js](https://www.hostinger.com/support/connecting-a-hostinger-mysql-database-to-a-node-js-application/) | DA-06, VP-03 |
+| H-07 | Despliegue desde GitHub (con la aplicación de GitHub de Hostinger) y despliegue automático al hacer *push* a la rama conectada. Se configuran el comando de build, el archivo de entrada (`.js`, `.mjs` o `.cjs`) y el gestor de paquetes (npm, yarn o pnpm). El install y el build tienen 15 minutos cada uno; un despliegue trabado falla a los 30 minutos. No hay vuelta atrás a un *commit* anterior. | [Deployments](https://docs.hostinger.com/node.js/deployments.md), [Git deployments](https://docs.hostinger.com/node.js/git-deployments.md), [Build settings](https://docs.hostinger.com/node.js/build-settings.md) | DA-14 |
+| H-08 | Las variables de entorno se guardan cifradas, se inyectan en el build y en la ejecución, y guardarlas provoca un nuevo despliegue. Nombres: mayúsculas, números y guion bajo. | [Environment variables](https://docs.hostinger.com/node.js/environment-variables.md) | Secretos (§8). |
+| H-09 | Los archivos en `hbuilds/` y `public_html` se **sobrescriben en cada despliegue**. La documentación no indica ningún directorio para archivos persistentes subidos en ejecución. | [File structure](https://docs.hostinger.com/node.js/file-structure.md) | Las fotos de productos se guardan en la base de datos (DA-10). |
+| H-10 | Hay tareas cron para scripts Node.js, que se configuran en hPanel. El horario está en **UTC** y cada ejecución dura como máximo 30 minutos. La cantidad de tareas permitidas no está documentada para Business: Single tiene dos y "Premium y superiores", ilimitadas. | [Cron para Node.js](https://www.hostinger.com/support/how-to-run-cron-jobs-for-node-js-websites-at-hostinger/), [Cantidad de cron](https://www.hostinger.com/support/1583765-how-many-cron-jobs-can-you-set-up-in-hostinger/) | §10.3, VP-01 |
+| H-11 | Los logs de ejecución se ven **solo en hPanel**. Se guardan los del último despliegue, hasta 5.000 líneas. Hay que escribir en la consola: escribir a un archivo no queda capturado. | [Runtime logs](https://docs.hostinger.com/node.js/runtime-logs.md) | Sin acceso al panel, el técnico diagnostica con la auditoría y la página de diagnóstico (DA-19). |
+| H-12 | Business incluye copias **diarias**, que se guardan **7 días**, y **semanales**, que se guardan 6 semanas, de archivos y bases MySQL. Una base se descarga desde hPanel como `.sql.gz`. Se puede crear una copia manual como máximo una vez cada 24 horas, y puede tardar de minutos a horas. | [Daily backups](https://support.hostinger.com/en/articles/1665153-do-you-provide-daily-backups), [Descargar copias](https://www.hostinger.com/support/5981435-how-to-download-backups-at-hostinger), [Crear copias](https://www.hostinger.com/support/?p=1321) | §10.2, PRO-07, PRO-08 |
+| H-13 | La página de límites ya no muestra una columna "Business": Hostinger dice que los clientes existentes conservan sus límites. Como referencia, el plan Unlimited declara 3 GB de RAM, 2 núcleos, 50 GB de disco y bases de hasta 3 GB. | [Parámetros de planes](https://www.hostinger.com/support/6976044-parameters-and-limits-of-hosting-plans-in-hostinger/) | VP-01. El volumen estimado está muy por debajo (§6.5). |
+| H-14 | Una app puede publicarse primero en un **dominio temporal gratuito** (`*.hostingersite.com`) y conectarse después, en cualquier momento, a un dominio propio. | [Subdominios](https://docs.hostinger.com/domains/subdomains.md), [Conectar dominio a Node.js](https://www.hostinger.com/support/how-to-connect-a-custom-domain-to-a-node-js-application/) | La prueba técnica no espera el dominio (DA-20). |
+| H-15 | Los planes web incluyen **SSL sin costo**, que se instala desde hPanel y se renueva solo mientras el dominio apunte a Hostinger. Para un dominio propio conectado a una app Node.js, la documentación dice que el certificado se instala automáticamente. | [SSL](https://docs.hostinger.com/websites/ssl.md) | RNF-09, PRO-06 |
+| H-16 | Un build fallido se informa **solo en hPanel** (estado "Build failed"). No se documenta aviso por correo ni en GitHub. | Git deployments, deploy | El técnico verifica cada despliegue desde afuera (DA-21). |
+| H-17 | La conexión con GitHub se hace instalando la aplicación de GitHub de Hostinger y eligiendo a qué repositorios accede. La rama se elige en la configuración del despliegue. Un plan se conecta a **una sola cuenta de GitHub**, que usan todas sus apps Node.js. | [Creating an app](https://docs.hostinger.com/node.js/creating-an-app.md), [deploy](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/) | PRO-01 |
+| H-18 | Para probar antes de pasar a producción, Hostinger recomienda *"deploy a preview branch as a separate Node.js app on a free subdomain"*. Cada app se despliega desde su propia rama. Un subdominio es un sitio aparte. La documentación no dice explícitamente que cada app tenga sus propias variables de entorno, aunque el panel las configura por app. | [Git deployments](https://docs.hostinger.com/node.js/git-deployments.md) | DA-14, DA-22, VP-01 |
+| H-19 | Hostinger crea **automáticamente** una vista previa por cada *pull request* de GitHub, en un dominio temporal, y la borra al cerrarlo o fusionarlo. La documentación **no dice qué variables de entorno usa** (si son las del sitio, con su base de datos) ni cómo desactivarla. | [Pull request previews](https://www.hostinger.com/support/how-to-use-pull-request-previews-for-node-js-websites-in-hostinger/) | DA-23, VP-10 |
+| H-20 | **Redeploy** *"pulls the latest code from the connected branch"*: publica el **último *commit*** de la rama conectada, y no permite elegir otro. Guardar variables también vuelve a desplegar; que en ese caso publique ese mismo último *commit* es una deducción, no está escrito. Hostinger menciona que el despliegue automático se puede apagar (*"turn off auto-deployment"*), pero **no documenta dónde ni cómo** apagarlo, ni si se apaga para un solo sitio. | [Deployments](https://docs.hostinger.com/node.js/deployments.md), [Git deployments](https://docs.hostinger.com/node.js/git-deployments.md), [deploy](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/) | DA-14, §9.2, VP-11 |
+
+## 3. Drivers de arquitectura
+
+Los requerimientos y restricciones que más condicionan el diseño:
+
+| Driver | Origen | Respuesta |
+|--------|--------|-----------|
+| Hosting compartido sin tiempo real | RNF-01, P-14, H-02 | Actualización automática cada 30 s en cuatro pantallas y manual en el resto, con el servidor como única fuente de verdad (§7.1). |
+| Consistencia con pantallas desactualizadas | RNF-08, RF-COM-09, FA-DESACT | Transacciones con bloqueo de filas, versión por cuenta y restricciones únicas en la base (§7.2). |
+| Sin conexión no se opera, pero no se pierde lo cargado | RNF-02, RNF-05, CU-10 5b | El borrador del pedido queda en el dispositivo y la confirmación es idempotente (§7.3). |
+| Celular, de noche, con 4G | RNF-03, RNF-05, RNF-06, RNF-14 | Aplicación liviana de una sola página, carta QR en HTML generado en el servidor, respuestas chicas. |
+| Permisos por rol activo | RF-ACC-05, 01 §4.3 | La matriz de permisos se valida en el servidor en cada operación (§8). |
+| Auditoría de toda modificación y conservación indefinida | RNF-10, RNF-17 | Tabla de auditoría de solo escritura, en la misma transacción que la operación (§6.4). |
+| El técnico no entra al panel | QA-04, H-11, H-16 | Las tareas del panel están escritas paso a paso para el dueño (documento 06). El técnico verifica desde afuera con la página de diagnóstico. Toda versión pasa primero por el sitio de testing, y a producción la publica el dueño (DA-14, DA-19 a DA-21). |
+| Equipo chico, entrega rápida | 01 §1 ("lo antes posible") | Monolito modular en un solo repositorio, con un solo lenguaje en servidor y cliente. |
+
+## 4. Decisiones de arquitectura
+
+| ID | Decisión | Justificación | Alternativas descartadas |
+|----|----------|---------------|--------------------------|
+| DA-01 | **Monolito modular**: una sola aplicación Node.js sirve la API, la aplicación interna y la carta QR. | H-04: el límite de procesos es compartido. Una sola app es un solo despliegue, un solo proceso y una sola conexión a la base. El volumen (§6.5) no justifica separar servicios. | Separar la API del front (dos apps): más procesos y CORS, sin ninguna ventaja aquí. |
+| DA-02 | **Sin tiempo real. Actualización automática cada 30 s** (consulta periódica) en las comandas de barra y cocina y en los listados de mesas y de cuentas de barra (RF-COM-10). En esas y en las demás pantallas, el cliente también pide los datos al abrirlas, al tocar "Actualizar" y después de cada operación propia. | P-14 y H-02 (no hay WebSockets entrantes). Server-Sent Events no figura en la documentación y estaría cortado por el límite de 120 s (H-03). La consulta periódica es un request común, dentro de los límites del plan (§7.1). | WebSockets, SSE, *long polling*. |
+| DA-03 | **Node.js 24.x**. | Lo soporta Hostinger (H-01). Es la LTS con más tiempo de soporte por delante. Node 22, la versión por defecto de Hostinger, termina su soporte en abril de 2027, pocos meses después de la puesta en marcha. | Node 22 (soporte más corto). |
+| DA-04 | **TypeScript** en servidor y cliente, con un módulo `shared` de tipos, validaciones y cálculos comunes. | Hay muchas reglas sobre importes y estados (RN-06, RN-14, RN-16). Los tipos compartidos evitan que el cliente y el servidor interpreten distinto un mismo dato. Los cálculos de descuentos y de división (04 §3) se escriben una sola vez y los usan los dos. | JavaScript sin tipos. |
+| DA-05 | Cliente: **React + Vite + TanStack Query + React Router**. | TanStack Query resuelve la actualización a pedido (recargar consultas, invalidarlas después de cada operación) y trae la consulta periódica (`refetchInterval`), que RF-COM-10 pide configurable. React es el framework con el ecosistema más grande. Confirmado por el desarrollador (QA-19). React Router con `basename="/app"`. | Vue (técnicamente equivalente, con un ecosistema menor). Páginas generadas en el servidor (complicaría conservar el borrador al actualizar, RNF-05). |
+| DA-06 | **MySQL** (motor InnoDB), o **MariaDB** si es el motor que hay detrás del "MySQL" del plan (VP-03, O-2 del desarrollador), con **Kysely** como constructor de consultas tipado y driver `mysql2`. | H-06: Hostinger solo ofrece MySQL. Kysely es JavaScript puro, sin binarios nativos (importa en un build sobre hosting compartido), y soporta transacciones y `SELECT … FOR UPDATE`, que necesita §7.2. Incluye migraciones, que se registran en el código para que el build quede autocontenido. La conexión fija los tipos y la zona horaria (`supportBigNumbers`, `decimalNumbers`, `timezone: 'Z'` y `time_zone = '+00:00'`), para que los `BIGINT` y las sumas vuelvan como números y las fechas en UTC (O-3 del desarrollador). Una prueba de integración verifica los tipos que devuelve la base. Confirmado por el desarrollador (QA-19). | Un ORM con motor nativo: riesgo de compatibilidad en el build y más consumo de memoria. |
+| DA-07 | Servidor HTTP: **Express 5**. | Hostinger lo menciona entre los frameworks soportados (H-01). Es simple y muy conocido. La versión 5 captura sola los errores de las funciones `async`, así el *middleware* de errores (§7.5) no necesita envoltorios en cada ruta. Confirmado por el desarrollador (QA-19). | Fastify, NestJS: no aportan nada a este tamaño de sistema. |
+| DA-08 | **Sesiones propias en MySQL**, con *cookie* `HttpOnly`, `Secure` y `SameSite=Lax`. | H-02: no hay Redis ni memoria compartida que sobreviva a un reinicio. La sesión guarda el **rol activo** (S-01, RF-ACC-04), tal como la entidad SESION de 04. | JWT: no permite cerrar al instante la sesión de un usuario desactivado (CU-03 2a). `express-session`: adaptarla a estas reglas es más trabajo que un *middleware* propio (QA-19). |
+| DA-09 | Contraseñas con **scrypt** de `node:crypto`, en su versión asíncrona, con sal por usuario y los parámetros guardados junto al hash (así se pueden subir más adelante sin invalidar las contraseñas existentes). | RNF-09. Viene con Node, sin dependencias nativas que compilar. | argon2 y bcrypt: necesitan binarios nativos. |
+| DA-10 | Las **fotos de productos se guardan en MySQL**, en **dos versiones** generadas en el navegador al subirlas (QA-18): una **miniatura** cuadrada de 320 × 320 px, de unos 30 KB y como máximo 50 KB, para el listado de la carta, y una **foto grande** de hasta 1200 px de lado mayor y 300 KB, que se abre al tocar la miniatura. Formato WebP. Si el navegador no genera WebP (el servidor verifica el tipo que recibe), se usa JPEG. La foto es opcional. | H-09: no hay un directorio persistente documentado. Son pocas fotos (20 a 60 productos). Generar las versiones en el navegador evita bibliotecas nativas de imágenes en el servidor. La miniatura hace falta porque con 60 fotos grandes el listado no cargaría en 3 s en 4G (RNF-06). | Disco del hosting (podría perderse al desplegar). Almacenamiento externo (costo y otra cuenta). Una sola versión por foto (demasiado pesada para el listado). |
+| DA-11 | Los **importes se manejan como enteros en centavos** (`BIGINT`) en la base, la API y la lógica. El formato `1.234,50` se aplica solo al mostrarlos (RNF-13). Los precios admiten centavos (RF-CAR-03). | Evita errores de redondeo en sumas, descuentos y divisiones. Los cálculos exactos de 04 §3 (QA-06 a QA-08) se hacen con enteros. | Decimales de punto flotante. |
+| DA-12 | Las **fechas y horas se guardan en UTC**. Se muestran en `America/Argentina/Buenos_Aires`. La fecha de la jornada se calcula en hora de Argentina al abrirla y se guarda como fecha (RN-03). | Cron funciona en UTC (H-10). Así no hay ambigüedad con la medianoche. | Guardar en hora local. |
+| DA-13 | **"Pidió la cuenta" es una marca** (`pidio_cuenta`) sobre la cuenta Abierta, no un estado aparte. Se borra al cargar un pedido nuevo. | 03 §4 lo deja a criterio del arquitecto. Así la máquina de estados de la cuenta queda en Abierta, Cobrada y Anulada, igual que en 04. | Estado propio. |
+| DA-14 | **Despliegue con la integración de GitHub de Hostinger, en dos sitios** (H-18). **Testing** despliega automáticamente con cada *push* a la rama `testing`. **Producción no tiene despliegue automático** (QA-21, opción c): el técnico deja la versión en la rama `produccion` y la **publica el dueño** con **Redeploy**, que toma el último *commit* de esa rama (H-20). Una versión llega a `produccion` solo si antes estuvo en `testing`, con el mismo *commit* y verificada (§9.4), y solo cuando se va a publicar (regla de §9.2). No hay ventana de despliegue: el dueño publica cuando quiere (QA-25), y el procedimiento le recomienda hacerlo con el local cerrado o sin pedidos en curso (PRO-13). | Decisión del dueño (QA-21): ninguna versión llega a producción sin que él la publique. Como no hay vuelta atrás a un *commit*, se vuelve atrás revirtiendo en git y publicando de nuevo. Probar el mismo *commit* en el mismo servidor y con el mismo MySQL que producción detecta lo que las pruebas locales no ven. Si el panel no permite apagar el despliegue automático de un solo sitio (VP-11), se aplica el plan B de §9.2, aceptado por el dueño (QA-33). | Despliegue automático en producción (descartado por el dueño). Subir un .zip a mano: no queda registro de qué está en producción. |
+| DA-15 | **Las migraciones corren al arrancar la app**, protegidas con `GET_LOCK` de MySQL. Cada migración solo agrega, sin romper la versión anterior. | Hostinger no tiene un paso "post-despliegue" documentado, y el técnico no tiene acceso al panel ni a una consola. Arrancar es el único momento garantizado. | Correrlas a mano desde el panel (requiere al dueño en cada migración). |
+| DA-16 | La **carta QR se genera en el servidor como HTML** (sin la aplicación React), con CSS en línea y fotos con carga diferida. | RNF-06 (menos de 3 s en 4G) y RNF-07 (60 visitantes). Es solo lectura y no necesita JavaScript. | Usar la misma aplicación de una sola página: un primer acceso mucho más pesado. |
+| DA-17 | **La URL pública de la carta es `https://<dominio>/carta`**. La aplicación interna queda en `https://<dominio>/app`. La dirección base sale de la variable `PUBLIC_BASE_URL` de cada sitio, y con ella el sistema genera el QR **sin que el gerente ingrese la dirección** (RF-QR-03, QA-24). | El dominio estará libre (§2.1). Un QR único para todo el local (S-06). Producción empieza en una dirección temporal y no hay fecha para el dominio propio (QA-24). Un QR impreso con la dirección temporal deja de servir al cambiar de dirección: por eso se recomienda **no imprimirlo** hasta conectar el dominio propio (PRO-06). | Subdominios separados: más certificados y configuración, sin beneficio. Tomar la dirección del request: un acceso por la dirección temporal generaría un QR viejo. |
+| DA-18 | **Script de carga inicial que corre al arrancar** (RF-ACC-10, 04 §5, QA-23). Es código del repositorio (`src/server/db/carga_inicial/`), con un juego de datos por ambiente (`produccion` y `testing`). Al arrancar, después de las migraciones, la app lo ejecuta **una sola vez**: solo si la base no tiene usuarios, la tabla `ambiente` no registra una carga anterior y el juego de datos de su ambiente existe. Elige el juego de datos según la marca de ambiente (DA-22), en una transacción, y registra la fecha en `ambiente.carga_inicial_en`. **Producción:** los datos de 04 §5 (roles, primer gerente, medios de pago, sectores, 12 mesas y configuración), sin la carta ni otros usuarios. La contraseña temporal del primer gerente **la define el dueño** y puede ser corta (RN-20, QA-31). El script guarda solo su hash scrypt, sin aplicarle la validación de longitud de RNF-09, que sí rige para todas las demás. **El juego de datos de producción entra al repositorio recién en la versión de la puesta en marcha.** Hasta entonces, producción arranca sin usuarios y no se puede entrar. **Testing:** los mismos tipos de datos con valores del técnico, con contraseñas de al menos 8 caracteres, más datos inventados para probar (por ejemplo, una carta de prueba). | Hostinger no permite ejecutar un script a mano sin acceso al panel (QA-04), y arrancar es el único momento garantizado (igual que DA-15). Correr una sola vez y solo sobre una base vacía impide que pise datos reales. Una contraseña corta se descubre en segundos a partir de su hash. Agregar el juego de datos de producción recién al final acorta a minutos el tiempo en que ese hash está en el repositorio y el gerente existe con una contraseña corta: el dueño publica y el gerente la cambia en el mismo paso (PRO-10, RN-20). El límite de intentos de ingreso (§8) frena a quien pruebe contraseñas por la web. El dueño asumió el riesgo restante (QA-31). | Variables cargadas por el dueño en el panel (descartado en QA-23). Contraseña larga generada por el técnico (descartado en QA-31). Contraseña en texto en el repositorio. |
+| DA-19 | **Página de diagnóstico** en `/api/diagnostico`, protegida por un token propio (variable `DIAGNOSTICO_TOKEN`), que **no muestra datos del negocio**. Muestra: *commit* desplegado y hora de arranque, migraciones aplicadas, versión de MySQL, estado de la conexión a la base, últimas ejecuciones de cada tarea cron, los últimos errores del servidor (fecha, ruta y mensaje técnico) y la **cantidad de hilos y la memoria del proceso** (O-5 del desarrollador), para vigilar el límite de H-04. | El técnico no ve los logs ni el estado del build (H-11, H-16). Con esta página verifica cada despliegue y diagnostica fallas sin pedirle capturas al dueño en cada caso. Aprobada por el dueño (QA-22). | Depender siempre de capturas del panel. Darle al técnico un usuario Gerente (vería datos del negocio). |
+| DA-20 | **Dos sitios desde el comienzo.** El sitio de **testing** está en un subdominio gratuito (`….hostingersite.com`, H-14), con su base de testing, y ahí se hace la prueba técnica (§11). El sitio de **producción** se crea en el dominio temporal y se conecta al dominio propio cuando esté listo (PA-01). Su base se crea vacía y nunca recibe datos de prueba, así que la puesta en marcha no cambia de base (PRO-11). | Confirmado por el responsable del proyecto (§2.1). Separar los sitios desde el inicio evita tener que limpiar datos de prueba de producción. | Usar producción para probar hasta la puesta en marcha (riesgo de dejar restos de prueba). Esperar el dominio propio para empezar (demora la prueba técnica). |
+| DA-21 | **Validación en dos pasos.** (1) En la máquina del técnico: el mismo `npm ci` y `npm run build` que hace Hostinger, **con `NODE_ENV=production`**, y todas las pruebas contra una base del **mismo motor y versión** que el hosting. (2) En el sitio de testing: el técnico confirma en la página de diagnóstico que el *commit* está activo, que las migraciones corrieron y que no hay errores, y se prueban los recorridos afectados. Recién entonces el mismo *commit* pasa a `produccion`, el dueño lo publica y el técnico repite la verificación del diagnóstico en producción (§9.4). | Un build fallido solo se ve en el panel (H-16). El paso local evita la mayoría de los fallos. El sitio de testing detecta los que dependen del hosting real, antes de que lleguen al local. | Pasar a producción solo con pruebas locales. GitHub Actions: no se activa por ahora (QA-34). El sitio de testing ya frena un build fallido antes de producción. Se puede sumar más adelante sin cambiar nada más. |
+| DA-22 | **Marca de ambiente en cada base.** Cada sitio tiene la variable `AMBIENTE` (`testing` o `produccion`). La primera migración guarda ese valor en la tabla `ambiente` de su base. Al arrancar, si la variable no coincide con lo guardado, la app **no arranca** y deja el error en el log. El sitio de testing muestra además una franja fija "TESTING" en todas las pantallas, y su QR no debe imprimirse. | Con dos sitios y dos juegos de credenciales cargados a mano (PRO-03), un error de copia podría conectar el sitio de testing a la base de producción, y las migraciones de una versión sin pasar a producción la modificarían (DA-15). La marca también decide qué datos iniciales carga cada sitio (DA-18). La franja evita que alguien cargue operaciones reales en testing. | Confiar solo en el cuidado al cargar las variables. |
+| DA-23 | **No se usan *pull requests* en el repositorio** hasta completar VP-10. Los cambios pasan entre ramas con *merge* directo. | Hostinger crea una vista previa automática por cada *pull request* y no documenta qué variables usa (H-19). Si usa las del sitio de producción, la vista previa arrancaría contra la base de producción y correría migraciones no aprobadas (DA-15). La marca de ambiente (DA-22) no protege este caso, porque la vista previa tendría la misma variable `AMBIENTE` que producción. | Usar *pull requests* sin verificar. |
+
+## 5. Vista lógica
+
+### 5.1 Contexto
+
+```mermaid
+flowchart LR
+    subgraph Local["Local Juan Griego"]
+        M[Mozo<br/>celular]
+        B[Barman<br/>tablet de barra]
+        K[Cocinero<br/>tablet de cocina]
+        G[Gerente<br/>notebook o celular]
+        C[Cliente<br/>celular propio]
+    end
+    subgraph H["Hostinger Business (un plan)"]
+        APP[Sitio de producción<br/>API + app interna + carta QR]
+        DB[(MySQL producción)]
+        APPP[Sitio de testing<br/>misma app, franja TESTING]
+        DBP[(MySQL testing)]
+        CRON[Cron]
+        HP[hPanel]
+    end
+    GH[GitHub<br/>repositorio]
+    D[Dueño]
+    T[Responsable técnico]
+
+    M & B & K & G -- HTTPS /app y /api --> APP
+    C -- HTTPS /carta --> APP
+    APP -- 127.0.0.1:3306 --> DB
+    APPP -- 127.0.0.1:3306 --> DBP
+    CRON -- scripts de mantenimiento --> DB & DBP
+    GH -- push a produccion --> APP
+    GH -- push a testing --> APPP
+    T -- push --> GH
+    T -- /api/diagnostico --> APP & APPP
+    D -- procedimientos del documento 06 --> HP
+    D -- prueba cada versión --> APPP
+```
+
+### 5.2 Capas del servidor
+
+Cada módulo funcional (`ACC`, `CAR`, `QR`, `SAL`, `ATE`, `COM`, `COB`, `CAJ`, `REP`) se organiza en las mismas cuatro capas, más tres módulos transversales (`AUD` auditoría, `SEG` seguridad y `DIA` diagnóstico):
+
+```mermaid
+flowchart TB
+    R[Rutas HTTP<br/>validan el formato con Zod, leen la sesión]
+    P[Permisos<br/>matriz de 01 §4.3]
+    S[Servicios de aplicación<br/>un servicio por caso de uso, abre la transacción]
+    D[Dominio<br/>reglas puras: totales, estados, descuentos, división, arqueo]
+    RP[Repositorios<br/>consultas Kysely]
+    A[Auditoría]
+    R --> P --> S
+    S --> D
+    S --> RP
+    S --> A
+```
+
+Reglas de dependencia:
+
+- El **dominio** no conoce HTTP ni la base de datos: son funciones puras, que se prueban sin infraestructura. Allí viven las reglas RN-xx, las transiciones de estado de 03 §4 a §6 y los cálculos derivados de 04 §3.
+- Los **servicios** abren la transacción, bloquean las filas que van a cambiar (§7.2), aplican el dominio, escriben y auditan, todo dentro de la misma transacción.
+- Las **rutas** no tienen lógica de negocio.
+
+### 5.3 Estructura del repositorio
+
+Un solo paquete npm, para que Hostinger lo construya con un único comando de build (H-07):
+
+```text
+/
+├─ package.json            scripts: dev, build, start, test, migrate. "engines": node 24
+├─ src/
+│  ├─ shared/              tipos, esquemas Zod, permisos, importes, descuentos, división
+│  ├─ server/
+│  │  ├─ index.ts          archivo de entrada: migraciones + carga inicial + Express
+│  │  ├─ http/             app Express, middlewares (sesión, permisos, errores)
+│  │  ├─ modules/
+│  │  │  ├─ acc/ car/ qr/ sal/ ate/ com/ cob/ caj/ rep/
+│  │  │  │   ├─ routes.ts  service.ts  domain.ts  repo.ts
+│  │  ├─ audit/
+│  │  ├─ diagnostico/
+│  │  ├─ db/               conexión, tipos de tablas, migraciones/
+│  │  └─ cron/             scripts que ejecuta el cron (§10.3)
+│  └─ web/                 aplicación React (Vite)
+│     ├─ screens/          una carpeta por pantalla de 03 §7
+│     ├─ api/              cliente HTTP y consultas TanStack Query
+│     └─ theme/            variables CSS (colores, tipografías, logo)
+├─ tests/                  pruebas de integración y de punta a punta
+└─ docs/
+```
+
+Resultado del build: `dist/server/index.js` (archivo de entrada para Hostinger) y `dist/web/` (archivos estáticos que sirve Express en `/app`).
+
+### 5.4 Relación con los prototipos
+
+Los archivos de `ux/prototipos_1` son **bocetos navegables**: `dc-runtime.js` es un motor de plantillas pensado solo para verlos sin servidor. **No** se reutilizan como código. Sirven como referencia de pantallas, recorridos y estados (por ejemplo, `Estados.html` para datos desactualizados, sin conexión y sin permiso). La paleta y las tipografías de los prototipos se pasan a variables CSS en `src/web/theme/`, así el logo y la identidad definitiva (RNF-15, Q-29) se cambian en un solo lugar. Donde los prototipos no coinciden con los documentos 01 a 05, **mandan los documentos** (respuestas del diseñador, §4). Las pantallas de administración y las demás que faltan llegan en `ux/prototipos_2` (QA-18).
+
+**Tipografías (QA-17).** Se sirven **desde el propio dominio**, sin conexiones a servidores externos:
+
+| Tipografía | Pesos | Respaldo |
+|------------|-------|----------|
+| Inter | 400, 600, 700 | `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` |
+| Barlow Condensed | 700 | `"Arial Narrow", "Roboto Condensed", sans-serif` |
+
+- Son 4 archivos WOFF2, con el subconjunto latino U+0000 a U+00FF más `– — “ ” ‘ ’ … •`.
+- Se cargan con `font-display: swap` y van acompañados de su licencia (SIL Open Font License).
+- La carta QR precarga solo Inter 400 y Barlow Condensed 700 (RNF-06).
+- Los archivos tienen su *hash* en el nombre y se sirven con caché larga, como las fotos.
+
+## 6. Vista de datos
+
+### 6.1 Criterios generales
+
+- Una tabla por entidad del modelo conceptual (04), con nombres en `snake_case`, clave primaria `id BIGINT UNSIGNED AUTO_INCREMENT` y codificación `utf8mb4`.
+- Importes en centavos con `BIGINT` (DA-11). Fechas y horas con `DATETIME(3)` en UTC (DA-12).
+- No se borra nada que tenga historial (RN-15, RN-18): se usan las columnas `activo`, `estado` o `anulado`.
+- Todas las claves foráneas se declaran en la base. Se indexan las consultas de las pantallas de operación y de los reportes.
+
+### 6.2 Restricciones que implementan reglas de negocio
+
+MySQL no tiene índices únicos parciales. Para expresar "como máximo una fila abierta", se usa una **columna generada** que vale `NULL` cuando la fila no está abierta. Un índice `UNIQUE` admite muchos `NULL`. Todas estas columnas se declaran **almacenadas** (`STORED`), que funcionan igual en MySQL y en MariaDB (O-2 del desarrollador). Depende de la versión del motor (VP-03).
+
+| Regla | Implementación |
+|-------|----------------|
+| RN-01 Una sola jornada abierta | `jornada.abierta_flag` generada: `IF(estado='ABIERTA', 1, NULL)` + `UNIQUE(abierta_flag)`. |
+| RN-02 Una cuenta abierta por mesa | `cuenta.mesa_abierta` generada: `IF(estado='ABIERTA', mesa_id, NULL)` + `UNIQUE(mesa_abierta)`. |
+| CU-09 2a Nombre amistoso único en barra | `cuenta.nombre_barra_abierto` generada: `IF(estado='ABIERTA' AND tipo='BARRA', LOWER(nombre_amistoso), NULL)` + `UNIQUE`. |
+| RN-16 Un descuento por ítem | `descuento.item_vigente` generada: `IF(anulado=0, item_id, NULL)` + `UNIQUE`. |
+| RN-16 Un solo descuento sobre la cuenta | `descuento.cuenta_vigente` generada: `IF(anulado=0 AND item_id IS NULL, cuenta_id, NULL)` + `UNIQUE`. |
+| Confirmación de pedido idempotente (§7.3) | `pedido.clave_idempotencia CHAR(36)` + `UNIQUE`. |
+| Nombre de usuario único (CU-03 3a) | `UNIQUE(usuario.nombre_usuario)`. |
+| RN-06, RN-13 Precio y volumen congelados | `item.precio_unitario_centavos`, `item.volumen_ml`, `item.nombre_producto` e `item.nombre_presentacion` se copian al confirmar. Los reportes no leen el precio actual. |
+
+Las restricciones de la base son la **última barrera**: aunque dos usuarios pasen las validaciones de la aplicación a la vez, la base rechaza el segundo cambio y el servicio lo traduce a un error de conflicto (§7.2).
+
+### 6.3 Tablas
+
+Las columnas de 04 se mantienen. Esta tabla muestra solo lo que **agrega** el diseño físico.
+
+| Tabla | Agregados técnicos |
+|-------|--------------------|
+| `usuario`, `rol`, `usuario_rol` | `rol` con datos fijos: GERENTE, MOZO, BARMAN, COCINERO. `usuario.contrasena_temporal` (RF-ACC-09). |
+| `sesion` | `token_hash` (SHA-256 del token de la *cookie*), `rol_activo`, `creada_en`, `ultimo_uso_en` (no lo actualiza la consulta automática: §7.1), `cerrada_en`, `motivo_cierre` (salida, inactividad, usuario desactivado, nuevo ingreso en el mismo navegador). |
+| `intento_login` | `nombre_usuario`, `ip`, `en`, `exitoso`: limita intentos fallidos (§8). |
+| `categoria`, `producto`, `presentacion` | `producto.foto_id` → `foto`. `carta_version` (fila única) se incrementa con cada cambio de carta o disponibilidad, para el ETag de la carta QR (§7.4). |
+| `foto` | Una fila por versión: `producto_id`, `variante` (MINIATURA / GRANDE), `contenido MEDIUMBLOB`, `tipo_mime` (WebP o JPEG), `ancho`, `alto`, `hash`, `bytes`, con `UNIQUE(producto_id, variante)`. El servidor rechaza una miniatura de más de 50 KB o una foto grande de más de 300 KB (DA-10). |
+| `sector_salon`, `mesa` | — |
+| `jornada` | `fecha` (DATE, fecha local de apertura), `abierta_flag` (§6.2). |
+| `cuenta` | `version INT` (se incrementa con cada cambio: §7.2), `mesa_abierta`, `nombre_barra_abierto`, `pidio_cuenta` (DA-13). `mesa_id` puede ser `NULL` en una cuenta de mesa reabierta cuya mesa está ocupada (CU-17). |
+| `pedido` | `clave_idempotencia`, `rol_activo`. |
+| `item` | `estado`, `pendiente_en`, `preparacion_en`, `listo_en`, `entregado_en`, `anulado_en`, `anulado_por`, `motivo_anulacion`, `aviso_anulacion_descartado_en` (RF-COM-07: el aviso se guarda en el servidor, así no se pierde si se recarga la pantalla del sector), `item_origen_id` (anulación parcial, abajo). |
+| `descuento` | `tipo` (PORCENTAJE / IMPORTE), `valor` (porcentaje en centésimos de punto, por ejemplo 1250 = 12,5 %, o importe en centavos), `importe_centavos` (resultado redondeado, 04 §3), `anulado`, `anulado_en`, `anulado_por`, `motivo_anulacion` (RN-18), `item_vigente` y `cuenta_vigente` (§6.2). |
+| `pago` | `anulado`, `anulado_en`, `anulado_por`, `motivo_anulacion` (RN-18). |
+| `medio_pago`, `movimiento_caja`, `arqueo_detalle` | Igual que en 04. |
+| `auditoria` | `en`, `usuario_id`, `rol_activo`, `operacion`, `entidad`, `entidad_id`, `antes JSON`, `despues JSON`, `motivo`. Solo se insertan filas. |
+| `configuracion` | Fila única (04 CONFIGURACION), que edita el gerente (RF-ACC-11, CU-21): `inactividad_minutos` (inicial 360, RF-ACC-08), `intervalo_actualizacion_segundos` (inicial 30; `0` = apagado) y `version`. El rango del intervalo, `0` o de 15 a 120 (RF-COM-10), se valida en el servicio y además con un `CHECK` en la base, si la versión de MySQL lo aplica (VP-03). Cada cambio se audita con el valor anterior y el nuevo. |
+| `cron_ejecucion` | `tarea`, `inicio_en`, `fin_en`, `resultado`, `detalle`: registra cada ejecución de cron para el diagnóstico (DA-19). |
+| `ambiente` | Fila única con `nombre` (`testing` o `produccion`), `creado_en` y `carga_inicial_en`. La escribe la primera migración (DA-22) y la completa la carga inicial (DA-18). No se modifica después. |
+| `error_servidor` | `en`, `ruta`, `codigo`, `mensaje`, `traza`: errores 5xx (§10.1). |
+| `kysely_migration`, `kysely_migration_lock` | Las crea Kysely para las migraciones. |
+
+**Anulación parcial (CU-13 1b).** Para anular *k* unidades de un ítem de cantidad *n*, se reduce el ítem a *n − k* y se crea una fila hermana con cantidad *k* en estado Anulado, con el mismo precio congelado y una referencia `item_origen_id`. Así cada fila tiene un único estado y los reportes no necesitan casos especiales. Si el ítem original tenía un descuento por ítem, la anulación parcial se rechaza mientras el descuento exista: el descuento solo se fija al confirmar el cobro (04 DESCUENTO), y una cuenta reabierta ya tiene sus descuentos anulados (RN-18), así que este caso no se da en la operación normal.
+
+### 6.4 Auditoría
+
+- La escribe el servicio, **en la misma transacción** que la operación: si la operación se revierte, la auditoría también.
+- Cubre **toda operación que modifica datos**, además del inicio y cierre de sesión y el cambio de rol (RNF-10). La consulta automática y las lecturas no se auditan.
+- Guarda `antes` y `despues` en JSON solo con los campos que cambiaron. Nunca guarda contraseñas ni tokens.
+- El usuario de la base que usa la app tiene permiso de `INSERT` y `SELECT` sobre `auditoria`, pero no de `UPDATE` ni de `DELETE`, si el panel de Hostinger permite configurar permisos por tabla (VP-03). Si no lo permite, la regla se cumple en el código y en las pruebas.
+
+### 6.5 Volumen
+
+| Dato | Valor | Fuente |
+|------|-------|--------|
+| Dispositivos internos en paralelo | Hasta 6 | 04 §4, confirmado |
+| Cuentas abiertas a la vez | Unas 17 | 04 §4, derivado |
+| Visitantes simultáneos de la carta QR | 60 | RNF-07 |
+| Ítems por año | ≈ 190.000: 3 jornadas × 52 semanas × 80 cuentas × 15 ítems (máximos de 04 §4) | Estimado |
+
+Con unos 300 bytes por fila, incluidos índices, son unos 60 MB por año entre ítems y auditoría. Las fotos suman menos de 20 MB. Es un volumen chico para MySQL y para el espacio del plan (H-13), incluso conservando los datos indefinidamente (RNF-17). Las pantallas de operación consultan solo la jornada abierta (como mucho unas 17 cuentas abiertas), así que su tiempo de respuesta no crece con el historial. Los reportes se calculan en el momento, sin tablas de resumen. Si con los años aparecieran demoras, se agregan resúmenes por jornada al cerrarla, sin cambiar los datos de origen.
+
+## 7. Comportamiento en ejecución
+
+### 7.1 Actualización automática y a pedido
+
+- Cada pantalla de operación (mesas, cuentas de barra, detalle de cuenta, comandas) corresponde a **una sola consulta** de la API que devuelve todo lo necesario y la hora del servidor (`servidor_en`), con la que se muestra "Actualizado hace N min" (RF-COM-06).
+- **Actualización automática (RF-COM-10):** las comandas de barra y cocina y los listados de mesas y de cuentas de barra repiten su consulta cada `intervalo_actualizacion_segundos` (30 s iniciales). Cada respuesta de esas cuatro consultas incluye el intervalo vigente, así que un cambio del gerente se aplica en cada dispositivo **en su siguiente actualización** (CU-21, paso 5), sin volver a iniciar sesión. Con `0` la función se apaga, sin cambiar las pantallas: se sigue actualizando al abrir la pantalla, con el botón y después de cada operación propia. El detalle de cuenta y las demás pantallas no se actualizan solas.
+  - La actualización **no pisa lo que el usuario está haciendo** (RNF-05): los datos nuevos se muestran, pero un formulario o un borrador abierto se conserva, y las acciones en curso no se interrumpen.
+  - Las consultas automáticas llevan el encabezado `X-Actualizacion-Automatica: 1`. El servidor **no** las cuenta como actividad: no actualizan `sesion.ultimo_uso_en` (RF-ACC-08).
+  - Si la pantalla queda oculta (otra pestaña, pantalla apagada), el navegador deja de consultar. Al volver, consulta de inmediato. Por eso las tablets fijas quedan enchufadas y con la pantalla siempre encendida durante el servicio (S-04, QA-28). Como complemento, las pantallas de comandas piden al navegador que no apague la pantalla mientras están visibles (API Wake Lock, `navigator.wakeLock.request('screen')`, solo con HTTPS) y la vuelven a pedir al recuperar la visibilidad (O-4 del desarrollador). No reemplaza la regla operativa: si alguien bloquea la tablet, se apaga igual. Se verifica en VP-09.
+  - Carga estimada: 4 dispositivos cada 30 s, unas 0,13 consultas por segundo, muy por debajo de los límites del plan (H-04). Durante el servicio, estas consultas además evitan que Hostinger detenga la app por inactividad (H-05).
+- El botón **Actualizar** repite la consulta en el momento. Después de cada operación propia, el cliente marca como vencidas las consultas afectadas.
+- **Ítems nuevos (RF-COM-08):** el cliente compara los ID recibidos con los de la actualización anterior y resalta los nuevos. No hace falta estado en el servidor.
+- **Avisos de anulación (RF-COM-07):** la consulta de comandas incluye los ítems anulados de su sector que todavía no tienen `aviso_anulacion_descartado_en`. "Descartar" llama a la API y queda auditado (RNF-10).
+
+### 7.2 Concurrencia y datos desactualizados (RNF-08, RF-COM-09)
+
+Toda operación que cambia datos sigue el mismo patrón dentro de **una transacción**:
+
+1. Bloquear las filas involucradas con `SELECT … FOR UPDATE`, siempre en el mismo orden (jornada → cuenta → ítems), para evitar bloqueos mutuos.
+2. Validar el **estado vigente**, no el que vio el cliente. Por ejemplo: el ítem no está Anulado, la mesa está libre, la cuenta sigue Abierta, la jornada sigue Abierta.
+3. Si el cliente mandó la `version` de la cuenta que vio y la operación depende del total (cobro, descuentos), compararla con la vigente.
+4. Escribir, incrementar `cuenta.version` y auditar.
+5. Si algo no coincide, o la base rechaza el cambio por una restricción única (§6.2), se revierte la transacción y se responde **409** con un código y un texto que explican **qué cambió** (§7.5). El cliente muestra el mensaje y vuelve a pedir los datos de la pantalla.
+
+Casos de 02 resueltos con este patrón:
+
+| Caso | Validación |
+|------|------------|
+| CU-09 1a Mesa ocupada por otro | `UNIQUE(mesa_abierta)` → `MESA_OCUPADA`, con el ID de la cuenta existente para ofrecer abrirla. |
+| CU-11 2a Preparar un ítem anulado | Estado vigente del ítem → `ITEM_ANULADO`. |
+| CU-16 5a Cobro doble | La cuenta ya no está Abierta → `CUENTA_YA_COBRADA`. |
+| CU-16 5b Se agregaron ítems después de abrir el cobro | `version` distinta → `CUENTA_CAMBIO`, con el total nuevo. |
+| CU-10 5a Producto agotado durante el borrador | Disponibilidad vigente de cada presentación → `PRODUCTO_NO_DISPONIBLE`, con la lista de ítems a quitar del borrador. |
+| CU-18 2a Cerrar con cuentas abiertas | Consulta dentro de la transacción, con la jornada bloqueada → `HAY_CUENTAS_ABIERTAS`, con la lista. |
+
+El nivel de aislamiento es el que trae InnoDB por defecto (`REPEATABLE READ`). La protección la dan los bloqueos explícitos y las restricciones únicas.
+
+### 7.3 Borrador de pedido y pérdida de conexión (RNF-02, RNF-05, CU-10)
+
+```mermaid
+sequenceDiagram
+    actor U as Mozo
+    participant W as App (navegador)
+    participant LS as Almacenamiento local
+    participant API as Servidor
+    participant DB as MySQL
+
+    U->>W: Agrega ítems al borrador
+    W->>LS: Guarda el borrador (por usuario y cuenta) + clave de idempotencia
+    U->>W: Confirmar pedido
+    W->>API: POST /api/cuentas/{id}/pedidos (ítems, clave)
+    API->>DB: BEGIN; bloquea jornada y cuenta; valida disponibilidad
+    alt clave ya registrada
+        API-->>W: 200 con el pedido ya creado (no lo duplica)
+    else pedido nuevo
+        API->>DB: inserta el pedido y los ítems con precio y volumen congelados; audita; COMMIT
+        API-->>W: 201
+    end
+    W->>LS: Borra el borrador
+    Note over W,API: Si la respuesta no llega (sin conexión),<br/>el borrador sigue en el dispositivo y<br/>se reintenta con la MISMA clave
+```
+
+- El borrador vive solo en el dispositivo (03 §5): el servidor nunca guarda ítems en borrador.
+- La **clave de idempotencia** evita el riesgo más grave de una red móvil inestable: que el servidor haya registrado el pedido pero la respuesta no llegue, y que el reintento lo duplique en barra y cocina.
+- **Sin conexión:** el cliente detecta la caída (evento `offline` del navegador o un request fallido), muestra un aviso permanente y deshabilita los botones de operación hasta que vuelve la conexión. No hay cola de operaciones sin conexión (Q-27).
+- La actualización, sea automática o manual, no borra el borrador (RNF-05): el borrador está en el almacenamiento local, no en los datos de la consulta.
+- El borrador se guarda **por usuario**: si en una tablet compartida cambia la persona (RN-19), no ve el borrador de la anterior.
+
+### 7.4 Carta QR (RF-QR, RNF-06, RNF-07)
+
+- `GET /carta` devuelve HTML generado en el servidor con la carta vigente (RF-QR-02), con `ETag` igual a `carta_version`. Si el navegador ya tiene esa versión, recibe un 304 sin contenido.
+- Las fotos salen de `GET /carta/fotos/{hash}` con `Cache-Control: public, max-age=31536000, immutable`: el *hash* cambia si cambia la foto. En el listado va la **miniatura**, de 72 × 72 px en pantalla, con `loading="lazy"` y ancho y alto declarados. La **foto grande** se pide solo al tocar la miniatura (DA-10, QA-18). Un producto sin foto no deja hueco.
+- La carta QR no usa *cookies* ni sesión y solo muestra datos de la carta (RNF-09).
+- **Disponibilidad (QA-16, confirmado por el diseñador):**
+
+  | Caso | Cómo se muestra |
+  |------|-----------------|
+  | Producto no disponible | En su lugar, con nombre, descripción y precios atenuados y la etiqueta de texto "Agotado por hoy" |
+  | Presentación no disponible | El producto normal; esa línea atenuada, con "agotada" en lugar del precio |
+  | Categoría con todos sus productos no disponibles | Se muestra, con sus productos marcados |
+  | Producto o categoría inactivos (RN-15) | No se muestran |
+
+  La etiqueta siempre lleva texto: no depende solo del color.
+- El QR se genera en el servidor (biblioteca `qrcode`, JavaScript puro) como PNG y SVG descargables (RF-QR-03), con la URL de DA-17.
+
+### 7.5 Formato de errores de la API
+
+```json
+{ "codigo": "CUENTA_CAMBIO", "mensaje": "Se agregaron ítems a la cuenta. El total ahora es $ 12.400,00.", "datos": { "total_centavos": 1240000, "version": 7 } }
+```
+
+| HTTP | Uso |
+|------|-----|
+| 400 / 422 | Formato inválido / regla de negocio no cumplida (por ejemplo, descuento mayor que su base, RN-16). |
+| 401 | Sin sesión o sesión vencida. |
+| 403 | El rol activo no tiene permiso (RF-ACC-05), o el usuario debe cambiar su contraseña temporal (`CAMBIO_CONTRASENA_REQUERIDO`, RF-ACC-09). |
+| 409 | Datos desactualizados o conflicto (§7.2). |
+| 503 | Base de datos no disponible o límite del hosting (H-04). El cliente lo muestra como "sin conexión con el servidor". |
+
+### 7.6 Cobro (CU-16)
+
+El cobro es **una sola operación**: el cliente manda en un solo request los descuentos que armó en pantalla, los pagos (uno o varios medios), la `version` de la cuenta y la confirmación de ítems sin entregar (RN-09). El servidor, en una transacción:
+
+1. Bloquea la jornada y la cuenta, y verifica que estén Abiertas y que la `version` coincida.
+2. Recalcula los importes con las fórmulas de 04 §3, en centavos enteros:
+   1. total bruto = Σ cantidad × precio congelado de los ítems no anulados;
+   2. cada descuento por ítem (como máximo uno por ítem), sin superar el importe del ítem;
+   3. subtotal = total bruto − descuentos por ítem;
+   4. el descuento sobre la cuenta (como máximo uno), calculado sobre el subtotal y sin superarlo (QA-07);
+   5. total a cobrar = subtotal − descuento sobre la cuenta.
+
+   Un porcentaje se convierte en importe redondeando al centavo más cercano (el medio centavo, hacia arriba) y, si el redondeo supera la base, se usa la base (QA-08, RN-16). Las mismas funciones de `src/shared` calculan lo que muestra la pantalla, así el cliente y el servidor dan el mismo número.
+3. Verifica que Σ pagos = total a cobrar (RF-COB-03), que no haya recargos (RF-COB-11) y que se haya confirmado RN-09 si hay ítems sin entregar.
+4. Inserta los descuentos y los pagos, pasa la cuenta a Cobrada (con lo que la mesa queda libre gracias a §6.2) y audita.
+
+Mientras no se confirma el cobro, los descuentos solo existen en la pantalla de cobro (04: "se fija al confirmar el cobro").
+
+**División en partes iguales (RF-ATE-09, QA-06).** Es un cálculo de `src/shared` que solo se muestra: cuota base = total ÷ N, truncada al centavo (o al peso, si el total no tiene centavos), y el resto se reparte de a un centavo (o un peso) entre las primeras personas. No llega al servidor ni se guarda (RN-07).
+
+### 7.7 Reapertura de una cuenta cobrada (CU-17, RN-18)
+
+En una transacción: se bloquean la jornada (que tiene que ser la abierta, RN-10) y la cuenta (que tiene que estar Cobrada). Se marcan como anulados todos sus pagos y descuentos vigentes, con fecha, usuario y el motivo de la reapertura, y la cuenta vuelve a Abierta. Si la mesa ya tiene otra cuenta abierta, la restricción `UNIQUE(mesa_abierta)` lo detecta y la cuenta reabierta queda con `mesa_id = NULL` (02 CU-17). Todos los cálculos de caja, arqueo y reportes filtran `anulado = 0` (04 §3).
+
+## 8. Seguridad
+
+| Tema | Diseño |
+|------|--------|
+| Transporte | Solo HTTPS, con el certificado SSL del plan (H-15, PRO-06). `Strict-Transport-Security` activado. |
+| Autenticación | Usuario y contraseña. Hash scrypt con sal por usuario (DA-09). Mensaje de error genérico (CU-01 2a). Contraseñas de **al menos 8 caracteres**, sin otras exigencias (RNF-09). |
+| Contraseña temporal | Si `usuario.contrasena_temporal` está activa, la sesión solo permite cambiar la contraseña: toda otra operación responde `CAMBIO_CONTRASENA_REQUERIDO` (RF-ACC-09). La nueva tiene que ser distinta de la temporal (CU-01 2b). |
+| Primer gerente | Lo crea la carga inicial, una sola vez y solo sobre una base vacía (DA-18). Su contraseña temporal la define el dueño y puede ser corta: es la **única** excepción a RNF-09 (RN-20), y solo la acepta el script de carga inicial. Todo ingreso con contraseña temporal obliga a cambiarla por una de al menos 8 caracteres. En el repositorio se guarda solo su hash, y recién en la versión de la puesta en marcha. |
+| Configuración | Solo el rol Gerente la cambia (01 §4.3, RF-ACC-11). Un cambio en la inactividad rige desde el siguiente request de cada sesión. |
+| Intentos fallidos | Después de 5 intentos fallidos en 15 minutos para un usuario o una IP, se esperan 15 minutos (tabla `intento_login`). Los valores se pueden configurar. |
+| Sesión | Token aleatorio de 32 bytes en una *cookie* `HttpOnly`, `Secure`, `SameSite=Lax`. En la base se guarda solo su hash. Se cierra por inactividad: **6 horas** iniciales, que el gerente puede cambiar; la actualización automática no cuenta como actividad (RF-ACC-08, §7.1). También se cierra al desactivar al usuario (CU-03 2a). Si alguien inicia sesión en un navegador que ya tenía una sesión abierta, la anterior se cierra en el servidor, para cumplir RN-19 aunque la persona anterior no haya cerrado la suya. |
+| CSRF | *Cookie* `SameSite=Lax`. Además, toda operación que cambia datos exige el encabezado `X-Requested-With` y un `Origin` igual al dominio. |
+| Autorización | La matriz de 01 §4.3 está en `src/shared/permisos.ts`, como una tabla de operaciones por rol. Un *middleware* la aplica a cada ruta con el **rol activo de la sesión**, nunca con un dato que mande el cliente. La restricción de sector para Barman y Cocinero (CU-05 2a, cambio de estado de comandas) se valida en el servicio, con el sector del producto o del ítem. El cliente usa la misma tabla solo para ocultar botones (RF-ACC-05). |
+| Último gerente | CU-03: el servicio de usuarios rechaza desactivar al último gerente activo o quitarle el rol. |
+| Diagnóstico | `/api/diagnostico` exige el encabezado `Authorization: Bearer <DIAGNOSTICO_TOKEN>`, que se compara en tiempo constante. Si la variable no está cargada, la ruta no existe. No muestra datos del negocio: los mensajes de error guardados se limpian de importes, nombres y textos que cargan los usuarios (DA-19). |
+| Entradas | Todas se validan con Zod en el servidor. Las consultas son parametrizadas (Kysely). La salida HTML de la carta QR se escapa. |
+| Encabezados | `Content-Security-Policy` restrictiva, que solo permite recursos del propio dominio (las tipografías también se sirven desde él, QA-17); `X-Content-Type-Options`, `Referrer-Policy` (con `helmet`). |
+| Secretos | Credenciales de la base y token de diagnóstico en variables de entorno de Hostinger (H-08), cargadas por el dueño (PRO-03). Nunca están en el repositorio. Del primer gerente, el repositorio guarda solo el hash de la contraseña temporal (DA-18). |
+
+## 9. Vista de despliegue
+
+### 9.1 Esquema
+
+```mermaid
+flowchart TB
+    DEV[Responsable técnico] -- 1. build y pruebas locales --> DEV
+    DEV -- 2. push a testing --> GH[(GitHub<br/>arouiller/beer_house)]
+    GH -- despliegue automático --> P[Sitio de testing<br/>base de testing]
+    DEV -- 3. verifica diagnóstico y recorridos --> P
+    DEV -- 4. merge del mismo commit a produccion<br/>y aviso al dueño --> GH
+    D[Dueño] -- 5. Redeploy en el panel --> PR[Sitio de producción<br/>base de producción<br/>sin despliegue automático]
+    GH -. último commit de produccion .-> PR
+    DEV -- 6. verifica diagnóstico --> PR
+```
+
+En cada sitio, la app arranca así: comprueba la marca de ambiente (DA-22), corre las migraciones con `GET_LOCK` (DA-15) y, si no hay usuarios, hace la carga inicial (DA-18). Las tareas cron de cada sitio corren `node dist/server/cron/*.js` contra su propia base.
+
+### 9.2 Ambientes
+
+| Ambiente | Dónde | Rama | Base de datos |
+|----------|-------|------|---------------|
+| Desarrollo | Computadora del técnico, con `npm run dev` (Vite + servidor con recarga). | Ramas de trabajo | MySQL o MariaDB local, por ejemplo en Docker, con el **mismo motor y la misma versión** que el hosting (VP-03). |
+| Testing | `https://<subdominio-gratuito>.hostingersite.com` (H-14, H-18). Franja "TESTING" visible (DA-22). | `testing` | Base de testing, con datos inventados. |
+| Producción | Dominio temporal al comienzo; `https://<dominio>` cuando esté listo (PA-01). | `produccion` | Base de producción, creada vacía (DA-20). |
+
+**Cuidados con el sitio de testing**
+
+- Comparte los recursos del plan con producción (H-04). Se puede desplegar en cualquier momento (QA-25), pero las **pruebas de carga** (VP-05) se hacen con el local cerrado.
+- Nunca se copian datos de producción a testing, ni al revés.
+- Su QR no se imprime.
+- Lo usan el técnico y el dueño. El personal del local opera solo en producción.
+
+Variables de entorno: el dueño las carga **en cada sitio**, con valores distintos (PRO-03).
+
+| Variable | Testing | Producción | Quién lo define |
+|----------|---------|------------|-----------------|
+| `NODE_ENV` | `production` | `production` | Fijo. Con este valor, `npm ci` no instala las herramientas de desarrollo (TypeScript, Vite) que necesita el build. Por eso el repositorio tiene un `.npmrc` con `include=dev` (O-1 del desarrollador). |
+| `AMBIENTE` | `testing` | `produccion` | Fijo (DA-22) |
+| `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | `127.0.0.1` / `3306` | Fijo (H-06) |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Los de la base de testing | Los de la base de producción | El dueño, sin pasar los de producción al técnico |
+| `PUBLIC_BASE_URL` | Dirección del sitio de testing | Dirección pública vigente | El dueño |
+| `DIAGNOSTICO_TOKEN` | Un texto aleatorio | **Otro** texto aleatorio | El técnico los genera y se los pasa al dueño (aprobado en QA-22) |
+
+Configuración de build en Hostinger, igual en los dos sitios salvo la rama: gestor `npm`, comando `build`, archivo de entrada `dist/server/index.js`, Node 24 (PRO-01). **Testing** con despliegue automático. **Producción sin despliegue automático**: publica el dueño con **Redeploy** (QA-21, DA-14).
+
+**Regla de la rama `produccion`:** como Redeploy publica el **último *commit*** de la rama conectada (H-20), y guardar variables en producción también vuelve a desplegar, la rama `produccion` solo recibe una versión cuando el técnico le pide al dueño que la publique. Así, guardar una variable no publica por sorpresa una versión que el dueño todavía no decidió publicar.
+
+**Plan B, si el panel no permite apagar el despliegue automático solo para producción (VP-11):** se mantiene la decisión del dueño con la misma regla. El técnico hace el *merge* a `produccion` **solo cuando el dueño le dice "publicá"**, y ese *merge* publica. El control sigue siendo del dueño, pero no se ejerce con el botón: se ejerce con la orden. La otra opción documentada, desconectar el repositorio del sitio, impide volver a publicar desde GitHub, así que se descarta. El dueño aceptó este plan B (QA-33).
+
+### 9.3 Quién hace qué
+
+| Tarea | Quién | Cuándo | Procedimiento |
+|-------|-------|--------|---------------|
+| Crear los dos sitios, sus bases, sus variables y su cron | Dueño (con el técnico al lado o por llamada, si lo desea) | Una vez, al comenzar la prueba técnica | PRO-01 a PRO-05 |
+| Desplegar en testing | Técnico, con un *push* a `testing` | Cuando haga falta | — (automático, H-07) |
+| Probar una versión en testing | Técnico, y el dueño si quiere verla antes | Antes de cada publicación en producción | §9.4 |
+| Dejar lista una versión para producción | Técnico, con un *merge* del mismo *commit* a `produccion`, y aviso al dueño | Cuando la versión pasó testing | §9.4 |
+| Copia manual antes de publicar una versión con migraciones | Dueño | Antes de publicar, cuando el técnico lo avise | PRO-08 |
+| **Publicar en producción** | **Dueño**, con **Redeploy** en el panel (QA-21) | Cuando el dueño decida (QA-25). Se recomienda hacerlo con el local cerrado o sin pedidos en curso, porque publicar reinicia el sitio (RNF-11). | PRO-13 |
+| Revisar un build fallido o los logs | Dueño, que le pasa al técnico capturas o el archivo de logs | Cuando el técnico lo pida (§9.4) | PRO-09 |
+| Conectar el dominio propio y activar SSL | Dueño | Cuando el dominio esté listo | PRO-06 |
+| Preparar la carga inicial de producción (nombre, usuario y contraseña temporal del primer gerente, que define el dueño) | Técnico, con los datos que le pasa el dueño | Solo en la versión de la puesta en marcha (DA-18) | DA-18 |
+| Publicar la puesta en marcha y hacer el primer ingreso del gerente, en un solo paso | Dueño y gerente | Una vez | PRO-10, PRO-11 |
+| Copia mensual (solo producción) | Gerente | Una vez por mes | PRO-07 |
+| Reiniciar un sitio | Dueño | Solo si el técnico lo pide | PRO-12 |
+
+### 9.4 Verificación de una versión
+
+1. **Local** (técnico): `npm ci`, `npm run build` y todas las pruebas, en limpio, con Node 24, `NODE_ENV=production` y una base del mismo motor y versión que el hosting (DA-21).
+2. ***Push* a `testing`.** En `/api/diagnostico` del sitio de testing, el técnico verifica que:
+   - el *commit* que figura es el nuevo;
+   - las migraciones nuevas figuran como aplicadas;
+   - no aparecen errores nuevos;
+   - `/api/salud`, `/app` y `/carta` responden.
+
+   Después prueba en el sitio los recorridos que cambió la versión. Si a los 30 minutos sigue el *commit* anterior (el tiempo máximo de un despliegue trabado, H-07), el build falló: el técnico le pide al dueño la captura y el log (PRO-09).
+3. **Versión lista para producción:** el técnico hace *merge* del **mismo *commit*** a `produccion`. Como producción no tiene despliegue automático, todavía no se publica. El técnico le avisa al dueño qué cambia y si trae migraciones. Si trae, el dueño hace antes la copia manual (PRO-08).
+4. **Publicación:** el dueño toca **Redeploy** en el sitio de producción (PRO-13), en el momento que elija (QA-25).
+5. **Verificación en producción:** el técnico hace los mismos controles del paso 2 en el diagnóstico de producción, sin cargar datos de prueba, y confirma al dueño.
+6. **Para volver atrás:** el técnico revierte el *commit* en git y lo pasa por `testing` y `produccion`, y el dueño publica otra vez (Hostinger no permite elegir un *commit* anterior, H-07). Como las migraciones solo agregan (DA-15), la versión anterior del código funciona con la base nueva.
+
+## 10. Operación
+
+### 10.1 Logs y diagnóstico
+
+- Logs en formato JSON por la consola (H-11): request, código de respuesta, duración y errores con su traza. No se registran contraseñas ni tokens. Solo los ve el dueño en hPanel (PRO-09).
+- Como el técnico no ve esos logs, el registro duradero de qué pasó es la **auditoría** (§6.4). Los errores 5xx también se guardan en `error_servidor`, que se borra a los 90 días y se ve en la página de diagnóstico (DA-19).
+
+### 10.2 Respaldo (RNF-12)
+
+Las copias que importan son las de la **base de producción**. La base de testing tiene datos inventados y no se respalda aparte.
+
+| Copia | Quién | Retención | Cómo |
+|-------|-------|-----------|------|
+| Diaria automática de Hostinger | Hostinger | 7 días | Automática (H-12) |
+| Semanal automática de Hostinger | Hostinger | 6 semanas | Automática (H-12) |
+| **Mensual**, descargada fuera del hosting | Gerente | La que decida el dueño (se recomienda conservar todas) | PRO-07: descarga de la base en `.sql.gz` desde hPanel, guardada en la computadora del gerente y en una segunda ubicación (por ejemplo, un *pendrive* o una nube personal) |
+| Manual antes de un pase a producción con migraciones | Dueño | La de Hostinger | PRO-08 |
+
+La restauración de una copia la hace el dueño desde hPanel, guiado por el técnico. Restaurar reemplaza toda la base: si se hace durante una jornada abierta, se pierde lo cargado desde la copia. Por eso nunca se restaura en horario operativo, salvo que la base sea inutilizable.
+
+### 10.3 Tareas programadas (cron, en UTC)
+
+| Tarea | Sitio | Frecuencia | Qué hace |
+|-------|-------|------------|----------|
+| Limpieza | Los dos | Diaria, a las 12:00 UTC (09:00 en Argentina) | Borra sesiones vencidas, intentos de login de más de 30 días y errores de más de 90 días. Registra su ejecución en `cron_ejecucion`. |
+| Precalentamiento (si VP-02 lo hace necesario) | Producción | Jueves, viernes y sábados, 22:00 UTC (19:00 en Argentina) | Pide `GET /api/salud` para arrancar la app antes de que llegue el personal (H-05). Durante el servicio no hace falta, porque la actualización automática mantiene la app activa. |
+
+Las tareas las configura el dueño (PRO-05). El técnico verifica que corren en la página de diagnóstico de cada sitio.
+
+### 10.4 Salud
+
+`GET /api/salud` responde 200 si la app está viva y la base responde. No muestra datos internos.
+
+## 11. Prueba técnica inicial (verificaciones de plataforma)
+
+Antes de construir las funcionalidades, el **desarrollador** (QA-20) despliega en los dos sitios (DA-20) un esqueleto mínimo: Express + Kysely + una tabla + una pantalla React + `/carta` + `/api/diagnostico`. Las verificaciones se hacen en el **sitio de testing**, salvo las que se indican para producción, que todavía no tiene datos reales. Con él se confirma lo que la documentación de Hostinger no dice. Si alguna verificación falla, se revisa la decisión indicada antes de seguir.
+
+| ID | Verificación | Ejecuta | Qué se devuelve | Criterio de aceptación | Decisión que depende |
+|----|--------------|---------|-----------------|------------------------|----------------------|
+| VP-01 | Límites reales del plan Business (RAM, CPU, procesos, tamaño de la base, cantidad de apps Node.js y de tareas cron). | Dueño (PRO-04) | Captura de la página de recursos del plan | Alcanzan para **dos** apps Node.js (testing y producción) y tres tareas cron. | DA-01, DA-20, §10.3 |
+| VP-02 | Arranque en frío: cuánto inactivo tiene que estar la app para que la detengan y cuánto tarda el primer request. | Técnico, desde afuera | Mediciones | Primer request en menos de 5 s. Si tarda más, se activa el precalentamiento (§10.3). | RNF-05, RNF-06 |
+| VP-03 | Versión de MySQL: columnas generadas con índice `UNIQUE`, tipo `JSON` y `SELECT … FOR UPDATE`. Permisos por tabla para el usuario de la base. | Técnico (versión, en el diagnóstico). Dueño (permisos, en hPanel). | Versión. Captura de los permisos disponibles. | **MySQL 8.0.16 o superior, o MariaDB 10.6 o superior** (O-2 del desarrollador). La base local y la de las pruebas automáticas pasan a usar ese mismo motor y versión. | §6.2, §6.4, DA-06 |
+| VP-04 | Express sirve los archivos estáticos de `dist/web` y `/api` desde la misma app Node.js. | Técnico | — | La app interna y la API responden desde el mismo dominio. | DA-01 |
+| VP-05 | Carga: 6 dispositivos operando (4 con actualización automática cada 30 s) y 60 accesos simultáneos a `/carta`, con un pool de 5 conexiones a MySQL. | Técnico, desde afuera, sobre el sitio de testing y fuera del horario operativo (comparte recursos con producción). | Mediciones | Sin errores 503. Operaciones en menos de 2 s y carta en menos de 3 s, con la red limitada a 4G en el navegador. Hilos del proceso (en el diagnóstico) con margen frente al límite del plan; si es chico, se reduce `UV_THREADPOOL_SIZE`. Si Hostinger frena muchas conexiones desde una sola IP, se repite desde dos redes. | RNF-05 a RNF-07, H-04 |
+| VP-06 | La tarea cron ejecuta un script Node.js que se conecta a MySQL. | Dueño (configura, PRO-05). Técnico (verifica en el diagnóstico). | — | La limpieza aparece en `cron_ejecucion`. | §10.3 |
+| VP-07 | El certificado SSL está activo y se renueva solo. | Dueño (PRO-06). Técnico (verifica desde afuera). | — | Dirección pública con HTTPS sin advertencias en Chrome Android y Safari iOS: primero el dominio temporal, y después el propio. | RNF-09 |
+| VP-08 | Las migraciones al arrancar funcionan después de un despliegue desde GitHub. La marca de ambiente detiene la app si `AMBIENTE` no coincide con la base. | Técnico (en los dos sitios). Para probar la marca, el dueño cambia `AMBIENTE` a propósito en el sitio de testing y lo vuelve a su valor. | — | El diagnóstico muestra la migración aplicada. Con la marca cambiada, la app no arranca y el log lo explica. | DA-15, DA-22 |
+| VP-09 | La actualización automática en las tablets fijas: sigue funcionando con la pantalla encendida durante horas y retoma al volver de una pantalla apagada. | Técnico, con las tablets del local | — | Cambios visibles en 30 s o menos, durante una jornada simulada de 6 horas. La pantalla no se apaga con la pantalla de comandas abierta (Wake Lock, §7.1). | RF-COM-10, RNF-05 |
+| VP-10 | Vistas previas de *pull requests* (H-19): a qué sitio quedan asociadas, qué variables de entorno y qué base usan, y si se pueden desactivar. Se abre un *pull request* de prueba sin migraciones. | Técnico (abre el *pull request* y mira el diagnóstico de la vista previa). Dueño (captura de **Deployments** → **Open pull requests**). Se hace antes de la puesta en marcha, cuando producción todavía no tiene datos reales. | Capturas. Base y ambiente que muestra el diagnóstico de la vista previa. | Si la vista previa usa una base propia o la de testing, se pueden habilitar los *pull requests*. Si usa la de producción, se mantiene DA-23. | DA-23 |
+| VP-11 | Despliegue automático de producción: si se puede apagar **solo** para el sitio de producción y dónde (H-20). Con el despliegue automático apagado, comprobar que (a) un *merge* a `produccion` no publica, (b) **Redeploy** publica el último *commit* de `produccion` y (c) guardar una variable publica ese mismo *commit*. Se hace antes de la puesta en marcha, con versiones del esqueleto. | Dueño (busca la opción y toca Redeploy, con capturas). Técnico (hace los *merges* y mira el *commit* en el diagnóstico). | Capturas y el *commit* que muestra el diagnóstico después de cada paso | Se cumplen (a), (b) y (c). Si no se puede apagar solo para producción, rige la alternativa de §9.2. | DA-14, §9.2 |
+
+## 12. Estrategia de pruebas
+
+| Nivel | Qué cubre | Herramienta |
+|-------|-----------|-------------|
+| Unitarias de dominio | Totales y descuentos combinados, con sus bases y el redondeo al centavo (RN-16, 04 §3); división en partes iguales con resto, en centavos y en pesos (RF-ATE-09); efectivo esperado sin lo anulado; transiciones de estado de la cuenta, el ítem y la jornada; matriz de permisos. | Vitest |
+| Integración | Cada servicio contra una base MySQL real: transacciones, restricciones únicas (incluidas las de descuentos), conflictos de §7.2, idempotencia de pedidos, cobro con varios medios, reapertura con anulación de pagos y descuentos (RN-18), contraseña temporal. Carga inicial: crea los datos de 04 §5 según el ambiente, corre una sola vez y no hace nada sobre una base con datos. Configuración: rechaza valores fuera de rango y audita el cambio. | Vitest + MySQL de prueba |
+| Concurrencia | Dos aperturas simultáneas de la misma mesa, dos cobros simultáneos, preparar un ítem que se acaba de anular. | Pruebas de integración en paralelo |
+| Punta a punta | Recorrido de una noche (03 §1): abrir jornada, mesa, pedido, comanda (con la actualización automática), entrega, cobro, cierre con arqueo. En el tamaño de pantalla de un celular. | Playwright |
+| Build | El mismo `npm ci` + `npm run build` que hace Hostinger, en limpio y con `NODE_ENV=production`, antes de cada *push* a `testing` o `produccion` (DA-21). | Script local |
+
+## 13. Puntos abiertos de arquitectura
+
+| ID | Tema | Pregunta o acción | Mientras tanto |
+|----|------|-------------------|----------------|
+| PA-01 | Dominio | El dominio está en trámite (QA-01), sin fecha estimada (QA-24). Falta su nombre para `PUBLIC_BASE_URL`, el certificado y el QR. | Se trabaja con el dominio temporal (DA-20). El QR no se imprime hasta conectar el dominio propio (DA-17). |
+| PA-06 | Plataforma | Las verificaciones VP-01 a VP-11 están pendientes. | Las decisiones afectadas están señaladas en §11. |
+| PA-08 | *Pull requests* | Hasta VP-10 no se sabe qué base usan las vistas previas automáticas (H-19). | No se usan *pull requests* (DA-23). |
+
+### 13.1 Puntos resueltos
+
+| ID | Resolución | Versión |
+|----|------------|---------|
+| PA-02 | El respaldo queda en 7 días, más la copia mensual del gerente (QA-02, RNF-12, §10.2). | 1.1.0 |
+| PA-03 | Actualización automática cada 30 s en cuatro pantallas (QA-05, RF-COM-10, §7.1). | 1.1.0 |
+| PA-04 | Redondeo de la división definido (QA-06, RF-ATE-09, §7.6). | 1.1.0 |
+| PA-05 | Volúmenes confirmados (QA-03, 04 §4, §6.5). | 1.1.0 |
+| PA-07 | Operación sin acceso al panel: el dueño publica producción a mano (QA-21), aprueba el diagnóstico (QA-22), crea ya los dos sitios (QA-24), publica en cualquier horario (QA-25) y define la contraseña del primer gerente (QA-31). | 1.4.0 |
+| PA-09 | El desarrollador confirma las tecnologías sin cambios (QA-19) y hace la prueba técnica (QA-20), en dos fases: esqueleto sin depender del panel, y verificaciones con los sitios creados. Los resultados van a `exchanges/resultados_prueba_tecnica_beer_house.md`. | 1.5.0 |

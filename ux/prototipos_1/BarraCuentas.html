@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuentas de barra · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15110E}
+a{color:#F2A93B}a:hover{color:#FFC56B}
+input::placeholder{color:#9A8E80}
+</style>
+<style>#dc-root > *{margin-left:auto;margin-right:auto}</style>
+<style>@media (max-width: 430px){#dc-root > div{width:100% !important;height:100dvh !important}#dc-root > div > div[style*="height: 844px"]{height:100% !important}}</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #15110E; color: #F5EFE6; font-family: Inter, system-ui, sans-serif; overflow: hidden; position: relative; display: flex; flex-direction: column">
+
+  <header style="padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 12px; background: #1A1511; border-bottom: 1px solid #332A23">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">Barra</h1>
+      <button type="button" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid #40362D; background: #221C17; color: #F5EFE6; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer">
+        <span style="width: 26px; height: 26px; border-radius: 13px; background: #9DB8FF; color: #111A33; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">L</span>
+        Leo · Barman
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+    </div>
+    <div role="tablist" aria-label="Vista de barra" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: #221C17">
+      <span role="tab" aria-selected="true" style="height: 44px; border-radius: 10px; background: #F5EFE6; color: #15110E; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">Cuentas · 4</span>
+      <a href="Comandas.html" role="tab" style="height: 44px; border-radius: 10px; color: #D9CFC3; font-size: 15px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px">Comandas <span style="padding: 2px 8px; border-radius: 10px; background: #F2A93B; color: #1A1208; font-size: 12px">5</span></a>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <span style="font-size: 14px; font-weight: 600; color: #D9CFC3">{{ refreshedLabel }}</span>
+      <button type="button" onClick="{{ refresh }}" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid #F2A93B; background: transparent; color: #F2A93B; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 4v5h-5"></path></svg>
+        Actualizar
+      </button>
+    </div>
+  </header>
+
+  <main style="flex-grow: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{ cuentas }}" as="c" hint-placeholder-count="4">
+      <a href="Cuenta.html" style="{{ c.style }}">
+        <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 18px; font-weight: 700">{{ c.name }}</span>
+          <span style="font-size: 13px; color: #B9AD9F">{{ c.meta }}</span>
+          <sc-if value="{{ c.ready }}" hint-placeholder-val="{{ false }}">
+            <span style="align-self: flex-start; margin-top: 2px; padding: 3px 8px; border-radius: 8px; background: #5ED3C3; color: #0E2522; font-size: 12px; font-weight: 700">{{ c.readyLabel }}</span>
+          </sc-if>
+        </div>
+        <span style="font-size: 18px; font-weight: 700">{{ c.total }}</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B9AD9F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </a>
+    </sc-for>
+    <a href="Jornada.html" style="margin-top: 6px; min-height: 52px; border-radius: 14px; border: 1px solid #40362D; color: #D9CFC3; font-size: 15px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path></svg>
+      Disponibilidad de productos de barra
+    </a>
+  </main>
+
+  <footer style="padding: 12px 16px 20px; background: #1A1511; border-top: 1px solid #332A23">
+    <button type="button" onClick="{{ openSheet }}" style="width: 100%; height: 60px; border-radius: 14px; border: 0; background: #F2A93B; color: #1A1208; font-size: 18px; font-weight: 700; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      Nueva cuenta de barra
+    </button>
+  </footer>
+
+  <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(8,6,4,0.72); display: flex; flex-direction: column; justify-content: flex-end">
+      <div role="dialog" aria-label="Nueva cuenta de barra" style="background: #221C17; border-radius: 22px 22px 0 0; border-top: 1px solid #40362D; padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 14px">
+        <div style="align-self: center; width: 44px; height: 5px; border-radius: 3px; background: #4A3F35"></div>
+        <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px">Nueva cuenta de barra</h2>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600; color: #D9CFC3">¿Cómo lo reconocés?
+          <input type="text" value="{{ name }}" onChange="{{ onName }}" placeholder="Nombre, seña o banqueta" style="{{ inputStyle }}">
+        </label>
+        <sc-if value="{{ dup }}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 14px; color: #FF9C8E">Ya hay una cuenta “{{ name }}” abierta. Elegí otro nombre.</span>
+        </sc-if>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{ sugg }}" as="g" hint-placeholder-count="5">
+            <button type="button" onClick="{{ g.pick }}" style="min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid #4A3F35; background: transparent; color: #D9CFC3; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer">{{ g.label }}</button>
+          </sc-for>
+        </div>
+        <span style="font-size: 13px; color: #B9AD9F">Podés cambiar el nombre después, mientras la cuenta esté abierta.</span>
+        <sc-if value="{{ canOpen }}" hint-placeholder-val="{{ true }}">
+          <a href="Pedido.html" style="height: 58px; border-radius: 14px; background: #F2A93B; color: #1A1208; font-size: 18px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Abrir y cargar pedido</a>
+        </sc-if>
+        <sc-if value="{{ cantOpen }}" hint-placeholder-val="{{ false }}">
+          <span style="height: 58px; border-radius: 14px; background: #2C251F; color: #8C8073; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center">Abrir y cargar pedido</span>
+        </sc-if>
+        <button type="button" onClick="{{ closeSheet }}" style="height: 50px; border-radius: 14px; border: 1px solid #40362D; background: transparent; color: #F5EFE6; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer">Cancelar</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const raw = [
+      { name: 'Lucas', meta: 'Abierta 20:40 · 6 ítems', total: '$ 19.100', ready: 1 },
+      { name: 'Gorra roja', meta: 'Abierta 21:55 · 3 ítems', total: '$ 9.700', ready: 0 },
+      { name: 'Banqueta 3', meta: 'Abierta 22:20 · 2 ítems', total: '$ 7.000', ready: 0 },
+      { name: 'Chica del libro', meta: 'Abierta 22:48 · 1 ítem', total: '$ 3.500', ready: 0 }
+    ];
+    const name = s.name == null ? 'Lucas' : s.name;
+    const dup = raw.some((r) => r.name.toLowerCase() === name.trim().toLowerCase());
+    const canOpen = name.trim().length > 0 && !dup;
+    return {
+      cuentas: raw.map((c) => ({
+        ...c, ready: c.ready > 0, readyLabel: c.ready + ' listo',
+        style: 'min-height: 76px; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; background: #221C17; border: 2px solid ' + (c.ready ? '#5ED3C3' : '#221C17') + '; color: #F5EFE6; text-decoration: none; display: flex; align-items: center; gap: 12px'
+      })),
+      refreshedLabel: s.refreshed ? 'Actualizado recién' : 'Actualizado hace 3 min',
+      refresh: () => this.setState({ refreshed: true }),
+      sheetOpen: !!s.sheet,
+      openSheet: () => this.setState({ sheet: true }),
+      closeSheet: () => this.setState({ sheet: false }),
+      name, onName: (e) => this.setState({ name: e.target.value }),
+      dup, canOpen, cantOpen: !canOpen,
+      inputStyle: 'height: 56px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 2px solid ' + (dup ? '#FF8A7A' : '#40362D') + '; background: #1A1511; color: #F5EFE6; font-size: 18px; font-family: inherit',
+      sugg: ['Banqueta 1', 'Banqueta 2', 'Banqueta 4', 'Banqueta 5'].map((g) => ({ label: g, pick: () => this.setState({ name: g }) }))
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

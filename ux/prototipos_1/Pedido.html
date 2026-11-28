@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toma de pedido · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15110E}
+a{color:#F2A93B}a:hover{color:#FFC56B}
+input::placeholder{color:#9A8E80}
+</style>
+<style>#dc-root > *{margin-left:auto;margin-right:auto}</style>
+<style>@media (max-width: 430px){#dc-root > div{width:100% !important;height:100dvh !important}#dc-root > div > div[style*="height: 844px"]{height:100% !important}}</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #15110E; color: #F5EFE6; font-family: Inter, system-ui, sans-serif; overflow: hidden; position: relative; display: flex; flex-direction: column">
+
+  <header style="padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 10px; background: #1A1511; border-bottom: 1px solid #332A23">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <a href="Cuenta.html" style="display: flex; align-items: center; gap: 4px; min-height: 44px; padding-right: 8px; color: #F2A93B; font-size: 16px; font-weight: 600; text-decoration: none">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        Mesa 4
+      </a>
+      <span style="font-size: 13px; color: #B9AD9F">Ronda 3 · borrador</span>
+    </div>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">Nuevo pedido</h1>
+    <div style="position: relative">
+      <label for="buscar" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar producto</label>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B9AD9F" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 14px; top: 14px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <input id="buscar" type="search" placeholder="Buscar producto" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px 0 44px; border-radius: 12px; border: 1px solid #40362D; background: #221C17; color: #F5EFE6; font-size: 16px; font-family: inherit">
+    </div>
+    <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px">
+      <sc-for list="{{ cats }}" as="c" hint-placeholder-count="6">
+        <button type="button" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.name }}</button>
+      </sc-for>
+    </div>
+  </header>
+
+  <main style="flex-grow: 1; overflow-y: auto; padding: 12px 16px 100px; display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{ products }}" as="p" hint-placeholder-count="4">
+      <div style="{{ p.cardStyle }}">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+          <span style="font-size: 17px; font-weight: 700">{{ p.name }}</span>
+          <sc-if value="{{ p.off }}" hint-placeholder-val="{{ false }}">
+            <span style="flex-shrink: 0; padding: 3px 8px; border-radius: 8px; background: #3A1F1B; color: #FFB1A6; font-size: 12px; font-weight: 700">No disponible</span>
+          </sc-if>
+        </div>
+        <span style="font-size: 13px; color: #B9AD9F">{{ p.desc }}</span>
+        <sc-if value="{{ p.on }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px">
+            <sc-for list="{{ p.pres }}" as="pr" hint-placeholder-count="2">
+              <button type="button" onClick="{{ pr.add }}" style="{{ pr.style }}">
+                <span style="font-size: 14px; font-weight: 600">{{ pr.name }}</span>
+                <span style="font-size: 15px; font-weight: 700">{{ pr.price }}</span>
+                <sc-if value="{{ pr.inDraft }}" hint-placeholder-val="{{ false }}">
+                  <span style="position: absolute; top: -8px; right: -8px; min-width: 24px; height: 24px; border-radius: 12px; background: #F2A93B; color: #1A1208; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{ pr.qty }}</span>
+                </sc-if>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </main>
+
+  <div style="position: absolute; left: 12px; right: 12px; bottom: 16px">
+    <button type="button" onClick="{{ openDraft }}" style="width: 100%; height: 64px; border-radius: 16px; border: 0; background: #F2A93B; color: #1A1208; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; box-shadow: 0 8px 24px rgba(0,0,0,0.5)">
+      <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px">
+        <span style="font-size: 13px; font-weight: 600">{{ countLabel }}</span>
+        <span style="font-size: 20px; font-weight: 800">{{ subtotal }}</span>
+      </span>
+      <span style="font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 6px">Revisar y confirmar
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"></path></svg>
+      </span>
+    </button>
+  </div>
+
+  <sc-if value="{{ draftOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(8,6,4,0.72); display: flex; flex-direction: column; justify-content: flex-end">
+      <div role="dialog" aria-label="Pedido en borrador" style="max-height: 760px; background: #221C17; border-radius: 22px 22px 0 0; border-top: 1px solid #40362D; padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="align-self: center; width: 44px; height: 5px; border-radius: 3px; background: #4A3F35"></div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px">Pedido · Mesa 4</h2>
+          <span style="font-size: 13px; color: #B9AD9F">Todavía no se envió</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; overflow-y: auto">
+          <sc-for list="{{ draft }}" as="d" hint-placeholder-count="3">
+            <div style="padding: 12px; border-radius: 14px; background: #2C251F; display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-size: 16px; font-weight: 700">{{ d.label }}</span>
+                  <span style="font-size: 13px; color: #B9AD9F">{{ d.line }}</span>
+                </span>
+                <button type="button" aria-label="Restar uno" onClick="{{ d.dec }}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #5A4D40; background: transparent; color: #F5EFE6; font-size: 22px; font-weight: 700; font-family: inherit; cursor: pointer">−</button>
+                <span style="min-width: 24px; text-align: center; font-size: 18px; font-weight: 800">{{ d.qty }}</span>
+                <button type="button" aria-label="Sumar uno" onClick="{{ d.inc }}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #5A4D40; background: transparent; color: #F5EFE6; font-size: 22px; font-weight: 700; font-family: inherit; cursor: pointer">+</button>
+              </div>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #B9AD9F">Observación (opcional)
+                <input type="text" value="{{ d.obs }}" onChange="{{ d.onObs }}" placeholder="Ej.: sin cebolla" style="height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #40362D; background: #1A1511; color: #F5EFE6; font-size: 15px; font-family: inherit">
+              </label>
+            </div>
+          </sc-for>
+          <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+            <p style="margin: 0; padding: 20px; text-align: center; color: #B9AD9F">El pedido está vacío. Agregá productos desde la carta.</p>
+          </sc-if>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px; color: #D9CFC3; padding: 0 4px">
+          <span>{{ routing }}</span>
+          <span style="font-weight: 700; color: #F5EFE6">Subtotal {{ subtotal }}</span>
+        </div>
+        <a href="Cuenta.html" style="height: 60px; border-radius: 14px; background: #F2A93B; color: #1A1208; font-size: 18px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Confirmar y enviar</a>
+        <button type="button" onClick="{{ closeDraft }}" style="height: 50px; border-radius: 14px; border: 1px solid #40362D; background: transparent; color: #F5EFE6; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer">Seguir agregando</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const fmt = (n) => '$ ' + n.toLocaleString('es-AR');
+    const catNames = ['Tiradas', 'Otras bebidas', 'Hamburguesas', 'Pizzas', 'Empanadas', 'Papas'];
+    const P = [
+      { id: 'ipa', cat: 'Tiradas', sec: 'barra', name: 'IPA', desc: 'Amarga y aromática', pres: [['m', 'Media pinta', 2500], ['p', 'Pinta', 3500]] },
+      { id: 'honey', cat: 'Tiradas', sec: 'barra', name: 'Honey', desc: 'Suave, con miel', pres: [['m', 'Media pinta', 2500], ['p', 'Pinta', 3500]] },
+      { id: 'golden', cat: 'Tiradas', sec: 'barra', name: 'Golden', desc: 'Rubia liviana', pres: [['m', 'Media pinta', 2300], ['p', 'Pinta', 3200]] },
+      { id: 'stout', cat: 'Tiradas', sec: 'barra', name: 'Stout', desc: 'Se terminó el barril', off: true, pres: [['m', 'Media pinta', 2600], ['p', 'Pinta', 3700]] },
+      { id: 'gas', cat: 'Otras bebidas', sec: 'barra', name: 'Gaseosa', desc: '500 ml', pres: [['u', 'Botella', 1800]] },
+      { id: 'agua', cat: 'Otras bebidas', sec: 'barra', name: 'Agua', desc: 'Con o sin gas', pres: [['u', 'Botella', 1200]] },
+      { id: 'vino', cat: 'Otras bebidas', sec: 'barra', name: 'Vino tinto', desc: 'Malbec de la casa', pres: [['c', 'Copa', 3000], ['b', 'Botella', 12000]] },
+      { id: 'hclas', cat: 'Hamburguesas', sec: 'cocina', name: 'Hamburguesa clásica', desc: 'Con lechuga, tomate y cebolla', pres: [['u', 'Agregar', 8500]] },
+      { id: 'hdoble', cat: 'Hamburguesas', sec: 'cocina', name: 'Doble cheddar', desc: 'Doble medallón y panceta', pres: [['u', 'Agregar', 10500]] },
+      { id: 'muzza', cat: 'Pizzas', sec: 'cocina', name: 'Muzzarella', desc: '', pres: [['e', 'Entera', 9000], ['m', 'Media', 5000]] },
+      { id: 'espec', cat: 'Pizzas', sec: 'cocina', name: 'Especial', desc: 'Sin stock por hoy', off: true, pres: [['e', 'Entera', 11000]] },
+      { id: 'ecarne', cat: 'Empanadas', sec: 'cocina', name: 'Carne', desc: 'Cortada a cuchillo', pres: [['u', 'Unidad', 1300], ['d', 'Docena', 14000]] },
+      { id: 'ejyq', cat: 'Empanadas', sec: 'cocina', name: 'Jamón y queso', desc: '', pres: [['u', 'Unidad', 1300], ['d', 'Docena', 14000]] },
+      { id: 'papas', cat: 'Papas', sec: 'cocina', name: 'Papas fritas', desc: '', pres: [['c', 'Chicas', 3000], ['g', 'Grandes', 4200]] },
+      { id: 'pcp', cat: 'Papas', sec: 'cocina', name: 'Cheddar y panceta', desc: '', pres: [['u', 'Agregar', 5500]] }
+    ];
+    const byKey = {};
+    P.forEach((p) => p.pres.forEach(([pid, pn, price]) => { byKey[p.id + ':' + pid] = { p, pn, price }; }));
+    const draft = s.draft || { 'ipa:p': { qty: 2, obs: '' }, 'hclas:u': { qty: 1, obs: 'sin cebolla' } };
+    const setDraft = (d) => this.setState({ draft: d });
+    const add = (k) => { const cur = draft[k] || { qty: 0, obs: '' }; setDraft({ ...draft, [k]: { ...cur, qty: cur.qty + 1 } }); };
+    const cat = s.cat || 'Tiradas';
+
+    const cats = catNames.map((n) => ({
+      name: n,
+      pick: () => this.setState({ cat: n }),
+      style: 'flex-shrink: 0; height: 40px; padding: 0 14px; border-radius: 20px; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; ' + (n === cat ? 'background: #F5EFE6; color: #15110E; border: 1px solid #F5EFE6' : 'background: transparent; color: #D9CFC3; border: 1px solid #4A3F35')
+    }));
+
+    const products = P.filter((p) => p.cat === cat).map((p) => ({
+      name: p.name, desc: p.desc || (p.sec === 'barra' ? 'Se prepara en barra' : 'Se prepara en cocina'),
+      off: !!p.off, on: !p.off,
+      cardStyle: 'padding: 14px; border-radius: 16px; display: flex; flex-direction: column; gap: 4px; ' + (p.off ? 'background: #1A1511; border: 1px dashed #40362D; color: #A89C8E' : 'background: #221C17; border: 1px solid #332A23'),
+      pres: p.pres.map(([pid, pn, price]) => {
+        const k = p.id + ':' + pid; const q = draft[k] ? draft[k].qty : 0;
+        return {
+          name: pn, price: fmt(price), inDraft: q > 0, qty: q, add: () => add(k),
+          style: 'position: relative; flex: 1 1 120px; min-height: 56px; padding: 8px 12px; border-radius: 12px; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; color: #F5EFE6; ' + (q > 0 ? 'background: #3D2C12; border: 2px solid #F2A93B' : 'background: #2C251F; border: 2px solid #2C251F')
+        };
+      })
+    }));
+
+    const keys = Object.keys(draft).filter((k) => draft[k].qty > 0);
+    let total = 0, count = 0, barra = 0, cocina = 0;
+    const list = keys.map((k) => {
+      const { p, pn, price } = byKey[k]; const d = draft[k];
+      total += price * d.qty; count += d.qty;
+      if (p.sec === 'barra') barra += d.qty; else cocina += d.qty;
+      return {
+        label: p.name + (pn === 'Agregar' ? '' : ' · ' + pn),
+        line: fmt(price) + ' c/u · ' + (p.sec === 'barra' ? 'Barra' : 'Cocina'),
+        qty: d.qty, obs: d.obs,
+        inc: () => setDraft({ ...draft, [k]: { ...d, qty: d.qty + 1 } }),
+        dec: () => setDraft({ ...draft, [k]: { ...d, qty: d.qty - 1 } }),
+        onObs: (e) => setDraft({ ...draft, [k]: { ...d, obs: e.target.value } })
+      };
+    });
+    return {
+      cats, products, draft: list, empty: list.length === 0,
+      subtotal: fmt(total),
+      countLabel: count === 1 ? '1 ítem en el pedido' : count + ' ítems en el pedido',
+      routing: 'Va a barra: ' + barra + ' · cocina: ' + cocina,
+      draftOpen: !!s.open,
+      openDraft: () => this.setState({ open: true }),
+      closeDraft: () => this.setState({ open: false })
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

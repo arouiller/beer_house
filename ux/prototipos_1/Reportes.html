@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reportes · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15110E}
+a{color:#F2A93B}a:hover{color:#FFC56B}
+select{appearance:none}
+</style>
+<style>#dc-root > *{margin-left:auto;margin-right:auto}</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div style="min-height: 1000px; background: #15110E; color: #F5EFE6; font-family: Inter, system-ui, sans-serif">
+
+  <nav aria-label="Gerencia" style="background: #1A1511; border-bottom: 1px solid #332A23">
+    <div style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px">
+      <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 26px">Juan Griego</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 4px">
+        <a href="Jornada.html" style="padding: 10px 14px; border-radius: 10px; color: #D9CFC3; font-size: 15px; font-weight: 600; text-decoration: none">Jornada</a>
+        <a href="Mesas.html" style="padding: 10px 14px; border-radius: 10px; color: #D9CFC3; font-size: 15px; font-weight: 600; text-decoration: none">Mesas</a>
+        <a href="BarraCuentas.html" style="padding: 10px 14px; border-radius: 10px; color: #D9CFC3; font-size: 15px; font-weight: 600; text-decoration: none">Barra</a>
+        <a href="Reportes.html" aria-current="page" style="padding: 10px 14px; border-radius: 10px; background: #2C251F; color: #F5EFE6; font-size: 15px; font-weight: 600; text-decoration: none">Reportes</a>
+        <span style="padding: 10px 14px; border-radius: 10px; color: #D9CFC3; font-size: 15px; font-weight: 600">Administración ▾</span>
+      </div>
+      <span style="margin-left: auto; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid #40362D; background: #221C17; font-size: 14px; font-weight: 600; display: flex; align-items: center">Ana · Gerente</span>
+    </div>
+  </nav>
+
+  <div style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 22px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Reportes</h1>
+        <span style="font-size: 14px; color: #B9AD9F">Solo cuentas cobradas, sin ítems anulados. Ventas netas de descuentos.</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #D9CFC3">Desde
+          <select style="height: 46px; padding: 0 14px; border-radius: 10px; border: 1px solid #40362D; background: #221C17; color: #F5EFE6; font-size: 15px; font-family: inherit"><option>Jue 26/11/2026</option></select>
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #D9CFC3">Hasta
+          <select style="height: 46px; padding: 0 14px; border-radius: 10px; border: 1px solid #40362D; background: #221C17; color: #F5EFE6; font-size: 15px; font-family: inherit"><option>Jue 26/11/2026</option></select>
+        </label>
+        <button type="button" style="height: 46px; padding: 0 16px; border-radius: 10px; border: 1px solid #5A4D40; background: transparent; color: #F5EFE6; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">Exportar CSV</button>
+      </div>
+    </div>
+
+    <div role="tablist" aria-label="Tipo de reporte" style="display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid #332A23; padding-bottom: 10px">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+        <button type="button" role="tab" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ isVentas }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+          <div style="padding: 18px; border-radius: 16px; background: #221C17; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; color: #B9AD9F">Ventas netas</span><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px; line-height: 1">$ 511.300</span></div>
+          <div style="padding: 18px; border-radius: 16px; background: #221C17; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; color: #B9AD9F">Cuentas cobradas</span><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px; line-height: 1">31</span></div>
+          <div style="padding: 18px; border-radius: 16px; background: #221C17; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; color: #B9AD9F">Ticket promedio</span><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px; line-height: 1">$ 16.494</span></div>
+          <div style="padding: 18px; border-radius: 16px; background: #221C17; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; color: #B9AD9F">Descuentos de cortesía</span><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px; line-height: 1">$ 7.000</span></div>
+        </div>
+        <section style="padding: 20px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 700">Ventas por franja horaria</h2>
+          <div role="img" aria-label="Ventas por hora: pico a las 22 con 121.500 pesos" style="height: 240px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; align-items: end">
+            <sc-for list="{{ horas }}" as="h" hint-placeholder-count="7">
+              <div style="height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px">
+                <span style="font-size: 13px; font-weight: 700">{{ h.label }}</span>
+                <div style="{{ h.bar }}"></div>
+                <span style="font-size: 13px; color: #B9AD9F">{{ h.hora }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+        <section style="padding: 20px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 700">Por medio de pago</h2>
+          <sc-for list="{{ medios }}" as="m" hint-placeholder-count="5">
+            <div style="display: grid; grid-template-columns: 140px minmax(0, 1fr) 110px; gap: 12px; align-items: center; font-size: 15px">
+              <span style="color: #D9CFC3">{{ m.name }}</span>
+              <div style="height: 12px; border-radius: 6px; background: #2C251F"><div style="{{ m.bar }}"></div></div>
+              <span style="text-align: right; font-weight: 700">{{ m.amt }}</span>
+            </div>
+          </sc-for>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isTop }}" hint-placeholder-val="{{ false }}">
+      <section style="padding: 20px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 700">Productos más vendidos</h2>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <span style="padding: 8px 12px; border-radius: 16px; background: #F5EFE6; color: #15110E; font-size: 13px; font-weight: 700">Por cantidad</span>
+            <span style="padding: 8px 12px; border-radius: 16px; border: 1px solid #4A3F35; color: #D9CFC3; font-size: 13px; font-weight: 600">Por importe</span>
+            <span style="padding: 8px 12px; border-radius: 16px; border: 1px solid #4A3F35; color: #D9CFC3; font-size: 13px; font-weight: 600">Categoría: todas ▾</span>
+          </div>
+        </div>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px">
+            <thead><tr style="text-align: left; color: #B9AD9F; font-size: 13px"><th scope="col" style="padding: 10px; width: 40px">#</th><th scope="col" style="padding: 10px">Producto</th><th scope="col" style="padding: 10px">Categoría</th><th scope="col" style="padding: 10px; text-align: right">Cantidad</th><th scope="col" style="padding: 10px; text-align: right">Importe bruto</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ top }}" as="p" hint-placeholder-count="8">
+                <tr style="border-top: 1px solid #332A23"><td style="padding: 12px 10px; color: #B9AD9F">{{ p.n }}</td><th scope="row" style="padding: 12px 10px; text-align: left; font-weight: 600">{{ p.name }}</th><td style="padding: 12px 10px; color: #D9CFC3">{{ p.cat }}</td><td style="padding: 12px 10px; text-align: right; font-weight: 700">{{ p.qty }}</td><td style="padding: 12px 10px; text-align: right">{{ p.amt }}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ isLitros }}" hint-placeholder-val="{{ false }}">
+      <section style="padding: 20px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 700">Litros por variedad</h2>
+          <span style="font-size: 15px; color: #D9CFC3">Total <strong style="color: #F5EFE6">91 L</strong></span>
+        </div>
+        <sc-for list="{{ litros }}" as="l" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 80px; gap: 12px; align-items: center">
+            <span style="font-size: 16px; font-weight: 700">{{ l.name }}</span>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <div style="height: 22px; border-radius: 6px; background: #2C251F; display: flex; overflow: hidden"><div style="{{ l.barP }}"></div><div style="{{ l.barM }}"></div></div>
+              <span style="font-size: 12px; color: #B9AD9F">{{ l.detail }}</span>
+            </div>
+            <span style="text-align: right; font-size: 18px; font-weight: 800">{{ l.total }}</span>
+          </div>
+        </sc-for>
+        <div style="display: flex; gap: 18px; font-size: 13px; color: #D9CFC3">
+          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 3px; background: #F2A93B"></span>Pinta (500 ml)</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 3px; background: #8A5A12"></span>Media pinta (250 ml)</span>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ isAnul }}" hint-placeholder-val="{{ false }}">
+      <section style="padding: 20px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 18px; font-weight: 700">Anulaciones y descuentos</h2>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; min-width: 680px; border-collapse: collapse; font-size: 15px">
+            <thead><tr style="text-align: left; color: #B9AD9F; font-size: 13px"><th scope="col" style="padding: 10px">Hora</th><th scope="col" style="padding: 10px">Tipo</th><th scope="col" style="padding: 10px">Detalle</th><th scope="col" style="padding: 10px">Motivo</th><th scope="col" style="padding: 10px">Usuario</th><th scope="col" style="padding: 10px; text-align: right">Importe</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ anul }}" as="a" hint-placeholder-count="5">
+                <tr style="border-top: 1px solid #332A23"><td style="padding: 12px 10px; color: #D9CFC3">{{ a.h }}</td><td style="padding: 12px 10px"><span style="{{ a.tagStyle }}">{{ a.tipo }}</span></td><td style="padding: 12px 10px">{{ a.det }}</td><td style="padding: 12px 10px; color: #D9CFC3">{{ a.mot }}</td><td style="padding: 12px 10px; color: #D9CFC3">{{ a.usr }}</td><td style="padding: 12px 10px; text-align: right; font-weight: 700">{{ a.amt }}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </sc-if>
+  </div>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const tab = s.tab || 'ventas';
+    const fmt = (v) => '$ ' + v.toLocaleString('es-AR');
+    const tabs = [['ventas', 'Ventas'], ['top', 'Más vendidos'], ['litros', 'Litros por variedad'], ['anul', 'Anulaciones y descuentos']].map(([id, label]) => ({
+      label, pick: () => this.setState({ tab: id }),
+      style: 'height: 44px; padding: 0 16px; border-radius: 10px; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer; ' + (id === tab ? 'background: #F5EFE6; color: #15110E; border: 1px solid #F5EFE6' : 'background: transparent; color: #D9CFC3; border: 1px solid #40362D')
+    }));
+    const H = [['19 h', 18400], ['20 h', 52300], ['21 h', 98700], ['22 h', 121500], ['23 h', 109800], ['00 h', 74200], ['01 h', 36400]];
+    const hmax = 121500;
+    const M = [['Efectivo', 162300], ['Mercado Pago', 121400], ['Débito', 118000], ['QR', 68200], ['Transferencia', 41400]];
+    const L = [['IPA', 64, 38], ['Honey', 41, 22], ['Golden', 18, 30], ['Stout', 12, 4]];
+    const lmax = 41.5;
+    return {
+      tabs,
+      isVentas: tab === 'ventas', isTop: tab === 'top', isLitros: tab === 'litros', isAnul: tab === 'anul',
+      horas: H.map(([h, v]) => ({ hora: h, label: Math.round(v / 1000) + ' k', bar: 'width: 100%; max-width: 72px; border-radius: 6px 6px 0 0; background: #F2A93B; height: ' + Math.round(v / hmax * 170) + 'px' })),
+      medios: M.map(([n, v]) => ({ name: n, amt: fmt(v), bar: 'height: 12px; border-radius: 6px; background: #F2A93B; width: ' + Math.round(v / 162300 * 100) + '%' })),
+      top: [
+        ['Pinta IPA', 'Tiradas', 64, 224000], ['Empanada de carne', 'Empanadas', 46, 59800], ['Pinta Honey', 'Tiradas', 41, 143500], ['Media pinta IPA', 'Tiradas', 38, 95000],
+        ['Media pinta Golden', 'Tiradas', 30, 69000], ['Hamburguesa clásica', 'Hamburguesas', 22, 187000], ['Papas fritas grandes', 'Papas', 19, 79800], ['Gaseosa', 'Otras bebidas', 17, 30600]
+      ].map(([name, cat, q, a], i) => ({ n: i + 1, name, cat, qty: q, amt: fmt(a) })),
+      litros: L.map(([n, p, m]) => {
+        const lp = p * 0.5, lm = m * 0.25, t = lp + lm;
+        return {
+          name: n, total: t.toLocaleString('es-AR') + ' L',
+          detail: p + ' pintas (' + lp.toLocaleString('es-AR') + ' L) · ' + m + ' medias (' + lm.toLocaleString('es-AR') + ' L)',
+          barP: 'height: 22px; background: #F2A93B; width: ' + (lp / lmax * 100) + '%',
+          barM: 'height: 22px; background: #8A5A12; border-left: 2px solid #15110E; width: ' + (lm / lmax * 100) + '%'
+        };
+      }),
+      anul: [
+        ['21:32', 'Descuento', 'Mesa 3 · 10 % de la cuenta', 'Demora en la cocina', 'Juan · Mozo', 2300],
+        ['22:31', 'Ítem anulado', 'Mesa 2 · 1 × Pinta Golden', 'Cambió de idea', 'Ana · Mozo', 3200],
+        ['22:29', 'Ítem anulado', 'Mesa 5 · 1 × Empanada de carne', 'Error de carga', 'Juan · Mozo', 1300],
+        ['23:05', 'Descuento', 'Lucas · 1 × Pinta IPA al 100 %', 'Invitación de la casa', 'Leo · Barman', 3500],
+        ['00:40', 'Descuento', 'Mesa 10 · importe fijo', 'Cliente habitual', 'Ana · Gerente', 1200]
+      ].map(([h, tipo, det, mot, usr, a]) => ({ h, tipo, det, mot, usr, amt: fmt(a),
+        tagStyle: 'padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; ' + (tipo === 'Descuento' ? 'background: #163A36; color: #7FE3D5' : 'background: #3A1F1B; color: #FFB1A6') }))
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

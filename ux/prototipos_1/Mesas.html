@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesas del salón · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15110E}
+a{color:#F2A93B}a:hover{color:#FFC56B}
+</style>
+<style>#dc-root > *{margin-left:auto;margin-right:auto}</style>
+<style>@media (max-width: 430px){#dc-root > div{width:100% !important;height:100dvh !important}#dc-root > div > div[style*="height: 844px"]{height:100% !important}}</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #15110E; color: #F5EFE6; font-family: Inter, system-ui, sans-serif; overflow: hidden; position: relative; display: flex; flex-direction: column">
+
+  <header style="padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 12px; background: #1A1511; border-bottom: 1px solid #332A23">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">Mesas</h1>
+      <button type="button" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid #40362D; background: #221C17; color: #F5EFE6; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer">
+        <span style="width: 26px; height: 26px; border-radius: 13px; background: #F2A93B; color: #1A1208; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">A</span>
+        Ana · Mozo
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 13px; color: #B9AD9F">Jornada jue 26/11</span>
+        <span style="font-size: 14px; font-weight: 600; color: #D9CFC3">{{ refreshedLabel }}</span>
+      </div>
+      <button type="button" onClick="{{ refresh }}" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid #F2A93B; background: transparent; color: #F2A93B; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 4v5h-5"></path></svg>
+        Actualizar
+      </button>
+    </div>
+    <div style="display: flex; gap: 8px; overflow-x: auto">
+      <span style="flex-shrink: 0; height: 36px; padding: 0 14px; border-radius: 18px; background: #F5EFE6; color: #15110E; font-size: 14px; font-weight: 600; display: flex; align-items: center">Todas · 12</span>
+      <span style="flex-shrink: 0; height: 36px; padding: 0 14px; border-radius: 18px; background: #163A36; color: #7FE3D5; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #5ED3C3"></span>Con listos · 2</span>
+      <span style="flex-shrink: 0; height: 36px; padding: 0 14px; border-radius: 18px; background: #1E2847; color: #B7CBFF; font-size: 14px; font-weight: 600; display: flex; align-items: center">Pidieron cuenta · 1</span>
+    </div>
+  </header>
+
+  <main style="flex-grow: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 20px">
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #B9AD9F">Interior</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{ interior }}" as="m" hint-placeholder-count="8">
+          <sc-if value="{{ m.isOcc }}" hint-placeholder-val="{{ true }}">
+            <a href="Cuenta.html" style="{{ m.style }}">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px; line-height: 1">{{ m.n }}</span>
+              <span style="font-size: 15px; font-weight: 700">{{ m.total }}</span>
+              <span style="font-size: 12px; color: #B9AD9F">{{ m.time }}</span>
+              <sc-if value="{{ m.ready }}" hint-placeholder-val="{{ false }}">
+                <span style="align-self: flex-start; padding: 3px 8px; border-radius: 10px; background: #5ED3C3; color: #0E2522; font-size: 12px; font-weight: 700">{{ m.readyLabel }}</span>
+              </sc-if>
+              <sc-if value="{{ m.bill }}" hint-placeholder-val="{{ false }}">
+                <span style="align-self: flex-start; padding: 3px 8px; border-radius: 10px; background: #9DB8FF; color: #111A33; font-size: 12px; font-weight: 700">Pide cuenta</span>
+              </sc-if>
+            </a>
+          </sc-if>
+          <sc-if value="{{ m.isFree }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ m.open }}" style="min-height: 104px; border-radius: 14px; border: 2px dashed #4A3F35; background: transparent; color: #D9CFC3; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 10px">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px; line-height: 1; color: #F5EFE6">{{ m.n }}</span>
+              <span style="font-size: 13px; color: #B9AD9F">Libre</span>
+            </button>
+          </sc-if>
+          <sc-if value="{{ m.isOff }}" hint-placeholder-val="{{ false }}">
+            <div style="min-height: 104px; box-sizing: border-box; border-radius: 14px; background: #1A1511; color: #8C8073; display: flex; flex-direction: column; gap: 6px; padding: 10px">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px; line-height: 1; text-decoration: line-through">{{ m.n }}</span>
+              <span style="font-size: 12px; color: #A89C8E">Sin uso hoy</span>
+            </div>
+          </sc-if>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #B9AD9F">Exterior</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{ exterior }}" as="m" hint-placeholder-count="4">
+          <sc-if value="{{ m.isOcc }}" hint-placeholder-val="{{ true }}">
+            <a href="Cuenta.html" style="{{ m.style }}">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px; line-height: 1">{{ m.n }}</span>
+              <span style="font-size: 15px; font-weight: 700">{{ m.total }}</span>
+              <span style="font-size: 12px; color: #B9AD9F">{{ m.time }}</span>
+              <sc-if value="{{ m.ready }}" hint-placeholder-val="{{ false }}">
+                <span style="align-self: flex-start; padding: 3px 8px; border-radius: 10px; background: #5ED3C3; color: #0E2522; font-size: 12px; font-weight: 700">{{ m.readyLabel }}</span>
+              </sc-if>
+            </a>
+          </sc-if>
+          <sc-if value="{{ m.isFree }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ m.open }}" style="min-height: 104px; border-radius: 14px; border: 2px dashed #4A3F35; background: transparent; color: #D9CFC3; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 10px">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px; line-height: 1; color: #F5EFE6">{{ m.n }}</span>
+              <span style="font-size: 13px; color: #B9AD9F">Libre</span>
+            </button>
+          </sc-if>
+          <sc-if value="{{ m.isOff }}" hint-placeholder-val="{{ false }}">
+            <div style="min-height: 104px; box-sizing: border-box; border-radius: 14px; background: #1A1511; color: #8C8073; display: flex; flex-direction: column; gap: 6px; padding: 10px">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px; line-height: 1; text-decoration: line-through">{{ m.n }}</span>
+              <span style="font-size: 12px; color: #A89C8E">Sin uso hoy</span>
+            </div>
+          </sc-if>
+        </sc-for>
+      </div>
+    </section>
+
+    <p style="margin: 0; font-size: 13px; color: #A89C8E; text-align: center">Tocá una mesa libre para abrir la cuenta, o una ocupada para verla.</p>
+  </main>
+
+  <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(8,6,4,0.72); display: flex; flex-direction: column; justify-content: flex-end">
+      <div role="dialog" aria-label="Abrir cuenta" style="background: #221C17; border-radius: 22px 22px 0 0; padding: 12px 20px 28px; display: flex; flex-direction: column; gap: 18px; border-top: 1px solid #40362D">
+        <div style="align-self: center; width: 44px; height: 5px; border-radius: 3px; background: #4A3F35"></div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; color: #B9AD9F">{{ sheetSector }}</span>
+          <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 32px">Mesa {{ sheetMesa }} está libre</h2>
+          <p style="margin: 0; font-size: 15px; color: #D9CFC3">Se abre una cuenta nueva a tu nombre y pasás directo a cargar el pedido.</p>
+        </div>
+        <a href="Pedido.html" style="height: 60px; border-radius: 14px; background: #F2A93B; color: #1A1208; font-size: 18px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Abrir cuenta y cargar pedido</a>
+        <button type="button" onClick="{{ closeSheet }}" style="height: 52px; border-radius: 14px; border: 1px solid #40362D; background: transparent; color: #F5EFE6; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer">Cancelar</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const occStyle = (m) => 'min-height: 104px; box-sizing: border-box; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: #F5EFE6; background: #2C251F; border: 2px solid ' + (m.ready ? '#5ED3C3' : (m.bill ? '#9DB8FF' : '#2C251F'));
+    const raw = [
+      { n: 1, sec: 'Interior', st: 'free' },
+      { n: 2, sec: 'Interior', st: 'occ', total: '$ 12.400', time: '50 min' },
+      { n: 3, sec: 'Interior', st: 'free' },
+      { n: 4, sec: 'Interior', st: 'occ', total: '$ 26.000', time: '1 h 10', ready: 2 },
+      { n: 5, sec: 'Interior', st: 'occ', total: '$ 6.200', time: '15 min' },
+      { n: 6, sec: 'Interior', st: 'free' },
+      { n: 7, sec: 'Interior', st: 'free' },
+      { n: 8, sec: 'Interior', st: 'occ', total: '$ 24.900', time: '1 h 45', bill: true },
+      { n: 9, sec: 'Exterior', st: 'occ', total: '$ 9.800', time: '35 min', ready: 1 },
+      { n: 10, sec: 'Exterior', st: 'free' },
+      { n: 11, sec: 'Exterior', st: 'off' },
+      { n: 12, sec: 'Exterior', st: 'free' }
+    ];
+    const list = raw.map((m) => ({
+      ...m,
+      isOcc: m.st === 'occ', isFree: m.st === 'free', isOff: m.st === 'off',
+      ready: !!m.ready, readyLabel: m.ready === 1 ? '1 listo' : (m.ready + ' listos'),
+      bill: !!m.bill,
+      style: occStyle(m),
+      open: () => this.setState({ sheet: m.n, sheetSec: m.sec })
+    }));
+    return {
+      interior: list.filter((m) => m.sec === 'Interior'),
+      exterior: list.filter((m) => m.sec === 'Exterior'),
+      refreshedLabel: s.refreshed ? 'Actualizado recién' : 'Actualizado hace 2 min',
+      refresh: () => this.setState({ refreshed: true }),
+      sheetOpen: !!s.sheet,
+      sheetMesa: s.sheet || '',
+      sheetSector: (s.sheetSec || '') + ' · Abrir cuenta',
+      closeSheet: () => this.setState({ sheet: null })
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

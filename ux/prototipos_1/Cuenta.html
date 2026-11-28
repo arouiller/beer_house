@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detalle de cuenta · Mesa 4 · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15110E}
+a{color:#F2A93B}a:hover{color:#FFC56B}
+</style>
+<style>#dc-root > *{margin-left:auto;margin-right:auto}</style>
+<style>@media (max-width: 430px){#dc-root > div{width:100% !important;height:100dvh !important}#dc-root > div > div[style*="height: 844px"]{height:100% !important}}</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #15110E; color: #F5EFE6; font-family: Inter, system-ui, sans-serif; overflow: hidden; position: relative; display: flex; flex-direction: column">
+
+  <header style="padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; background: #1A1511; border-bottom: 1px solid #332A23">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <a href="Mesas.html" style="display: flex; align-items: center; gap: 4px; min-height: 44px; padding-right: 8px; color: #F2A93B; font-size: 16px; font-weight: 600; text-decoration: none">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        Mesas
+      </a>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <button type="button" onClick="{{ refresh }}" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid #F2A93B; background: transparent; color: #F2A93B; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 4v5h-5"></path></svg>
+          Actualizar
+        </button>
+        <button type="button" aria-label="Más acciones" onClick="{{ toggleMenu }}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #40362D; background: #221C17; color: #F5EFE6; cursor: pointer; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>
+        </button>
+      </div>
+    </div>
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 38px; line-height: 1">Mesa 4</h1>
+        <span style="font-size: 13px; color: #B9AD9F">Interior · abierta 21:05 por Ana</span>
+      </div>
+      <span style="font-size: 13px; font-weight: 600; color: #D9CFC3">{{ refreshedLabel }}</span>
+    </div>
+  </header>
+
+  <sc-if value="{{ hasReady }}" hint-placeholder-val="{{ true }}">
+    <div style="margin: 12px 16px 0; padding: 12px 12px 12px 16px; border-radius: 14px; background: #163A36; border: 1px solid #2F6E66; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 16px; font-weight: 700; color: #BFF3EA">{{ readyLabel }}</span>
+        <span style="font-size: 13px; color: #9FDCD2">Retiralos en barra o cocina</span>
+      </div>
+      <button type="button" onClick="{{ deliverAll }}" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 0; background: #5ED3C3; color: #0E2522; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer">Entregar todos</button>
+    </div>
+  </sc-if>
+
+  <main style="flex-grow: 1; overflow-y: auto; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 16px">
+    <sc-for list="{{ rondas }}" as="r" hint-placeholder-count="2">
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: #B9AD9F">{{ r.title }}</h2>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{ r.items }}" as="it" hint-placeholder-count="3">
+            <div style="border-radius: 14px; background: #221C17; border: 1px solid #332A23; overflow: hidden">
+              <button type="button" onClick="{{ it.toggle }}" style="width: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 0; background: transparent; color: #F5EFE6; font-family: inherit; text-align: left; cursor: pointer">
+                <span style="min-width: 30px; height: 30px; border-radius: 8px; background: #2C251F; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center">{{ it.qty }}</span>
+                <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+                  <span style="{{ it.nameStyle }}">{{ it.name }}</span>
+                  <sc-if value="{{ it.obs }}" hint-placeholder-val="{{ false }}">
+                    <span style="font-size: 13px; color: #F2C27A">“{{ it.obs }}”</span>
+                  </sc-if>
+                  <span style="{{ it.chipStyle }}">{{ it.stateLabel }}</span>
+                </span>
+                <span style="font-size: 15px; font-weight: 600; white-space: nowrap">{{ it.price }}</span>
+              </button>
+              <sc-if value="{{ it.open }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; gap: 8px; padding: 0 12px 12px">
+                  <sc-if value="{{ it.canDeliver }}" hint-placeholder-val="{{ false }}">
+                    <button type="button" onClick="{{ it.deliver }}" style="flex: 1; height: 44px; border-radius: 10px; border: 0; background: #5ED3C3; color: #0E2522; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer">Marcar entregado</button>
+                  </sc-if>
+                  <sc-if value="{{ it.canVoid }}" hint-placeholder-val="{{ false }}">
+                    <button type="button" style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #7A3E36; background: transparent; color: #FF9C8E; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">Anular…</button>
+                  </sc-if>
+                  <sc-if value="{{ it.lockedVoid }}" hint-placeholder-val="{{ false }}">
+                    <span style="flex: 1; min-height: 44px; box-sizing: border-box; padding: 6px 10px; border-radius: 10px; background: #1A1511; color: #B9AD9F; font-size: 13px; display: flex; align-items: center; gap: 8px">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+                      Ya está {{ it.stateLower }}: solo el gerente puede anularlo
+                    </span>
+                  </sc-if>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </main>
+
+  <footer style="padding: 12px 16px 20px; background: #1A1511; border-top: 1px solid #332A23; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: baseline; justify-content: space-between">
+      <span style="font-size: 15px; color: #D9CFC3">Total · 7 ítems</span>
+      <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 34px">$ 26.000</span>
+    </div>
+    <a href="Pedido.html" style="height: 58px; border-radius: 14px; background: #F2A93B; color: #1A1208; font-size: 18px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      Agregar pedido
+    </a>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <a href="Dividir.html" style="height: 52px; border-radius: 14px; border: 1px solid #5A4D40; color: #F5EFE6; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Dividir</a>
+      <a href="Cobro.html" style="height: 52px; border-radius: 14px; border: 1px solid #5A4D40; color: #F5EFE6; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Cobrar</a>
+    </div>
+  </footer>
+
+  <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(8,6,4,0.6)">
+      <div role="menu" aria-label="Más acciones de la cuenta" style="position: absolute; top: 60px; right: 16px; width: 260px; border-radius: 16px; background: #2C251F; border: 1px solid #4A3F35; padding: 6px; display: flex; flex-direction: column">
+        <button type="button" role="menuitem" style="min-height: 48px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: #F5EFE6; font-size: 15px; font-family: inherit; text-align: left; cursor: pointer">Marcar “pidió la cuenta”</button>
+        <button type="button" role="menuitem" style="min-height: 48px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: #F5EFE6; font-size: 15px; font-family: inherit; text-align: left; cursor: pointer">Mover a otra mesa…</button>
+        <div style="height: 1px; background: #40362D; margin: 4px 8px"></div>
+        <div style="min-height: 48px; padding: 6px 14px; color: #A89C8E; font-size: 14px; display: flex; flex-direction: column; justify-content: center">
+          <span style="text-decoration: line-through">Anular cuenta completa</span>
+          <span style="font-size: 12px">Solo con rol Gerente</span>
+        </div>
+        <button type="button" onClick="{{ toggleMenu }}" style="min-height: 44px; margin-top: 4px; border: 1px solid #4A3F35; border-radius: 10px; background: transparent; color: #D9CFC3; font-size: 14px; font-family: inherit; cursor: pointer">Cerrar</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const delivered = s.delivered || {};
+    const base = [
+      { id: 'a', r: 1, qty: 2, name: 'Pinta IPA', price: '$ 7.000', st: 'ent' },
+      { id: 'b', r: 1, qty: 1, name: 'Hamburguesa clásica', obs: 'sin cebolla', price: '$ 8.500', st: 'prep' },
+      { id: 'c', r: 2, qty: 2, name: 'Media pinta Honey', price: '$ 5.000', st: 'listo' },
+      { id: 'd', r: 2, qty: 1, name: 'Papas fritas grandes', price: '$ 4.200', st: 'listo' },
+      { id: 'e', r: 2, qty: 1, name: 'Empanada de carne', price: '$ 1.300', st: 'pend' }
+    ];
+    const meta = {
+      pend: { label: 'Pendiente · cocina', bg: '#2C251F', fg: '#D9CFC3' },
+      prep: { label: 'En preparación · cocina', bg: '#3D2C12', fg: '#F7C873' },
+      listo: { label: 'Listo para entregar', bg: '#5ED3C3', fg: '#0E2522' },
+      ent: { label: 'Entregado', bg: 'transparent', fg: '#A89C8E' }
+    };
+    const items = base.map((it) => {
+      const st = delivered[it.id] ? 'ent' : it.st;
+      const m = meta[st];
+      return {
+        ...it, st,
+        stateLabel: m.label,
+        stateLower: st === 'ent' ? 'entregado' : 'listo',
+        chipStyle: 'align-self: flex-start; margin-top: 2px; padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; background: ' + m.bg + '; color: ' + m.fg + (st === 'ent' ? '; padding-left: 0' : ''),
+        nameStyle: 'font-size: 16px; font-weight: 600; color: ' + (st === 'ent' ? '#D9CFC3' : '#F5EFE6'),
+        open: s.open === it.id,
+        canDeliver: st === 'listo',
+        canVoid: st === 'pend' || st === 'prep',
+        lockedVoid: st === 'listo' || st === 'ent',
+        toggle: () => this.setState({ open: s.open === it.id ? null : it.id }),
+        deliver: () => this.setState({ delivered: { ...delivered, [it.id]: true }, open: null })
+      };
+    });
+    const readyCount = items.filter((i) => i.st === 'listo').length;
+    return {
+      rondas: [
+        { title: 'RONDA 1 · 21:07 · Ana', items: items.filter((i) => i.r === 1) },
+        { title: 'RONDA 2 · 22:10 · Ana', items: items.filter((i) => i.r === 2) }
+      ],
+      hasReady: readyCount > 0,
+      readyLabel: readyCount === 1 ? '1 ítem listo para entregar' : readyCount + ' ítems listos para entregar',
+      deliverAll: () => this.setState({ delivered: { ...delivered, c: true, d: true } }),
+      refreshedLabel: s.refreshed ? 'Actualizado recién' : 'Actualizado hace 1 min',
+      refresh: () => this.setState({ refreshed: true }),
+      menuOpen: !!s.menu,
+      toggleMenu: () => this.setState({ menu: !s.menu })
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

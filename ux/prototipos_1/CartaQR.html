@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carta Juan Griego · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15110E}
+a{color:#F2A93B}a:hover{color:#FFC56B}
+</style>
+<style>#dc-root > *{margin-left:auto;margin-right:auto}</style>
+<style>@media (max-width: 430px){#dc-root > div{width:100% !important;height:100dvh !important}#dc-root > div > div[style*="height: 844px"]{height:100% !important}}</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #15110E; color: #F5EFE6; font-family: Inter, system-ui, sans-serif; overflow-y: auto; display: flex; flex-direction: column">
+
+  <header style="padding: 28px 20px 18px; display: flex; align-items: center; gap: 14px">
+    <div style="width: 64px; height: 64px; flex-shrink: 0; border: 2px dashed #5A4D40; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 11px; letter-spacing: 0.08em; color: #B9AD9F">LOGO</div>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 38px; line-height: 1">Juan Griego</h1>
+      <span style="font-size: 14px; color: #B9AD9F">Beer house · Cerrito · Jue a sáb 19:30 a 02:00</span>
+    </div>
+  </header>
+
+  <nav aria-label="Categorías" style="padding: 10px 20px; display: flex; gap: 8px; overflow-x: auto; background: #15110E; border-top: 1px solid #332A23; border-bottom: 1px solid #332A23">
+    <a href="#tiradas" style="flex-shrink: 0; height: 40px; padding: 0 14px; border-radius: 20px; background: #F5EFE6; color: #15110E; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Cervezas tiradas</a>
+    <a href="#bebidas" style="flex-shrink: 0; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #4A3F35; color: #D9CFC3; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Otras bebidas</a>
+    <a href="#comida" style="flex-shrink: 0; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #4A3F35; color: #D9CFC3; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Para comer</a>
+  </nav>
+
+  <main style="padding: 20px; display: flex; flex-direction: column; gap: 28px">
+    <section id="tiradas" style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 28px; color: #F2A93B">Cervezas tiradas</h2>
+      <sc-for list="{{ tiradas }}" as="b" hint-placeholder-count="4">
+        <article style="{{ b.style }}">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+            <h3 style="margin: 0; font-size: 18px; font-weight: 700">{{ b.name }}</h3>
+            <sc-if value="{{ b.off }}" hint-placeholder-val="{{ false }}">
+              <span style="padding: 3px 8px; border-radius: 8px; background: #3A1F1B; color: #FFB1A6; font-size: 12px; font-weight: 700">Agotada por hoy</span>
+            </sc-if>
+          </div>
+          <p style="margin: 0; font-size: 14px; color: #B9AD9F">{{ b.desc }}</p>
+          <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px">
+            <sc-for list="{{ b.pres }}" as="p" hint-placeholder-count="2">
+              <div style="display: flex; justify-content: space-between; font-size: 15px"><span style="color: #D9CFC3">{{ p.name }}</span><span style="font-weight: 700">{{ p.price }}</span></div>
+            </sc-for>
+          </div>
+        </article>
+      </sc-for>
+    </section>
+
+    <section id="bebidas" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 28px; color: #F2A93B">Otras bebidas</h2>
+      <sc-for list="{{ bebidas }}" as="i" hint-placeholder-count="3">
+        <div style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #2C251F; font-size: 15px">
+          <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{ i.name }}</span><span style="font-size: 13px; color: #B9AD9F">{{ i.desc }}</span></span>
+          <span style="font-weight: 700; white-space: nowrap">{{ i.price }}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section id="comida" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 28px; color: #F2A93B">Para comer</h2>
+      <sc-for list="{{ comida }}" as="i" hint-placeholder-count="6">
+        <div style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #2C251F; font-size: 15px">
+          <span style="display: flex; flex-direction: column; gap: 2px"><span style="{{ i.nameStyle }}">{{ i.name }}</span><span style="font-size: 13px; color: #B9AD9F">{{ i.desc }}</span></span>
+          <span style="font-weight: 700; white-space: nowrap; text-align: right">{{ i.price }}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <footer style="padding: 18px; border-radius: 16px; background: #221C17; display: flex; flex-direction: column; gap: 6px; text-align: center">
+      <span style="font-size: 16px; font-weight: 700">Pedile a tu mozo o en la barra</span>
+      <span style="font-size: 13px; color: #B9AD9F">Precios en pesos argentinos. Esta carta se actualiza cada vez que la abrís.</span>
+    </footer>
+  </main>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const fmt = (v) => '$ ' + v.toLocaleString('es-AR');
+    const T = [
+      ['IPA', 'Amarga y aromática', [['Media pinta · 250 ml', 2500], ['Pinta · 500 ml', 3500]]],
+      ['Honey', 'Suave, con miel', [['Media pinta · 250 ml', 2500], ['Pinta · 500 ml', 3500]]],
+      ['Golden', 'Rubia liviana', [['Media pinta · 250 ml', 2300], ['Pinta · 500 ml', 3200]]],
+      ['Stout', 'Negra, tostada', [['Media pinta · 250 ml', 2600], ['Pinta · 500 ml', 3700]], true]
+    ];
+    const C = [
+      ['Hamburguesa clásica', 'Lechuga, tomate y cebolla', '$ 8.500'],
+      ['Doble cheddar', 'Doble medallón y panceta', '$ 10.500'],
+      ['Pizza muzzarella', 'Entera o media', '$ 9.000 / $ 5.000'],
+      ['Pizza especial', 'Agotada por hoy', '—', true],
+      ['Empanadas', 'Carne o jamón y queso · unidad o docena', '$ 1.300 / $ 14.000'],
+      ['Papas fritas', 'Chicas o grandes', '$ 3.000 / $ 4.200'],
+      ['Papas cheddar y panceta', '', '$ 5.500']
+    ];
+    return {
+      tiradas: T.map(([name, desc, pres, off]) => ({
+        name, desc, off: !!off,
+        pres: pres.map(([n, p]) => ({ name: n, price: fmt(p) })),
+        style: 'padding: 14px 16px; border-radius: 16px; display: flex; flex-direction: column; gap: 4px; ' + (off ? 'background: #1A1511; border: 1px dashed #40362D; color: #A89C8E' : 'background: #221C17; border: 1px solid #332A23')
+      })),
+      bebidas: [['Gaseosa', '500 ml', '$ 1.800'], ['Agua', 'Con o sin gas', '$ 1.200'], ['Vino tinto', 'Copa / botella', '$ 3.000 / $ 12.000']].map(([name, desc, price]) => ({ name, desc, price })),
+      comida: C.map(([name, desc, price, off]) => ({ name, desc, price, nameStyle: 'font-weight: 600' + (off ? '; color: #A89C8E; text-decoration: line-through' : '') }))
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

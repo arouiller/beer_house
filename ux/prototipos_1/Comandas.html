@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comandas del sector · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15110E}
+a{color:#F2A93B}a:hover{color:#FFC56B}
+</style>
+<style>#dc-root > *{margin-left:auto;margin-right:auto}</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div style="width: 1180px; height: 820px; box-sizing: border-box; background: #15110E; color: #F5EFE6; font-family: Inter, system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column">
+
+  <header style="padding: 14px 24px; display: flex; align-items: center; gap: 20px; background: #1A1511; border-bottom: 1px solid #332A23">
+    <sc-if value="{{ isBarra }}" hint-placeholder-val="{{ true }}">
+      <a href="BarraCuentas.html" style="display: flex; align-items: center; gap: 4px; min-height: 48px; color: #F2A93B; font-size: 16px; font-weight: 600; text-decoration: none">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        Cuentas
+      </a>
+    </sc-if>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">{{ title }}</h1>
+    <span style="padding: 6px 12px; border-radius: 10px; background: #2C251F; font-size: 15px; font-weight: 600; color: #D9CFC3">{{ pendingCount }}</span>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 16px">
+      <span style="font-size: 15px; font-weight: 600; color: #D9CFC3">{{ refreshedLabel }}</span>
+      <button type="button" onClick="{{ refresh }}" style="display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 28px; border-radius: 14px; border: 0; background: #F2A93B; color: #1A1208; font-size: 20px; font-weight: 800; font-family: inherit; cursor: pointer">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 4v5h-5"></path></svg>
+        Actualizar
+      </button>
+      <button type="button" style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border-radius: 24px; border: 1px solid #40362D; background: #221C17; color: #F5EFE6; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">{{ userLabel }}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <sc-if value="{{ showVoid }}" hint-placeholder-val="{{ true }}">
+    <div role="alert" style="margin: 14px 24px 0; padding: 12px 12px 12px 18px; border-radius: 14px; background: #3A1F1B; border: 2px solid #FF8A7A; display: flex; align-items: center; gap: 14px">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFB1A6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 8l8 8M16 8l-8 8"></path></svg>
+      <span style="flex-grow: 1; font-size: 17px; color: #FFD3CC"><strong style="color: #FFE6E1">Anulado:</strong> {{ voidText }}</span>
+      <button type="button" onClick="{{ dismissVoid }}" style="height: 48px; padding: 0 20px; border-radius: 12px; border: 0; background: #FF8A7A; color: #2A0E0A; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer">Entendido</button>
+    </div>
+  </sc-if>
+
+  <div style="flex-grow: 1; min-height: 0; display: flex; gap: 20px; padding: 16px 24px 20px">
+    <main style="flex-grow: 1; min-width: 0; overflow-y: auto">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start">
+        <sc-for list="{{ orders }}" as="o" hint-placeholder-count="4">
+          <article style="{{ o.cardStyle }}">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px">
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 32px; line-height: 1">{{ o.dest }}</span>
+                <span style="font-size: 13px; color: #B9AD9F">{{ o.meta }}</span>
+              </div>
+              <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px">
+                <span style="{{ o.ageStyle }}">{{ o.age }}</span>
+                <sc-if value="{{ o.isNew }}" hint-placeholder-val="{{ false }}">
+                  <span style="padding: 3px 8px; border-radius: 6px; background: #9DB8FF; color: #111A33; font-size: 12px; font-weight: 800; letter-spacing: 0.06em">NUEVO</span>
+                </sc-if>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{ o.items }}" as="it" hint-placeholder-count="2">
+                <button type="button" onClick="{{ it.advance }}" style="{{ it.style }}">
+                  <span style="min-width: 40px; height: 40px; border-radius: 10px; background: #15110E; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 26px; display: flex; align-items: center; justify-content: center">{{ it.qty }}</span>
+                  <span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left">
+                    <span style="font-size: 17px; font-weight: 700">{{ it.name }}</span>
+                    <sc-if value="{{ it.obs }}" hint-placeholder-val="{{ false }}">
+                      <span style="font-size: 14px; font-weight: 600; color: #F7C873">“{{ it.obs }}”</span>
+                    </sc-if>
+                    <span style="{{ it.chipStyle }}">{{ it.label }}</span>
+                  </span>
+                </button>
+              </sc-for>
+            </div>
+            <button type="button" onClick="{{ o.advanceAll }}" style="height: 52px; border-radius: 12px; border: 2px solid #5A4D40; background: transparent; color: #F5EFE6; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer">{{ o.allLabel }}</button>
+          </article>
+        </sc-for>
+      </div>
+      <sc-if value="{{ noOrders }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 60px; text-align: center; color: #B9AD9F; font-size: 18px">No hay comandas pendientes. Tocá Actualizar para ver si entró algo nuevo.</div>
+      </sc-if>
+    </main>
+
+    <aside style="width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; overflow-y: auto">
+      <h2 style="margin: 0; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: #7FE3D5">Listos para retirar</h2>
+      <span style="font-size: 13px; color: #B9AD9F">Desaparecen cuando el mozo los marca entregados.</span>
+      <sc-for list="{{ ready }}" as="r" hint-placeholder-count="2">
+        <div style="padding: 12px; border-radius: 14px; background: #163A36; border: 1px solid #2F6E66; display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 24px; color: #DFF8F4">{{ r.dest }}</span>
+            <span style="font-size: 13px; color: #9FDCD2">{{ r.age }}</span>
+          </div>
+          <span style="font-size: 14px; color: #BFF3EA; white-space: pre-line">{{ r.text }}</span>
+          <button type="button" onClick="{{ r.back }}" style="align-self: flex-start; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #2F6E66; background: transparent; color: #BFF3EA; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer">Volver a preparación</button>
+        </div>
+      </sc-for>
+    </aside>
+  </div>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"sector":{"editor":"enum","options":["barra","cocina"],"default":"barra"},"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const sector = this.props.sector ?? 'barra';
+    const isBarra = sector !== 'cocina';
+    const data = isBarra ? [
+      { id: 'A', dest: 'Mesa 8', meta: 'Ronda 3 · Ana', min: 14, items: [['a1', 3, 'Pinta IPA', '', 'prep'], ['a2', 1, 'Gaseosa 500 ml', 'sin hielo', 'pend']] },
+      { id: 'B', dest: 'Lucas', meta: 'Barra · Leo', min: 6, items: [['b1', 1, 'Pinta Honey', '', 'pend']] },
+      { id: 'C', dest: 'Mesa 5', meta: 'Ronda 1 · Juan', min: 2, isNew: true, items: [['c1', 2, 'Media pinta Golden', '', 'pend'], ['c2', 1, 'Agua sin gas', 'con limón', 'pend']] },
+      { id: 'D', dest: 'Mesa 9', meta: 'Ronda 2 · Juan', min: 1, isNew: true, items: [['d1', 1, 'Copa de vino tinto', '', 'pend']] },
+      { id: 'E', dest: 'Mesa 4', meta: 'Ronda 2 · Ana', min: 3, items: [['e1', 2, 'Media pinta Honey', '', 'listo']] }
+    ] : [
+      { id: 'A', dest: 'Mesa 4', meta: 'Ronda 1 · Ana', min: 18, items: [['a1', 1, 'Hamburguesa clásica', 'sin cebolla', 'prep']] },
+      { id: 'B', dest: 'Mesa 4', meta: 'Ronda 2 · Ana', min: 9, items: [['b1', 1, 'Empanada de carne', '', 'pend']] },
+      { id: 'C', dest: 'Gorra roja', meta: 'Barra · Leo', min: 4, isNew: true, items: [['c1', 1, 'Papas fritas grandes', 'cheddar aparte', 'pend']] },
+      { id: 'D', dest: 'Mesa 8', meta: 'Ronda 3 · Ana', min: 1, isNew: true, items: [['d1', 1, 'Pizza muzzarella entera', '', 'pend'], ['d2', 6, 'Empanada jamón y queso', '', 'pend']] },
+      { id: 'E', dest: 'Mesa 9', meta: 'Ronda 1 · Juan', min: 5, items: [['e1', 1, 'Papas fritas chicas', '', 'listo']] }
+    ];
+    const key = sector + ':';
+    const st = s.st || {};
+    const get = (id, d) => st[key + id] || d;
+    const set = (patch) => this.setState({ st: { ...st, ...patch } });
+    const next = { pend: 'prep', prep: 'listo', listo: 'listo' };
+    const meta = {
+      pend: { label: 'Pendiente', css: 'background: #2C251F; color: #F5EFE6; border: 1px solid #5A4D40' },
+      prep: { label: 'En preparación', css: 'background: #F2A93B; color: #1A1208; border: 1px solid #F2A93B' },
+      listo: { label: 'Listo', css: 'background: #5ED3C3; color: #0E2522; border: 1px solid #5ED3C3' }
+    };
+    const orders = [], ready = [];
+    let pending = 0;
+    const cleared = s.refreshed;
+    data.forEach((o) => {
+      const items = o.items.map(([id, qty, name, obs, d]) => ({ id: o.id + id, qty, name, obs, state: get(o.id + id, d) }));
+      const allReady = items.every((i) => i.state === 'listo');
+      if (allReady) {
+        ready.push({ dest: o.dest, age: 'hace ' + o.min + ' min', text: items.map((i) => i.qty + ' × ' + i.name).join('\n'),
+          back: () => { const p = {}; items.forEach((i) => { p[key + i.id] = 'prep'; }); set(p); } });
+        return;
+      }
+      pending += items.filter((i) => i.state !== 'listo').length;
+      const anyPend = items.some((i) => i.state === 'pend');
+      const isNew = !!o.isNew && !cleared;
+      const late = o.min >= 10;
+      orders.push({
+        dest: o.dest, meta: o.meta, isNew,
+        age: o.min + ' min',
+        ageStyle: 'padding: 4px 10px; border-radius: 8px; font-size: 15px; font-weight: 800; ' + (late ? 'background: #FF8A7A; color: #2A0E0A' : 'background: #2C251F; color: #F5EFE6'),
+        cardStyle: 'padding: 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 12px; background: #221C17; border: 2px solid ' + (isNew ? '#9DB8FF' : (late ? '#7A3E36' : '#332A23')),
+        allLabel: anyPend ? 'Todo en preparación' : 'Todo listo',
+        advanceAll: () => { const p = {}; items.forEach((i) => { p[key + i.id] = anyPend ? (i.state === 'pend' ? 'prep' : i.state) : 'listo'; }); set(p); },
+        items: items.map((i) => ({
+          ...i, label: meta[i.state].label,
+          chipStyle: 'padding: 6px 10px; border-radius: 10px; font-size: 14px; font-weight: 700; ' + meta[i.state].css,
+          style: 'width: 100%; min-height: 60px; padding: 8px 10px; border-radius: 12px; border: 0; background: #2C251F; color: #F5EFE6; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px',
+          advance: () => set({ [key + i.id]: next[i.state] })
+        }))
+      });
+    });
+    return {
+      isBarra,
+      title: isBarra ? 'Comandas · Barra' : 'Comandas · Cocina',
+      userLabel: isBarra ? 'Leo · Barman' : 'Marta · Cocinera',
+      pendingCount: pending + ' por preparar',
+      refreshedLabel: s.refreshed ? 'Actualizado recién' : 'Actualizado hace 40 s',
+      refresh: () => this.setState({ refreshed: true }),
+      showVoid: !s.voidOk,
+      voidText: isBarra ? '1 × Pinta Golden de Mesa 2 · el cliente cambió de idea (Ana, 22:31)' : '1 × Empanada de carne de Mesa 5 · error de carga (Juan, 22:29)',
+      dismissVoid: () => this.setState({ voidOk: true }),
+      orders, noOrders: orders.length === 0, ready
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

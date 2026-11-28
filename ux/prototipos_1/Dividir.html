@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dividir cuenta · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15110E}
+a{color:#F2A93B}a:hover{color:#FFC56B}
+</style>
+<style>#dc-root > *{margin-left:auto;margin-right:auto}</style>
+<style>@media (max-width: 430px){#dc-root > div{width:100% !important;height:100dvh !important}#dc-root > div > div[style*="height: 844px"]{height:100% !important}}</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #15110E; color: #F5EFE6; font-family: Inter, system-ui, sans-serif; overflow: hidden; position: relative; display: flex; flex-direction: column">
+
+  <header style="padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 8px; background: #1A1511; border-bottom: 1px solid #332A23">
+    <a href="Cuenta.html" style="align-self: flex-start; display: flex; align-items: center; gap: 4px; min-height: 44px; padding-right: 8px; color: #F2A93B; font-size: 16px; font-weight: 600; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      Mesa 4
+    </a>
+    <div style="display: flex; justify-content: space-between; align-items: flex-end">
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">Dividir cuenta</h1>
+      <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 28px">$ 26.000</span>
+    </div>
+    <p style="margin: 0; font-size: 13px; color: #B9AD9F">Es solo un cálculo para mostrarle a la mesa. No cambia la cuenta ni genera pagos separados.</p>
+    <div role="tablist" aria-label="Modalidad" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: #221C17; margin-top: 4px">
+      <button type="button" role="tab" onClick="{{ pickIguales }}" style="{{ tabIguales }}">Partes iguales</button>
+      <button type="button" role="tab" onClick="{{ pickItems }}" style="{{ tabItems }}">Por ítems</button>
+    </div>
+  </header>
+
+  <main style="flex-grow: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 16px; background: #221C17">
+      <span style="font-size: 16px; font-weight: 600">Personas</span>
+      <div style="display: flex; align-items: center; gap: 14px">
+        <button type="button" aria-label="Una persona menos" onClick="{{ dec }}" style="width: 52px; height: 52px; border-radius: 14px; border: 1px solid #5A4D40; background: transparent; color: #F5EFE6; font-size: 26px; font-weight: 700; font-family: inherit; cursor: pointer">−</button>
+        <span style="min-width: 36px; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px">{{ n }}</span>
+        <button type="button" aria-label="Una persona más" onClick="{{ inc }}" style="width: 52px; height: 52px; border-radius: 14px; border: 1px solid #5A4D40; background: transparent; color: #F5EFE6; font-size: 26px; font-weight: 700; font-family: inherit; cursor: pointer">+</button>
+      </div>
+    </div>
+
+    <sc-if value="{{ isIguales }}" hint-placeholder-val="{{ true }}">
+      <div style="padding: 24px 20px; border-radius: 20px; background: #2C251F; border: 2px solid #F2A93B; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+        <span style="font-size: 15px; color: #D9CFC3">Cada persona paga</span>
+        <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 64px; line-height: 1; color: #F2A93B">{{ each }}</span>
+        <span style="font-size: 14px; color: #D9CFC3">{{ rounding }}</span>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isItems }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 13px; color: #B9AD9F">Tocá la persona que paga cada ítem</span>
+        <sc-for list="{{ items }}" as="it" hint-placeholder-count="5">
+          <div style="padding: 12px; border-radius: 14px; background: #221C17; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; justify-content: space-between; gap: 8px">
+              <span style="font-size: 15px; font-weight: 600">{{ it.name }}</span>
+              <span style="font-size: 15px; font-weight: 600">{{ it.price }}</span>
+            </div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <sc-for list="{{ it.chips }}" as="c" hint-placeholder-count="3">
+                <button type="button" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px">
+          <sc-for list="{{ people }}" as="p" hint-placeholder-count="3">
+            <div style="padding: 12px; border-radius: 14px; background: #2C251F; border: 1px solid #4A3F35; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 13px; color: #D9CFC3">{{ p.label }}</span>
+              <span style="font-size: 22px; font-weight: 800">{{ p.total }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <sc-if value="{{ hasPending }}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 14px; color: #F7C873">Sin asignar: {{ pending }}</span>
+        </sc-if>
+      </div>
+    </sc-if>
+  </main>
+
+  <footer style="padding: 12px 16px 20px; background: #1A1511; border-top: 1px solid #332A23; display: flex; flex-direction: column; gap: 10px">
+    <button type="button" onClick="{{ toggleBill }}" style="{{ billStyle }}">
+      <span style="width: 24px; height: 24px; border-radius: 6px; border: 2px solid #9DB8FF; display: flex; align-items: center; justify-content: center">
+        <sc-if value="{{ bill }}" hint-placeholder-val="{{ false }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9DB8FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+        </sc-if>
+      </span>
+      Marcar “pidió la cuenta”
+    </button>
+    <a href="Cobro.html" style="height: 58px; border-radius: 14px; background: #F2A93B; color: #1A1208; font-size: 18px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Ir a cobrar</a>
+  </footer>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const fmt = (v) => '$ ' + v.toLocaleString('es-AR');
+    const total = 26000;
+    const n = s.n || 3;
+    const mode = s.mode || 'iguales';
+    const per = Math.ceil(total / n);
+    const last = total - per * (n - 1);
+    const rounding = last === per ? 'Divide justo, sin redondeo' : (n - 1) + ' pagan ' + fmt(per) + ' y 1 paga ' + fmt(last) + ' (redondeo a pesos)';
+    const tab = (on) => 'height: 44px; border-radius: 10px; border: 0; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer; ' + (on ? 'background: #F5EFE6; color: #15110E' : 'background: transparent; color: #D9CFC3');
+    const base = [
+      { id: 'a', name: '2 × Pinta IPA', v: 7000 },
+      { id: 'b', name: '1 × Hamburguesa clásica', v: 8500 },
+      { id: 'c', name: '2 × Media pinta Honey', v: 5000 },
+      { id: 'd', name: '1 × Papas fritas grandes', v: 4200 },
+      { id: 'e', name: '1 × Empanada de carne', v: 1300 }
+    ];
+    const asg = s.asg || { a: 1, b: 1, c: 2, d: 3 };
+    const sums = Array.from({ length: n }, () => 0);
+    let pending = 0;
+    base.forEach((it) => { const p = asg[it.id]; if (p && p <= n) sums[p - 1] += it.v; else pending += it.v; });
+    const items = base.map((it) => ({
+      name: it.name, price: fmt(it.v),
+      chips: Array.from({ length: n }, (_, i) => {
+        const on = asg[it.id] === i + 1;
+        return {
+          label: 'P' + (i + 1),
+          pick: () => this.setState({ asg: { ...asg, [it.id]: on ? null : i + 1 } }),
+          style: 'min-width: 48px; height: 40px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; ' + (on ? 'background: #F2A93B; color: #1A1208; border: 2px solid #F2A93B' : 'background: transparent; color: #D9CFC3; border: 2px solid #4A3F35')
+        };
+      })
+    }));
+    const bill = !!s.bill;
+    return {
+      n, isIguales: mode === 'iguales', isItems: mode === 'items',
+      tabIguales: tab(mode === 'iguales'), tabItems: tab(mode === 'items'),
+      pickIguales: () => this.setState({ mode: 'iguales' }),
+      pickItems: () => this.setState({ mode: 'items' }),
+      inc: () => this.setState({ n: Math.min(n + 1, 12) }),
+      dec: () => this.setState({ n: Math.max(n - 1, 2) }),
+      each: fmt(per), rounding,
+      items,
+      people: sums.map((v, i) => ({ label: 'Persona ' + (i + 1), total: fmt(v) })),
+      hasPending: pending > 0, pending: fmt(pending),
+      bill,
+      toggleBill: () => this.setState({ bill: !bill }),
+      billStyle: 'height: 52px; border-radius: 14px; border: 1px solid ' + (bill ? '#9DB8FF' : '#40362D') + '; background: ' + (bill ? '#1E2847' : 'transparent') + '; color: #F5EFE6; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px'
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

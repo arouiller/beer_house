@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juan Griego · Prototipos 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #15110E; color: #F5EFE6; font-family: Inter, system-ui, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 32px; }
+  h1 { margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 48px; line-height: 1; }
+  h2 { margin: 0 0 12px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #B9AD9F; }
+  p { margin: 8px 0 0; color: #D9CFC3; line-height: 1.5; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  a.card { display: flex; flex-direction: column; gap: 4px; min-height: 64px; box-sizing: border-box; padding: 14px 16px; border-radius: 14px; background: #221C17; border: 1px solid #332A23; color: #F5EFE6; text-decoration: none; }
+  a.card:hover { border-color: #F2A93B; }
+  a.card span { font-size: 13px; color: #B9AD9F; }
+  a.card strong { font-size: 16px; }
+  .note { padding: 16px; border-radius: 14px; background: #1C1713; border: 1px solid #332A23; font-size: 14px; color: #D9CFC3; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Juan Griego · Prototipos 1</h1>
+    <p>Bocetos navegables basados en los documentos 01 a 04. Nombres, precios e importes son de ejemplo. Empezá por <a href="Main.html" style="color:#F2A93B">Ingreso</a> para recorrer el flujo del mozo.</p>
+  </header>
+
+  <section>
+    <h2>Mozo · celular</h2>
+    <ul>
+      <li><a class="card" href="Main.html"><strong>1 · Ingreso y elección de rol</strong><span>CU-01, CU-02</span></a></li>
+      <li><a class="card" href="Mesas.html"><strong>2 · Mesas</strong><span>Estados, listos, pidió la cuenta, abrir cuenta</span></a></li>
+      <li><a class="card" href="Cuenta.html"><strong>3 · Detalle de cuenta</strong><span>Rondas, entregar, anular</span></a></li>
+      <li><a class="card" href="Pedido.html"><strong>4 · Toma de pedido</strong><span>Categorías, presentaciones, borrador</span></a></li>
+      <li><a class="card" href="Dividir.html"><strong>5 · Dividir cuenta</strong><span>Partes iguales o por ítems</span></a></li>
+      <li><a class="card" href="Cobro.html"><strong>6 · Cobro</strong><span>Descuento, varios medios, vuelto</span></a></li>
+      <li><a class="card" href="Estados.html"><strong>7 · Avisos y estados</strong><span>Desactualizado, sin conexión, permisos</span></a></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Barman y cocinero</h2>
+    <ul>
+      <li><a class="card" href="BarraCuentas.html"><strong>8 · Cuentas de barra</strong><span>Nombre amistoso, validación de repetidos</span></a></li>
+      <li><a class="card" href="Comandas.html"><strong>9a · Comandas de barra (tablet)</strong><span>Pendiente → En preparación → Listo</span></a></li>
+      <li><a class="card" href="Comandas.html?sector=cocina"><strong>9b · Comandas de cocina (tablet)</strong><span>Mismo diseño, sector cocina</span></a></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Gerente · notebook</h2>
+    <ul>
+      <li><a class="card" href="Jornada.html"><strong>10a · Panel de la jornada</strong><span>Caja, cuentas abiertas, movimientos</span></a></li>
+      <li><a class="card" href="Jornada.html?estado=sin%20jornada"><strong>10b · Sin jornada abierta</strong><span>Abrir jornada con efectivo inicial</span></a></li>
+      <li><a class="card" href="Arqueo.html"><strong>11a · Cierre con arqueo</strong><span>Esperado, contado, diferencia</span></a></li>
+      <li><a class="card" href="Arqueo.html?cuentasAbiertas=true"><strong>11b · Cierre bloqueado</strong><span>Quedan cuentas abiertas (RN-04)</span></a></li>
+      <li><a class="card" href="Reportes.html"><strong>12 · Reportes</strong><span>Ventas, más vendidos, litros, anulaciones</span></a></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Cliente</h2>
+    <ul>
+      <li><a class="card" href="CartaQR.html"><strong>13 · Carta QR</strong><span>Carta pública de solo lectura</span></a></li>
+    </ul>
+  </section>
+
+  <div class="note">
+    Las pantallas de celular están pensadas a 390 px de ancho: en una notebook, achicá la ventana o usá el modo dispositivo del navegador (F12 → ícono de celular). La tablet de comandas mide 1180 × 820 px. Las tipografías se cargan desde Google Fonts; sin internet se usa la fuente del sistema.
+  </div>
+</main>
+</body>
+</html>

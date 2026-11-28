@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avisos y estados del sistema · Juan Griego (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#100D0B}
+a{color:#F2A93B}a:hover{color:#FFC56B}
+</style>
+<style>#dc-root > *{margin-left:auto;margin-right:auto}</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div style="width: 1280px; height: 844px; box-sizing: border-box; padding: 40px; background: #100D0B; color: #F5EFE6; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px; line-height: 1">Avisos y estados</h1>
+    <p style="margin: 0; font-size: 15px; color: #B9AD9F">Cómo responde el sistema cuando algo no sale como se esperaba. Mismo lenguaje en todas las pantallas: qué pasó, qué hicimos, qué podés hacer.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; flex-grow: 1">
+
+    <section style="padding: 18px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B9AD9F">Datos desactualizados · RF-COM-09</span>
+      <div style="padding: 14px; border-radius: 14px; background: #1E2847; border: 1px solid #3B4F8A; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 16px; font-weight: 700; color: #DCE5FF">La Mesa 7 ya está ocupada</span>
+        <span style="font-size: 14px; line-height: 1.45; color: #C5D3FF">Juan abrió una cuenta hace 1 min. Actualizamos la pantalla para que veas lo último.</span>
+        <div style="display: flex; gap: 8px">
+          <button type="button" style="flex: 1; height: 44px; border-radius: 10px; border: 0; background: #9DB8FF; color: #111A33; font-size: 14px; font-weight: 700; font-family: inherit">Ver la cuenta</button>
+          <button type="button" style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #3B4F8A; background: transparent; color: #DCE5FF; font-size: 14px; font-weight: 600; font-family: inherit">Entendido</button>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #A89C8E">Se usa también cuando: el ítem ya fue anulado, la cuenta ya se cobró o se agregaron ítems mientras se cobraba.</p>
+    </section>
+
+    <section style="padding: 18px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B9AD9F">Sin conexión · RNF-02</span>
+      <div style="padding: 12px 14px; border-radius: 12px; background: #3A1F1B; border: 1px solid #7A3E36; display: flex; align-items: center; gap: 10px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFB1A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01M3 3l18 18"></path></svg>
+        <span style="font-size: 14px; font-weight: 600; color: #FFD3CC">Sin conexión. No se pueden hacer operaciones.</span>
+      </div>
+      <div style="padding: 14px; border-radius: 14px; background: #221C17; border: 1px solid #40362D; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 16px; font-weight: 700">El pedido no se envió</span>
+        <span style="font-size: 14px; line-height: 1.45; color: #D9CFC3">Tu borrador de Mesa 4 (3 ítems) quedó guardado en este celular. Reintentá cuando vuelva la señal.</span>
+        <button type="button" style="height: 48px; border-radius: 12px; border: 0; background: #F2A93B; color: #1A1208; font-size: 15px; font-weight: 700; font-family: inherit">Reintentar envío</button>
+      </div>
+    </section>
+
+    <section style="padding: 18px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B9AD9F">Anular ítem · CU-13</span>
+      <div style="padding: 16px; border-radius: 14px; background: #221C17; border: 1px solid #4A3F35; display: flex; flex-direction: column; gap: 12px">
+        <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.1">¿Anular 1 × Empanada de carne?</span>
+        <span style="font-size: 13px; color: #D9CFC3">Motivo</span>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <span style="padding: 9px 12px; border-radius: 18px; background: #F2A93B; color: #1A1208; font-size: 13px; font-weight: 600">Error de carga</span>
+          <span style="padding: 9px 12px; border-radius: 18px; border: 1px solid #4A3F35; color: #D9CFC3; font-size: 13px; font-weight: 600">Cambió de idea</span>
+          <span style="padding: 9px 12px; border-radius: 18px; border: 1px solid #4A3F35; color: #D9CFC3; font-size: 13px; font-weight: 600">Producto agotado</span>
+          <span style="padding: 9px 12px; border-radius: 18px; border: 1px solid #4A3F35; color: #D9CFC3; font-size: 13px; font-weight: 600">Otro…</span>
+        </div>
+        <span style="font-size: 13px; color: #B9AD9F">Cocina verá el aviso de la anulación al actualizar.</span>
+        <div style="display: flex; gap: 8px">
+          <button type="button" style="flex: 1; height: 48px; border-radius: 12px; border: 1px solid #40362D; background: transparent; color: #F5EFE6; font-size: 15px; font-weight: 600; font-family: inherit">Volver</button>
+          <button type="button" style="flex: 1; height: 48px; border-radius: 12px; border: 0; background: #FF8A7A; color: #2A0E0A; font-size: 15px; font-weight: 700; font-family: inherit">Anular ítem</button>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding: 18px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B9AD9F">Sin permiso para el rol · RN-08</span>
+      <div style="padding: 14px; border-radius: 14px; background: #221C17; border: 1px solid #40362D; display: flex; gap: 12px; align-items: flex-start">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#D9CFC3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 16px; font-weight: 700">Solo el gerente puede anular este ítem</span>
+          <span style="font-size: 14px; line-height: 1.45; color: #D9CFC3">Ya está entregado. Pedile a Ana (Gerente) que lo anule desde su sesión.</span>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #A89C8E">Las acciones que el rol no puede hacer no se esconden cuando conviene explicarlas: se muestran bloqueadas y con el motivo.</p>
+    </section>
+
+    <section style="padding: 18px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B9AD9F">Jornada sin abrir · RN-01</span>
+      <div style="padding: 20px 16px; border-radius: 14px; background: #221C17; border: 1px dashed #5A4D40; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#F2A93B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+        <span style="font-size: 17px; font-weight: 700">Todavía no se abrió la jornada</span>
+        <span style="font-size: 14px; line-height: 1.45; color: #D9CFC3">No se pueden abrir cuentas ni cargar pedidos. Pedile al gerente que la abra y tocá Actualizar.</span>
+        <button type="button" style="height: 48px; padding: 0 20px; border-radius: 12px; border: 2px solid #F2A93B; background: transparent; color: #F2A93B; font-size: 15px; font-weight: 700; font-family: inherit">Actualizar</button>
+      </div>
+    </section>
+
+    <section style="padding: 18px; border-radius: 18px; background: #1A1511; border: 1px solid #332A23; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B9AD9F">Cambiar de rol · CU-02</span>
+      <div style="padding: 8px; border-radius: 16px; background: #2C251F; border: 1px solid #4A3F35; display: flex; flex-direction: column; gap: 2px">
+        <div style="padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid #40362D">
+          <span style="font-size: 15px; font-weight: 700">Ana Pérez</span>
+          <span style="font-size: 13px; color: #B9AD9F">Trabajando como Mozo</span>
+        </div>
+        <button type="button" style="min-height: 48px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: #F5EFE6; font-size: 15px; font-family: inherit; text-align: left">Cambiar a Gerente</button>
+        <button type="button" style="min-height: 48px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: #F5EFE6; font-size: 15px; font-family: inherit; text-align: left">Cambiar a Barman</button>
+        <button type="button" style="min-height: 48px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: #F5EFE6; font-size: 15px; font-family: inherit; text-align: left">Cambiar mi contraseña</button>
+        <button type="button" style="min-height: 48px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: #FF9C8E; font-size: 15px; font-family: inherit; text-align: left">Cerrar sesión</button>
+      </div>
+    </section>
+  </div>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>
