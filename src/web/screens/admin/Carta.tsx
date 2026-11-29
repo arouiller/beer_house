@@ -247,6 +247,21 @@ function sugerencia(carta: CartaGerente, categoriaId: number): { sector: Sector;
   return { sector: barra * 2 >= ps.length ? 'BARRA' : 'COCINA', esTirada: ps.every((p) => p.esTirada) };
 }
 
+/**
+ * Precarga de una cerveza tirada nueva (pedido del dueño, decisión 32): Pinta
+ * y 1/2 pinta, con el volumen de la pinta estadounidense (473,176 ml y
+ * 236,588 ml), redondeado al mililitro. El gerente carga los precios y puede
+ * cambiar o quitar cualquiera de las dos.
+ */
+const PRESENTACIONES_TIRADA: FilaPres[] = [
+  { nombre: 'Pinta', precio: '', ml: '473', activa: true, precioAnterior: null },
+  { nombre: '1/2 pinta', precio: '', ml: '237', activa: true, precioAnterior: null },
+];
+const PRESENTACION_SIMPLE: FilaPres[] = [{ nombre: 'Unidad', precio: '', ml: '', activa: true, precioAnterior: null }];
+/** Las filas siguen como vinieron precargadas: no hay nada escrito que se pierda al cambiarlas. */
+const sinTocar = (filas: FilaPres[]) =>
+  [PRESENTACIONES_TIRADA, PRESENTACION_SIMPLE].some((p) => p.length === filas.length && p.every((x, i) => x.nombre === filas[i]!.nombre && x.ml === filas[i]!.ml && filas[i]!.precio === '' && !filas[i]!.id));
+
 function leerMl(t: string): number | null {
   return /^\d+$/.test(t.trim()) && Number(t) > 0 ? Number(t) : null;
 }
@@ -276,7 +291,9 @@ function EditorProducto({
   const [pres, setPres] = useState<FilaPres[]>(
     producto
       ? producto.presentaciones.map((r) => ({ id: r.id, nombre: r.nombre, precio: importeParaEditar(r.precioCentavos), ml: r.volumenMl ? String(r.volumenMl) : '', activa: r.activa, precioAnterior: r.precioCentavos }))
-      : [{ nombre: inicial!.esTirada ? 'Pinta' : 'Unidad', precio: '', ml: inicial!.esTirada ? '473' : '', activa: true, precioAnterior: null }],
+      : inicial!.esTirada
+        ? PRESENTACIONES_TIRADA
+        : PRESENTACION_SIMPLE,
   );
   const [intentado, setIntentado] = useState(false);
   const [errorServidor, setErrorServidor] = useState<ErrorDeApi | null>(null);
@@ -410,7 +427,15 @@ function EditorProducto({
           </div>
 
           <label className="switch">
-            <input type="checkbox" checked={esTirada} onChange={() => setEsTirada(!esTirada)} />
+            <input
+              type="checkbox"
+              checked={esTirada}
+              onChange={() => {
+                // En un producto nuevo, con las presentaciones todavía sin tocar, se cambia la precarga.
+                if (!producto && sinTocar(pres)) setPres(esTirada ? PRESENTACION_SIMPLE : PRESENTACIONES_TIRADA);
+                setEsTirada(!esTirada);
+              }}
+            />
             <span className="pista" />
             <span>
               Es cerveza tirada<small>Cada presentación lleva su volumen en ml, para el reporte de litros.</small>

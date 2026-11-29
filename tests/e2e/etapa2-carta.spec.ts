@@ -80,16 +80,18 @@ test('el gerente carga una carta chica (CU-04, paso 2)', async ({ page }) => {
   await panel.getByLabel('Nombre', { exact: true }).fill('IPA');
   await panel.getByRole('button', { name: 'Barra', exact: true }).click();
   await panel.getByRole('checkbox', { name: /Es cerveza tirada/ }).click({ force: true });
-  await panel.getByLabel('Nombre de la presentación').first().fill('Pinta');
-  await panel.getByLabel('Precio').first().fill('5200');
+  // Una tirada nueva trae precargadas la Pinta y la 1/2 pinta, con sus volúmenes (decisión 32).
+  await expect(panel.getByLabel('Nombre de la presentación')).toHaveCount(2);
+  await expect(panel.getByLabel('Nombre de la presentación').nth(0)).toHaveValue('Pinta');
+  await expect(panel.getByLabel('Volumen en mililitros').nth(0)).toHaveValue('473');
+  await expect(panel.getByLabel('Nombre de la presentación').nth(1)).toHaveValue('1/2 pinta');
+  await expect(panel.getByLabel('Volumen en mililitros').nth(1)).toHaveValue('237');
+  await panel.getByLabel('Precio').nth(0).fill('5200');
+  await panel.getByLabel('Precio').nth(1).fill('3400,50');
   await panel.getByLabel('Volumen en mililitros').first().fill('');
   await panel.getByRole('button', { name: 'Agregar a la carta' }).click();
   await expect(panel.getByText('Falta el volumen en ml: es cerveza tirada.')).toBeVisible();
   await panel.getByLabel('Volumen en mililitros').first().fill('473');
-  await panel.getByRole('button', { name: '+ Agregar presentación' }).click();
-  await panel.getByLabel('Nombre de la presentación').nth(1).fill('Media pinta');
-  await panel.getByLabel('Precio').nth(1).fill('3400,50');
-  await panel.getByLabel('Volumen en mililitros').nth(1).fill('284');
   await panel.getByRole('button', { name: 'Agregar a la carta' }).click();
   await expect(page.getByText('IPA quedó en la carta.')).toBeVisible();
   await expect(page.getByText('$ 3.400,50')).toBeVisible();
@@ -112,17 +114,17 @@ test('la carta QR muestra la carta cargada, en orden', async ({ page }) => {
   await page.screenshot({ path: 'test-results/etapa2-carta-qr.png', fullPage: true });
 });
 
-test('el mozo marca la media pinta y después la IPA como agotadas, con deshacer (CU-05, paso 9, P-19)', async ({ page }) => {
+test('el mozo marca la 1/2 pinta y después la IPA como agotadas, con deshacer (CU-05, paso 9, P-19)', async ({ page }) => {
   await ingresar(page, 'sofi', 'sofi-propia-2');
   await page.getByRole('button', { name: /Mozo/ }).click();
   await page.getByRole('link', { name: 'Disponibilidad' }).click();
   await expect(page.getByRole('heading', { name: 'Barra' })).toBeVisible();
   await expect(page.getByText('Hamburguesa clásica')).toHaveCount(0); // solo su sector
 
-  await page.getByRole('switch', { name: 'IPA Media pinta, disponible' }).click();
-  await expect(page.getByText('IPA, media pinta: agotada.')).toBeVisible();
+  await page.getByRole('switch', { name: 'IPA 1/2 pinta, disponible' }).click();
+  await expect(page.getByText('IPA, 1/2 pinta: agotada.')).toBeVisible();
   await page.goto('/carta');
-  await expect(page.locator('.linea.agotada', { hasText: 'Media pinta' })).toContainText('agotada');
+  await expect(page.locator('.linea.agotada', { hasText: '1/2 pinta' })).toContainText('agotada');
 
   await page.goto('/app/disponibilidad');
   await page.getByRole('switch', { name: 'IPA, disponible' }).click();
