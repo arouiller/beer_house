@@ -15,6 +15,8 @@
 | 1.8.0   | 2026-11-28 | Claude (analista funcional)  | Resuelve P-18 (opción C): franja "Para entregar" en §5 y en las pantallas de listado de mesas y de cuentas de barra de §7 (RF-COM-11). |
 | 2.0.0   | 2026-11-29 | Claude (analista funcional)  | Cambio de operatoria decidido por el dueño (01 P-19 a P-22). §1: sin barman ni tablet de barra. §2 reescrita: atención en mesa con bebidas "Ya entregado", pagos a cuenta y cierre. §3 reescrita: los tres escenarios de bebidas y la cuenta de barra, que se opera igual que la mesa. §4: la cuenta pasa a Cerrada con cierre manual. §5: nuevo ciclo del ítem, con bebidas sin estados de preparación y anulación en cualquier estado; nueva §5.1, pago de un ítem. §6: devoluciones. §7: pantallas sin comandas de barra, con pago, cierre y franja "Para preparar en barra". §8: actualización sin barra. |
 | 2.1.0   | 2026-11-29 | Claude (analista funcional)  | Aplica DV-07 y QA-38, decididos por el dueño: §4 suma "Cerrar sin consumo" por el Mozo o el Gerente; §7 suma "Corregir medio de pago" y "Cerrar cuenta sin consumo" en el detalle de cuenta. §5.1: anular un pago no se permite si sus ítems cambiaron después, y el descuento se reparte al separar un ítem (QA-37). |
+| 2.2.0   | 2026-11-29 | Claude (analista funcional)  | §7: el inicio de sesión es con PIN y avisa si el usuario está bloqueado (01 P-23, RN-25). |
+| 2.3.0   | 2026-11-29 | Claude (analista funcional)  | §7: la pantalla de reportes suma, para la segunda entrega, ventas y detalle por día e historial de rendimiento (01 P-24). |
 
 ---
 
@@ -233,7 +235,7 @@ Lista orientativa para el diseñador. No es un diseño: indica qué necesita ver
 
 | Pantalla | Rol | Contenido principal |
 |----------|-----|---------------------|
-| Inicio de sesión y elección de rol | Todos | Usuario, contraseña, roles disponibles. |
+| Inicio de sesión y elección de rol | Todos | Usuario, PIN, roles disponibles. Aviso de usuario bloqueado (01 RN-25). |
 | Listado de mesas | Mozo, Gerente | Mesas por sector con estado, total consumido, saldo pendiente, crédito si hay, aviso de ítems listos y "pidió la cuenta". En la notebook del gerente se usa el mismo diseño que en el celular en la primera versión (D-2). Arriba, dos franjas que solo aparecen cuando tienen algo: **"Para preparar en barra"**, con las bebidas pendientes que tiene que preparar algún mozo (RF-COM-12), y **"Para entregar"**, con los ítems listos de cuentas ya cerradas (RF-COM-11). |
 | Cuentas de barra | Mozo, Gerente | Cuentas de barra abiertas, con el mismo nivel de información y las mismas franjas. |
 | Detalle de cuenta | Mozo, Gerente | Ítems con estado y si están pagados o sin pagar; total consumido, pagado, crédito y saldo; pagos registrados. Acciones: agregar pedido, entregar, anular ítem, cobrar, anular pago, corregir medio de pago, descuento por ítem, dividir, cerrar cuenta, y "Cerrar cuenta sin consumo" cuando no hay ítems vigentes ni dinero cobrado (DV-07). |
@@ -247,7 +249,7 @@ Lista orientativa para el diseñador. No es un diseño: indica qué necesita ver
 | Movimiento de caja | Gerente | Tipo (retiro o gasto), importe, motivo; listado de movimientos de la jornada. |
 | Arqueo | Gerente | Esperado, contado, diferencia por medio; observación. |
 | Administración | Gerente | Usuarios, carta, mesas, medios de pago, QR. |
-| Reportes | Gerente | Ventas, productos más vendidos, litros por variedad, y anulaciones, devoluciones y descuentos. |
+| Reportes | Gerente | Ventas, productos más vendidos, litros por variedad, y anulaciones, devoluciones y descuentos. En la segunda entrega: ventas por día, detalle por día e historial de rendimiento con gráficos (01 RF-REP-07 a 09). |
 | Carta QR | Cliente | Carta pública con precios, disponibilidad e identidad del local. |
 
 ## 8. Cómo se actualizan las pantallas

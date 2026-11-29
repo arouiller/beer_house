@@ -5,6 +5,7 @@
 | Versión | Fecha      | Autor                           | Cambio |
 |---------|------------|---------------------------------|--------|
 | 1.0.0   | 2026-11-29 | Claude (arquitecto de software) | Pedido de la versión 2.0.0, con la operatoria que decidió el dueño (01 P-19 a P-22) y el alcance que fijó el 2026-11-29. Basado en 01 y 02 (2.2.0), 03 y 04 (2.1.0), 05 (2.2.0), 06 (1.6.1) y prototipos 3. |
+| 1.1.0   | 2026-11-29 | Claude (arquitecto de software) | Suma los [pedidos del dueño durante la 2.0.0](pedidos_dueno_2_0_desarrollador.md), ya construidos (nueva §2.5). El QR de la carta (RF-QR-03) pasa de §3 a §2.5. La entrega es en dos etapas, por decisión del dueño (§1, §7). El ingreso es con PIN (§4.1, paso 1). Alineado con 01 y 02 (2.3.0), 03 y 04 (2.2.0), 05 (2.3.0) y 06 (1.7.0). |
 
 ---
 
@@ -18,7 +19,7 @@ Una **versión 2.0.0** en el sitio de testing que el dueño pueda probar de punt
 - el local operó en vivo con el sitio de testing, con la versión de la etapa 4;
 - producción no tiene datos;
 - el negocio queda **parado** hasta que esté la 2.0.0;
-- testing **mantiene la versión actual** (`75a7b39`) hasta que la 2.0.0 esté completa. Se construye y se prueba en tu máquina, contra MariaDB 11.8.9, y se sube a `testing` entera.
+- la 2.0.0 se muestra **en dos etapas**, A y B, como propusiste en tu [respuesta](respuesta_pedido_version_2_0_beer_house.md), §5 (decisión del dueño, [avance](avance_version_2_0_beer_house.md), §1). La etapa A ya está en testing.
 
 **Qué documentos mandan:** 01 a 04 para el qué, 05 para el cómo. Las decisiones que cambian lo que ya construiste están en la [ronda 6](consultas_arquitectura_ronda6_beer_house.md), §4.2.
 
@@ -64,6 +65,18 @@ Las filas 12 a 14 quedaron fuera de la versión funcional. Entran en la 2.0.0 po
 | 20 | **Auditoría** de todas las operaciones nuevas, con los medios anteriores y los nuevos en CU-24 | RNF-10; 05 §6.4 |
 | 21 | Lo que quedó de la **etapa 5**: recorrido de punta a punta automático con el guion de §4.1 y pruebas de concurrencia | 05 §12 |
 
+### 2.5 Pedidos del dueño durante la construcción
+
+Te los pidió el dueño directamente y ya están en testing ([pedidos del dueño](pedidos_dueno_2_0_desarrollador.md), decisiones 31 a 35 del avance). Entran en la 2.0.0.
+
+| # | Pedido | Referencias |
+|---|--------|-------------|
+| 22 | Doble toque para restar uno en la toma de pedido | 02 CU-10, paso 3 |
+| 23 | Pinta y 1/2 pinta precargadas en una cerveza tirada nueva | Decisión 32 del avance |
+| 24 | Vaciar los datos de prueba desde Administración, solo fuera de producción | 05 DA-26; 06 PRO-14 |
+| 25 | Código QR de la carta, en PNG y SVG, con aviso si la dirección es provisoria. Antes estaba en §3 | RF-QR-03; 05 DA-17, §7.4 |
+| 26 | Ingreso con PIN de al menos 4 números para todos, con bloqueo a los 10 intentos fallidos seguidos | RNF-09, RN-25; 05 §8 |
+
 ### 2.4 Notas para el desarrollador
 
 - **Importes:** todo en centavos enteros, con las funciones de `src/shared` (05 DA-11). Del prototipo se toma la pantalla, no el cálculo, aunque `Cuenta.html` esté programado con las fórmulas de 04 §3.
@@ -85,7 +98,6 @@ Las filas 12 a 14 quedaron fuera de la versión funcional. Entran en la 2.0.0 po
 | Pantalla de configuración | CU-21, RF-ACC-11 |
 | Activar y desactivar medios de pago | RF-COB-02, segunda parte |
 | Fotos de productos | RF-CAR-02, 05 DA-10 |
-| Descargar el QR | RF-QR-03 |
 | Logo e identidad visual | RF-QR-05, RNF-15 |
 
 Si el dueño quiere sumar alguno, se agrega a §2 antes de que empieces esa parte.
@@ -96,7 +108,7 @@ Si el dueño quiere sumar alguno, se agrega a §2 antes de que empieces esa part
 
 En el sitio de testing, después de que la migración corra, con los usuarios y la carta que ya tiene:
 
-1. Comprobar que quien era Barman entra como Mozo y que el rol Barman no aparece al ingresar ni en Usuarios (P-19).
+1. Comprobar que quien era Barman entra como Mozo y que el rol Barman no aparece al ingresar ni en Usuarios (P-19). Quien tenía una contraseña con letras entra una vez con ella y elige su PIN (RF-ACC-09).
 2. Abrir la jornada con un efectivo inicial.
 3. Desde **un celular**, como mozo: abrir una mesa y cargar dos pintas y una hamburguesa con "Ya entregado" marcado. Las pintas quedan Entregadas y la hamburguesa va a la cocina.
 4. Usar **"Cobrar este pedido"** y pagar solo **una pinta** con QR. Comprobar que la cuenta sigue abierta, con lo pagado y el saldo.
@@ -153,4 +165,4 @@ En un documento de respuesta en esta misma carpeta:
 2. Una **estimación** del plazo, teniendo en cuenta que el negocio está parado.
 3. Las **dudas o huecos** que encuentres en 01 a 05, como consultas al destinatario que corresponda.
 4. Si algo de §2 no hace falta para la prueba, o falta algo, decilo.
-5. Si preferís mostrarle al dueño la 2.0.0 **por etapas** en testing. Se puede, porque el negocio está parado, pero cada etapa reemplaza a la versión actual y la migración `0003` corre con la primera. Lo decide el dueño.
+5. Si preferís mostrarle al dueño la 2.0.0 **por etapas** en testing. *(Respondido: dos etapas, decisión del dueño.)*

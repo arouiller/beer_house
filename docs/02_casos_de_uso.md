@@ -22,6 +22,8 @@
 | 2.0.0   | 2026-11-29 | Claude (analista funcional)  | Cambio de operatoria decidido por el dueño (01 P-19 a P-22). Desaparece el actor Barman: sus casos pasan al Mozo (§1, §2, CU-01, CU-05, CU-09, CU-10, CU-12, CU-13, CU-15). CU-10: confirmación con "Ya entregado" y "Cobrar este pedido" (P-20). CU-11 queda solo para cocina. CU-12 suma la entrega de bebidas desde la franja "Para preparar en barra" (RF-COM-12). CU-13: cualquier mozo anula en cualquier estado, con devolución o crédito si el ítem está pagado (P-21, P-22). CU-15: la división es solo en partes iguales sobre el saldo. **CU-16 pasa a ser Registrar un pago**, por ítem. Nuevos **CU-22 Cerrar cuenta** y **CU-23 Anular un pago**. CU-17: no se anula una cuenta con dinero cobrado, y la reapertura anula solo el cierre. CU-18: el arqueo resta las devoluciones. CU-19: el reporte de anulaciones pasa a la primera entrega. CU-21 3b sin barra. |
 | 2.1.0   | 2026-11-29 | Claude (analista funcional)  | Aplica las respuestas a la ronda 6 de arquitectura y a DV-07, decididas por el dueño. QA-36: CU-13 3a, importe que se devuelve o acredita. QA-37: CU-13 1b y CU-16 3a, reparto proporcional del descuento al separar un ítem. QA-38: CU-23 2a, cuándo no se anula un pago, y nuevo **CU-24 Corregir el medio de pago**. DV-07: CU-22 1a, "Cerrar cuenta sin consumo" por el Mozo o el Gerente. |
 | 2.2.0   | 2026-11-29 | Claude (analista funcional)  | Aplica la entrega de prototipos 3, aprobada por el dueño: motivos rápidos en CU-23 y CU-24; CU-16 2 y 2b, no se proponen ítems si el último pedido ya está pagado; CU-16 5b y CU-22 5, el crédito se ofrece con "Usar $ X de crédito" y no se aplica solo. |
+| 2.3.0   | 2026-11-29 | Claude (analista funcional)  | Adapta los casos de uso a lo construido en testing por pedido del dueño (01 P-23). CU-01 y CU-03: el ingreso es con PIN de solo números, de al menos 4; nuevos CU-01 2c y 2d, bloqueo a los 10 intentos fallidos seguidos (RN-25), y restablecer el PIN desbloquea (CU-03 2b). CU-10, paso 3: el doble toque sobre un producto resta uno. |
+| 2.4.0   | 2026-11-29 | Claude (analista funcional)  | CU-19 suma, para la segunda entrega, Ventas por día, Detalle por día e Historial de rendimiento (01 P-24, RF-REP-07 a 09): paso 2 por día de operación, y nuevos alternativos 2a (historial), 2b (del día a su detalle) y 3a (rango sin jornadas). |
 
 ---
 
@@ -64,7 +66,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 | CU-16 | Registrar un pago | Gerente, Mozo | RF-COB-01 a 04, 09 a 11, 14 |
 | CU-17 | Anular o reabrir cuenta | Gerente | RF-COB-07, 08 |
 | CU-18 | Cerrar jornada con arqueo | Gerente | RF-CAJ-03 a 07 |
-| CU-19 | Consultar reportes | Gerente | RF-REP-01 a 06, RF-CAJ-08 |
+| CU-19 | Consultar reportes | Gerente | RF-REP-01 a 09, RF-CAJ-08 |
 | CU-20 | Registrar movimiento de caja | Gerente | RF-CAJ-07 |
 | CU-21 | Configurar parámetros del sistema | Gerente | RF-ACC-08, RF-ACC-11, RF-COM-10 |
 | CU-22 | Cerrar cuenta | Gerente, Mozo | RF-COB-03 a 07, 10, 14, 15 |
@@ -80,7 +82,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 - **Actor**: Usuario.
 - **Precondición**: el usuario existe y está activo.
 - **Flujo principal**:
-  1. El usuario ingresa usuario y contraseña.
+  1. El usuario ingresa usuario y PIN (RNF-09).
   2. El sistema valida las credenciales.
   3. Si el usuario tiene más de un rol, el sistema muestra sus roles y el usuario elige uno.
   4. El sistema inicia la sesión con ese rol activo y muestra la pantalla de inicio del rol: el listado de mesas (Mozo), la comanda de cocina (Cocinero) o el panel de la jornada (Gerente).
@@ -88,7 +90,9 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   - 1a. El nombre de usuario se compara sin distinguir mayúsculas: "Martin" y "martin" entran como el mismo usuario (D-7).
   - 2a. Credenciales incorrectas o usuario inactivo: el sistema informa el error sin indicar cuál de los dos datos falló.
   - 3a. El usuario tiene un solo rol: se asigna sin preguntar.
-  - 2b. La contraseña es temporal (RF-ACC-09): antes de continuar, el sistema pide una contraseña nueva, de al menos 8 caracteres (RNF-09) y distinta de la temporal, y luego sigue en el paso 3.
+  - 2b. El PIN es temporal, o el usuario entró con una contraseña con letras de antes del PIN (RF-ACC-09): antes de continuar, el sistema pide un PIN nuevo, de solo números, de al menos 4 (RNF-09) y distinto del temporal, y luego sigue en el paso 3.
+  - 2c. Es el décimo intento fallido seguido: el usuario queda bloqueado (RN-25). Si no tiene el rol Gerente, el sistema le dice que le pida al gerente que le restablezca el PIN (CU-03 2b). Si tiene el rol Gerente, le dice cuántos minutos esperar para volver a probar (30 al bloquearse).
+  - 2d. El usuario está bloqueado: el sistema no prueba el PIN, ni siquiera si es el correcto, y repite el aviso de 2c.
 - **Regla operativa**: en la tablet fija de cocina, cada persona inicia sesión con su propio usuario al tomar el puesto, y la anterior cierra la suya (RN-19).
 - **Postcondición**: sesión iniciada; se registra el inicio de sesión y el rol elegido.
 
@@ -105,20 +109,20 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 
 - **Actor**: Gerente.
 - **Flujo principal**:
-  1. El gerente ve el listado de usuarios con sus roles y estado.
-  2. Crea un usuario (nombre, usuario, contraseña temporal, uno o más roles) o modifica uno existente. El usuario nuevo debe cambiar la contraseña en su primer ingreso (CU-01 2b).
+  1. El gerente ve el listado de usuarios con sus roles y estado, incluido si está bloqueado (RN-25).
+  2. Crea un usuario (nombre, usuario, PIN temporal, uno o más roles) o modifica uno existente. El usuario nuevo debe cambiar el PIN en su primer ingreso (CU-01 2b).
   3. El sistema guarda los cambios.
 - **Alternativos**:
   - 2a. Desactivar un usuario: deja de poder iniciar sesión; su historial se conserva. Si tenía sesión abierta, se cierra.
-  - 2c. Reactivar un usuario desactivado: vuelve a poder iniciar sesión con su contraseña anterior. Si no la recuerda, el gerente se la restablece (2b) (D-6).
+  - 2c. Reactivar un usuario desactivado: vuelve a poder iniciar sesión con su PIN anterior. Si no lo recuerda, el gerente se lo restablece (2b) (D-6).
   - 3d. Al guardar, el nombre de usuario se pasa a minúsculas; si tiene espacios, el sistema lo rechaza (D-7).
-  - 3e. Después de crear un usuario o restablecer su contraseña, el sistema muestra **una sola vez** el usuario y la contraseña temporal, para que el gerente se la dé en persona o por mensaje directo. Después no se puede volver a ver, porque se guarda cifrada.
-  - 2b. Restablecer la contraseña: el gerente define una nueva contraseña temporal.
+  - 3e. Después de crear un usuario o restablecer su PIN, el sistema muestra **una sola vez** el usuario y el PIN temporal, para que el gerente se lo dé en persona o por mensaje directo. Después no se puede volver a ver, porque se guarda cifrado.
+  - 2b. Restablecer el PIN: el sistema sugiere un PIN temporal al azar, de 4 números que no sean obvios, y el gerente lo confirma o escribe otro (RF-ACC-07). Si el usuario estaba bloqueado, queda desbloqueado (RN-25).
   - 3a. El nombre de usuario ya existe, sin distinguir mayúsculas: el sistema lo rechaza.
   - 3b. Usuario sin ningún rol: el sistema lo rechaza.
-  - 3c. Contraseña temporal de menos de 8 caracteres: el sistema la rechaza (RNF-09). Esta validación rige siempre para las contraseñas que asigna el gerente.
+  - 3c. PIN temporal con algo que no sea un número, o de menos de 4 números: el sistema lo rechaza (RNF-09).
 - **Regla**: el sistema no permite desactivar ni quitarle el rol Gerente al último gerente activo.
-- **Precondición inicial**: el primer gerente no se crea con este caso de uso. Lo genera el script de carga inicial junto con los demás datos iniciales (RF-ACC-10, 04 §5). En su primer ingreso debe cambiar la contraseña temporal (CU-01 2b). En producción, esa contraseña temporal la define el dueño y puede ser más corta que el mínimo, por excepción. Por eso el primer ingreso se hace apenas se publica producción (RN-20).
+- **Precondición inicial**: el primer gerente no se crea con este caso de uso. Lo genera el script de carga inicial junto con los demás datos iniciales (RF-ACC-10, 04 §5). En su primer ingreso debe cambiar el PIN temporal (CU-01 2b). En producción, ese PIN temporal lo define el dueño y cumple el mismo mínimo que todos. El primer ingreso se hace apenas se publica producción (RN-20).
 
 ### CU-04 Gestionar carta
 
@@ -213,7 +217,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 - **Flujo principal**:
   1. El usuario abre la cuenta y elige "Agregar pedido".
   2. Navega la carta por categorías o busca un producto.
-  3. Elige producto y presentación (si hay más de una), cantidad y, opcionalmente, una observación.
+  3. Elige producto y presentación (si hay más de una), cantidad y, opcionalmente, una observación. Cada toque sobre un producto suma uno; un **doble toque** resta uno, sin bajar de cero. En el resumen del borrador, la cantidad también se cambia con − y +.
   4. Repite el paso 3 hasta completar el pedido. El sistema muestra el resumen y el subtotal.
   5. Si el pedido tiene bebidas, el sistema muestra la opción **"Ya entregado"**, marcada por defecto (RF-ATE-04). El usuario confirma el pedido.
   6. El sistema congela precio y volumen de cada ítem y actualiza el total de la cuenta. Los ítems de cocina van a la comanda de cocina como Pendientes. Las bebidas quedan **Entregadas** (RF-COM-01).
@@ -355,10 +359,14 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 
 - **Actor**: Gerente.
 - **Flujo principal**:
-  1. El gerente elige un reporte: Ventas, Productos más vendidos, Litros por variedad, o Anulaciones, devoluciones y descuentos (RF-REP-05). En la segunda entrega se suma Franja horaria, con dos vistas (importes por hora de pago y cantidad de ítems por hora de pedido, RF-REP-04).
-  2. Elige la jornada o el rango de jornadas.
+  1. El gerente elige un reporte: Ventas, Productos más vendidos, Litros por variedad, o Anulaciones, devoluciones y descuentos (RF-REP-05). En la segunda entrega se suman: Franja horaria, con dos vistas (importes por hora de pago y cantidad de ítems por hora de pedido, RF-REP-04); Ventas por día (RF-REP-07); Detalle por día (RF-REP-08), e Historial de rendimiento (RF-REP-09).
+  2. Elige la jornada o el rango de jornadas. En los reportes por día elige un día de operación o un rango de fechas, y el sistema junta las jornadas de cada día (01 RN-03).
   3. El sistema muestra el reporte con totales y, donde aplique, un gráfico.
   4. Opcionalmente, lo exporta (segunda entrega, RF-REP-06).
+- **Alternativos**:
+  - 2a. Historial de rendimiento (RF-REP-09): el gerente elige la agrupación (día, semana o mes), el rango (un atajo o fechas libres) y la medida (ventas netas, cuentas cerradas, ticket promedio o litros). El sistema muestra la evolución, la comparación con el período anterior del mismo largo, con la diferencia en porcentaje, y el promedio por día de la semana, cada uno con su tabla de valores.
+  - 2b. Desde Ventas por día, el gerente toca un día y ve su Detalle por día.
+  - 3a. El rango no tiene ninguna jornada: el sistema lo informa y no muestra gráficos vacíos.
 - **Regla**: solo cuentas cerradas; sin ítems anulados; ventas netas de descuentos y devoluciones (§5.9 de requerimientos).
 
 ### CU-20 Registrar movimiento de caja

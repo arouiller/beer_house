@@ -15,6 +15,7 @@
 | 1.5.0   | 2026-11-28 | Claude (arquitecto de software) | Aplica las rondas 2 y 3 del despliegue (OD-07, OD-09 a OD-12) y la revisión del desarrollador. PRO-05 reescrito: tipo Node.js, solo `cl.js` en la parte editable, horario `0 12 * * *`, "Todos los días lab…" es la opción correcta, no usar "Opciones Comunes", límite de 255 caracteres; testing hecho. PRO-04: caminos **Plan de hosting → Detalles del plan** y **Uso de recursos**; hecho en testing y se repite para vigilar los inodos. §1.3 suma Reiniciar, Guardar, Completado, Lista de Cron jobs, Ver resultado, Borrar y Plan de hosting. PRO-12: Reiniciar en el menú ⋮. PRO-13: estado Completado. |
 | 1.6.0   | 2026-11-28 | Claude (arquitecto de software) | Nuevo PRO-14, Vaciar la base de testing para empezar de cero (DV-03, aceptada por el dueño). |
 | 1.6.1   | 2026-11-29 | Claude (arquitecto de software) | §1.2: el local no opera con el sitio de testing, y la versión 2.0.0 borra al publicarse las jornadas, cuentas y pagos de testing (05 DA-25, decisión del dueño del 2026-11-29). La 2.0.0 no pide ningún procedimiento nuevo en el panel. |
+| 1.7.0   | 2026-11-29 | Claude (arquitecto de software) | Ingreso con PIN (05 §8, decisiones del dueño del 2026-11-29). PRO-07: la copia mensual tiene todos los PIN, que se descifran en segundos, así que se guarda como una clave. PRO-10 y PRO-11: el PIN temporal del primer gerente ya no es una excepción (RN-20 sin efecto) y el nuevo es un PIN. PRO-14: para empezar de cero sin perder los usuarios, el gerente puede vaciar los datos de prueba desde la app (05 DA-26). |
 
 ---
 
@@ -233,6 +234,7 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
   3. Elegir la fecha más reciente y la base de producción (`…_juangriego`), y tocar **Download database**. Cuando esté lista, tocar **Download**. El archivo tiene extensión `.sql.gz`.
   4. Renombrar el archivo con la fecha (por ejemplo, `juangriego_2027-01-04.sql.gz`) y guardarlo **en dos lugares fuera del hosting**: la computadora del gerente y un *pendrive* o una nube personal.
   5. No borrar las copias de meses anteriores.
+  6. **Guardar el archivo como si fuera una clave.** La copia tiene los PIN de todos los usuarios cifrados, y un PIN corto se descifra en segundos a partir del archivo (05 §8). No mandarlo por correo ni por chat, no dejarlo en una carpeta compartida y usar una nube personal con su propia clave.
 - **Devolver al técnico:** nada. Si el paso 3 falla, avisar al técnico con una captura.
 
 ### PRO-08. Copia manual antes de publicar una versión con cambios en la base
@@ -260,15 +262,15 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 - **Sitio:** **producción**. En testing, el gerente de testing lo crea y lo usa el técnico, sin intervención del dueño.
 - **Qué hace el sistema solo:** el primer gerente, los roles, los medios de pago, los sectores, las 12 mesas y la configuración los crea un script de carga inicial que prepara el técnico (RF-ACC-10, 04 §5). Corre una sola vez, al arrancar producción con la base vacía. **No hay que cargar variables para esto.**
 - **Antes:**
-  - El dueño le pasó al técnico, por mensaje directo, la contraseña temporal del primer gerente, que define él (QA-31). Es corta, como excepción aceptada por el dueño (RN-20).
+  - El dueño le pasó al técnico, por mensaje directo, el PIN temporal del primer gerente, que define él (QA-31). Es de al menos 4 números, como todos (RN-20 sin efecto).
   - El técnico avisa que la versión de la puesta en marcha está lista para publicar. Es la primera versión que incluye el primer gerente.
 - **Pasos**, **todos seguidos, sin pausa entre ellos** (RN-20):
   1. Publicar la versión (PRO-13).
-  2. Apenas termine, entrar al sitio de producción con el usuario del gerente y la contraseña temporal.
-  3. El sistema pide elegir una contraseña nueva, de **al menos 8 caracteres** (RF-ACC-09). Desde ese momento, el técnico ya no la conoce.
+  2. Apenas termine, entrar al sitio de producción con el usuario del gerente y el PIN temporal.
+  3. El sistema pide elegir un PIN nuevo, de **al menos 4 números** (RF-ACC-09, RNF-09). Desde ese momento, el técnico ya no lo conoce.
   4. Recién después, difundir la dirección o el QR.
 - **Si el paso 2 no funciona** (por ejemplo, el sistema dice que el usuario no existe), no difundir nada y avisar al técnico.
-- **Devolver al técnico:** la confirmación de que el ingreso y el cambio de contraseña funcionaron. Borrar el mensaje con la contraseña temporal.
+- **Devolver al técnico:** la confirmación de que el ingreso y el cambio de PIN funcionaron. Borrar el mensaje con el PIN temporal.
 
 ### PRO-11. Puesta en marcha
 
@@ -310,6 +312,7 @@ Referencias técnicas: [05 Arquitectura](05_arquitectura.md), §9 y §10.
 - **Cuándo:** cuando el dueño quiera repetir la prueba de la versión funcional desde cero, o cuando lo pida el técnico (05 DA-18, DV-03).
 - **Qué pasa después:** el sistema vuelve a crear las tablas y los datos iniciales de testing solo, al reiniciarse: roles, gerente de testing, medios de pago, sectores, 12 mesas y configuración, sin carta ni otros usuarios. Se pierde todo lo cargado en testing: usuarios, carta, jornadas y cuentas de prueba.
 - **Antes:** avisar al técnico. Él confirma que no hay nada en testing que haga falta conservar.
+- **Alternativa sin entrar al panel:** si alcanza con borrar la carta y la operación y conservar los usuarios, el gerente de testing lo hace desde la app: **Administración → Datos de prueba**, escribiendo VACIAR (05 DA-26). Esa opción no existe en producción.
 - **Pasos:**
   1. En hPanel, entrar a **Sitios web** → **Manage site** del sitio de **testing** → **Bases de datos**.
   2. **Comprobar que la base es la de testing:** su nombre termina en `_jg_test` (`u582091346_jg_test`). Si dice otra cosa, **detenerse** y consultar al técnico.

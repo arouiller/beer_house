@@ -44,6 +44,10 @@
 | 1.2.29  | 2026-11-29 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (2.1.0) tras aplicar las respuestas a QA-35 a QA-38 y DV-07. |
 | 1.2.30  | 2026-11-29 | Claude (analista funcional)  | Actualiza las versiones vigentes tras aplicar la entrega de prototipos 3 (01 2.2.0, 02 2.2.0). |
 | 1.2.31  | 2026-11-29 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (2.2.0) tras aplicar QA-39 y la entrega de prototipos 3. |
+| 1.2.32  | 2026-11-29 | Claude (analista funcional)  | Actualiza las versiones vigentes tras adaptar los documentos a los pedidos del dueño construidos en testing: PIN con bloqueo y doble toque (01 2.3.0, 02 2.3.0, 03 2.2.0, 04 2.2.0). |
+| 1.2.33  | 2026-11-29 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (2.3.0) y 06 (1.7.0) tras aplicar los pedidos del dueño durante la 2.0.0 y sus decisiones sobre el PIN. |
+| 1.2.34  | 2026-11-29 | Claude (analista funcional)  | Actualiza las versiones vigentes tras agregar los reportes por día y el historial de rendimiento para la segunda entrega, P-24 (01 2.4.0, 02 2.4.0, 03 2.3.0, 04 2.3.0). |
+| 1.2.35  | 2026-11-29 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (2.4.0) tras responder el pedido de reportes por día e historial. |
 
 ---
 
@@ -88,13 +92,13 @@ La fila más reciente va al final de la tabla. Cada documento versiona por separ
 
 | Documento | Versión vigente |
 |-----------|-----------------|
-| 00 Índice | 1.2.31 |
-| 01 Requerimientos | 2.2.0 |
-| 02 Casos de uso | 2.2.0 |
-| 03 Flujos operativos | 2.1.0 |
-| 04 Modelo conceptual | 2.1.0 |
-| 05 Arquitectura | 2.2.0 |
-| 06 Procedimientos en el hosting | 1.6.1 |
+| 00 Índice | 1.2.35 |
+| 01 Requerimientos | 2.4.0 |
+| 02 Casos de uso | 2.4.0 |
+| 03 Flujos operativos | 2.3.0 |
+| 04 Modelo conceptual | 2.3.0 |
+| 05 Arquitectura | 2.4.0 |
+| 06 Procedimientos en el hosting | 1.7.0 |
 
 ## 4. Convención de identificadores
 

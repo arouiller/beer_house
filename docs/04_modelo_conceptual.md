@@ -19,6 +19,8 @@
 | 1.6.0   | 2026-11-28 | Claude (analista funcional)  | §5: la carga inicial de testing trae solo los datos de la tabla, sin carta ni otros usuarios, y se repite vaciando la base (DV-03, decisión del dueño). |
 | 2.0.0   | 2026-11-29 | Claude (analista funcional)  | Cambio de operatoria decidido por el dueño (01 P-19 a P-22). ROL: el Barman se funde en el Mozo y queda desactivado (P-19). CUENTA: estado Cerrada en lugar de Cobrada, y cierre en lugar de cobro (P-22). ITEM: pago que lo cubre, separación por pago o anulación parcial, destino del importe al anular un ítem pagado, y bebidas que pasan de Pendiente a Entregado o nacen Entregadas (P-20, P-22). PAGO pasa a ser el acto de pago, de tipo A cuenta o Cierre, con la nueva PAGO_MEDIO para sus medios, incluido el crédito de la cuenta. DESCUENTO: a cuenta cuando es sobre un ítem pagado. Nueva entidad DEVOLUCION. §3: total consumido, saldo pendiente, crédito, ventas netas de devoluciones y efectivo esperado con devoluciones. §5: roles iniciales. Nueva §6, paso de la versión 1.x a la 2.0.0 en producción. |
 | 2.1.0   | 2026-11-29 | Claude (analista funcional)  | Aplica las respuestas a la ronda 6 de arquitectura y a DV-07, decididas por el dueño. QA-35: §6 pasa a ser el paso de la 1.x a la 2.0.0 en el sitio de testing; producción no tiene datos, y los datos de operación de testing se descartan. QA-36: §3, nuevo cálculo de lo que se devuelve o acredita al anular un ítem pagado, que corrige el crédito. QA-37: ITEM y DESCUENTO, reparto proporcional del descuento al separar. QA-38: PAGO, cuándo no se anula, y PAGO_MEDIO con la corrección del medio. DV-07: CUENTA, anulación "sin consumo". |
+| 2.2.0   | 2026-11-29 | Claude (analista funcional)  | Adapta el modelo a lo construido en testing por pedido del dueño (01 P-23). USUARIO: PIN en lugar de contraseña, intentos fallidos seguidos y bloqueo (RN-25). §5: el PIN temporal del primer gerente de producción ya no es una excepción (RN-20). |
+| 2.3.0   | 2026-11-29 | Claude (analista funcional)  | Reportes por día e historial (01 P-24). JORNADA: pertenece a un día de operación, que se calcula. §3: día de operación, sumas y ticket promedio de un día o período, cantidad por producto en un día, promedio por día de la semana y diferencia con el período anterior. |
 
 ---
 
@@ -64,7 +66,7 @@ erDiagram
 
 | Entidad | Atributos principales | Notas |
 |---------|----------------------|-------|
-| **USUARIO** | nombre, nombre de usuario, contraseña (hash), contraseña temporal (sí/no), activo | Nunca se elimina (RN-15); se desactiva y puede reactivarse (D-6). Con contraseña temporal, debe cambiarla al ingresar (RF-ACC-09). El nombre de usuario se guarda en minúsculas, sin espacios, y es único sin distinguir mayúsculas (D-7). |
+| **USUARIO** | nombre, nombre de usuario, PIN (hash), PIN temporal (sí/no), intentos fallidos seguidos, bloqueo (hasta que le restablezcan el PIN, o hasta una fecha y hora), activo | Nunca se elimina (RN-15); se desactiva y puede reactivarse (D-6). Con PIN temporal, o con una contraseña con letras de antes del PIN, debe elegir un PIN al ingresar (RF-ACC-09). A los 10 intentos fallidos seguidos queda bloqueado: hasta que el gerente le restablece el PIN o, si tiene el rol Gerente, por 30 minutos (RN-25). El nombre de usuario se guarda en minúsculas, sin espacios, y es único sin distinguir mayúsculas (D-7). |
 | **ROL** | nombre: Gerente, Mozo, Cocinero; activo | Catálogo fijo. Desde la versión 2.0.0, el rol **Barman** queda desactivado: no se asigna ni se elige, pero los registros anteriores lo conservan (P-19, §6). |
 | **USUARIO_ROL** | usuario, rol | Un usuario tiene uno o más roles activos. |
 | **SESION** | usuario, rol activo, inicio, último uso | El rol activo puede cambiar durante la sesión (S-01). |
@@ -88,7 +90,7 @@ erDiagram
 
 | Entidad | Atributos principales | Notas |
 |---------|----------------------|-------|
-| **JORNADA** | fecha (de apertura), apertura (fecha y hora, usuario), efectivo inicial, cierre (fecha y hora, usuario), estado (Abierta / Cerrada), observación del cierre | Solo una abierta (RN-01). |
+| **JORNADA** | fecha (de apertura), apertura (fecha y hora, usuario), efectivo inicial, cierre (fecha y hora, usuario), estado (Abierta / Cerrada), observación del cierre | Solo una abierta (RN-01). Pertenece a un **día de operación**, que se calcula y no se carga (§3, RN-03). |
 | **CUENTA** | jornada, tipo (Mesa / Barra), mesa (si es de mesa), nombre amistoso (si es de barra; único entre las cuentas de barra abiertas, modificable mientras está abierta), estado (Abierta / Cerrada / Anulada), pidió la cuenta (sí/no), apertura (fecha, hora, usuario), cierre (fecha, hora, usuario), anulación (motivo, usuario) | Los dos tipos se operan igual (P-22). Sigue Abierta hasta que se cierra a mano, aunque no tenga nada sin pagar (RF-COB-05). "Cerrada" reemplaza a "Cobrada". Una cuenta sin ítems vigentes ni dinero cobrado sin devolver puede quedar Anulada con el motivo "Cuenta sin consumo", por el Mozo o el Gerente (RF-COB-07, DV-07). |
 | **PEDIDO** | cuenta, usuario, rol activo, fecha y hora de confirmación, ya entregado (sí/no) | Agrupa los ítems confirmados juntos (una ronda). "Ya entregado" registra la opción elegida al confirmar y solo afecta a los ítems de barra (RF-ATE-04). |
 | **ITEM** | pedido, presentación, cantidad, **precio unitario congelado**, **volumen ml congelado**, nombre del producto y de la presentación al momento del pedido, sector de preparación, observación, estado (Pendiente / En preparación / Listo / Entregado / Anulado), hora de cada cambio de estado y usuario que lo entregó, **pago** que lo cubre (vacío si está sin pagar), ítem de origen (si surgió de separar otro), motivo y usuario de anulación, destino del importe al anularlo pagado (Devolución / Crédito) | Precio y volumen se congelan al confirmar (RN-06, RN-13). Los ítems en borrador no se persisten. Los de barra van de Pendiente a Entregado, o nacen Entregados con "Ya entregado"; los de cocina siguen todos los estados (P-20). Al pagar o anular **parte de la cantidad**, el ítem se separa en dos con los mismos datos y la cantidad repartida (RF-COB-01, CU-13 1b). Si tiene descuento, el descuento también se separa, en proporción a la cantidad (DESCUENTO, QA-37). Un ítem está pagado si lo cubre un pago no anulado. |
@@ -137,6 +139,12 @@ En todos los cálculos se excluye lo anulado: ítems, pagos, descuentos y devolu
 | Ticket promedio | Ventas ÷ cantidad de cuentas cerradas. |
 | Productos más vendidos | Σ cantidad y Σ importe bruto (antes de descuentos) de ítems no anulados de cuentas cerradas, por producto o presentación. Los ítems con descuento del 100 % cuentan en la cantidad. |
 | Litros por variedad | Σ (cantidad × volumen ml congelado) ÷ 1000 de ítems no anulados de cuentas cerradas, de productos de cerveza tirada. |
+| Día de operación de una jornada | Fecha de la apertura de la jornada; si la hora de apertura es de 00:00 a 05:59, el día anterior (RN-03, P-24). |
+| Ventas, cuentas cerradas, descuentos y litros de un día o de un período | Las mismas sumas que para una jornada, sobre todas las jornadas cuyo día de operación cae en el día o en el período. La semana va de lunes a domingo (RF-REP-07 a 09). |
+| Ticket promedio de un día o de un período | Ventas del día o del período ÷ cuentas cerradas del día o del período. No es el promedio de los tickets de cada jornada. |
+| Cantidad vendida por producto y presentación en un día | Como "Productos más vendidos", sobre las jornadas del día de operación (RF-REP-08). |
+| Promedio por día de la semana | Para cada día de la semana: Σ medida de los días de operación del rango que caen en ese día ÷ cantidad de esos días. Los días sin jornada no cuentan (RF-REP-09). |
+| Diferencia con el período anterior | (Valor del período − valor del período anterior del mismo largo) ÷ valor del período anterior × 100. Si el período anterior no tiene jornadas, no se calcula y se informa "sin datos para comparar" (RF-REP-09). |
 | Efectivo esperado al cierre | Efectivo inicial + Σ PAGO_MEDIO en efectivo de la jornada − Σ devoluciones de la jornada − Σ movimientos de caja. |
 | Esperado de otros medios | Σ PAGO_MEDIO de la jornada con ese medio. |
 | Estado de una mesa | Ocupada si tiene una cuenta Abierta; si no, Libre. |
@@ -165,7 +173,7 @@ El script de carga inicial, que prepara el responsable técnico, genera estos da
 | Entidad | Datos iniciales en producción | Fuente |
 |---------|-------------------------------|--------|
 | ROL | Gerente, Mozo, Cocinero | 01 §4.1 (P-19) |
-| USUARIO y USUARIO_ROL | Primer gerente, con los datos que provee el dueño, rol Gerente y contraseña temporal definida por el dueño (excepción al mínimo de 8 caracteres, RN-20), que el script guarda solo en forma cifrada (05 DA-18). Debe cambiarla en el primer ingreso, apenas se publica producción. | RF-ACC-09, RF-ACC-10 |
+| USUARIO y USUARIO_ROL | Primer gerente, con los datos que provee el dueño, rol Gerente y PIN temporal definido por el dueño, con el mismo mínimo que todos (RNF-09, RN-20), que el script guarda solo en forma cifrada (05 DA-18). Debe cambiarlo en el primer ingreso, apenas se publica producción. | RF-ACC-09, RF-ACC-10 |
 | MEDIO_PAGO | Efectivo (es efectivo), Débito, QR, Mercado Pago, Transferencia, todos activos | RF-COB-02 |
 | SECTOR_SALON | Interior, Exterior | RF-SAL-01 |
 | MESA | 12 mesas: **1 a 6 en Interior** y **7 a 12 en Exterior**, todas activas | Q-04, confirmado por el dueño |
