@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import type { EstadoSesion } from '../../shared/api.js';
 import { NOMBRE_ROL, puede } from '../../shared/permisos.js';
+import { useAmbiente } from '../api/consultas.js';
 import { inicial, MenuUsuario, primerNombre } from './MenuUsuario.js';
 
 /**
@@ -78,15 +79,17 @@ function Enlace({ a, prefijo, children }: { a: string; prefijo?: boolean; childr
 }
 
 /**
- * Submenú de Administración (DV-04): en esta versión, Usuarios y Carta. Las
- * opciones que todavía no entran no se muestran.
+ * Submenú de Administración (DV-04): Usuarios y Carta, y fuera de producción,
+ * Datos de prueba (decisión 33). Las opciones que todavía no entran no se muestran.
  */
 export function SubnavAdministracion() {
+  const ambiente = useAmbiente();
   return (
     <div className="subnav" aria-label="Administración">
       <div className="subnav-in">
         <NavLink to="/admin/usuarios">Usuarios</NavLink>
         <NavLink to="/admin/carta">Carta</NavLink>
+        {ambiente.data && ambiente.data.ambiente !== 'produccion' && <NavLink to="/admin/datos-prueba">Datos de prueba</NavLink>}
       </div>
     </div>
   );

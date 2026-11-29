@@ -268,3 +268,19 @@ test('paso 20: el gerente registra un retiro y cierra la jornada; el efectivo es
   await page.getByRole('button', { name: 'Sí, cerrar jornada' }).click();
   await expect(page.getByRole('heading', { name: 'Jornada cerrada' })).toBeVisible();
 });
+
+test('el gerente vacía los datos de prueba: la carta y la operación se borran, los usuarios quedan (decisión 33)', async ({ page }) => {
+  await gerente(page);
+  await page.goto('/app/admin/usuarios');
+  await page.getByRole('link', { name: 'Datos de prueba' }).click();
+  await page.getByRole('button', { name: 'Vaciar los datos de prueba' }).click();
+  await expect(page.getByText('Escribí VACIAR para confirmar.')).toBeVisible();
+  await page.getByLabel('Para confirmar, escribí VACIAR').fill('VACIAR');
+  await page.screenshot({ path: 'test-results/v2a-vaciar.png' });
+  await page.getByRole('button', { name: 'Vaciar los datos de prueba' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Listo. Se borraron' })).toContainText('4 productos en 3 categorías');
+  await page.goto('/app/admin/carta');
+  await expect(page.getByRole('heading', { name: 'Empezá por una categoría' })).toBeVisible();
+  await page.goto('/app/admin/usuarios');
+  await expect(page.getByText('usuario: sofi')).toBeVisible();
+});

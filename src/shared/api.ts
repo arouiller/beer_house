@@ -329,3 +329,15 @@ export type ResultadoCierre = {
   diferenciaTotalCentavos: number;
   observacion: string | null;
 };
+
+/** POST /api/admin/vaciar-datos-prueba: lo que había antes de vaciar (decisión 33, solo fuera de producción). */
+export type DatosVaciados = {
+  categorias: number;
+  productos: number;
+  presentaciones: number;
+  jornadas: number;
+  cuentas: number;
+  pedidos: number;
+  pagos: number;
+  movimientos: number;
+};

@@ -10,6 +10,7 @@ import { ProveedorAvisos } from './componentes/Aviso.js';
 import { Guardia } from './componentes/Guardia.js';
 import { AvisoSinConexion } from './componentes/Operacion.js';
 import { Carta } from './screens/admin/Carta.js';
+import { DatosPrueba } from './screens/admin/DatosPrueba.js';
 import { Usuarios } from './screens/admin/Usuarios.js';
 import { Disponibilidad } from './screens/disponibilidad/Disponibilidad.js';
 import { ElegirContrasena } from './screens/ingreso/ElegirContrasena.js';
@@ -92,6 +93,7 @@ function App() {
         <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
         <Route path="/admin/usuarios" element={<Guardia permiso="GESTIONAR_USUARIOS">{(s) => <Usuarios sesion={s} />}</Guardia>} />
         <Route path="/admin/carta" element={<Guardia permiso="GESTIONAR_CARTA">{(s) => <Carta sesion={s} />}</Guardia>} />
+        <Route path="/admin/datos-prueba" element={<Guardia permiso="CONFIGURAR_SISTEMA">{(s) => <DatosPrueba sesion={s} />}</Guardia>} />
         <Route path="/disponibilidad" element={<Guardia permiso="CAMBIAR_DISPONIBILIDAD">{(s) => <Disponibilidad sesion={s} />}</Guardia>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
