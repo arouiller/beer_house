@@ -36,12 +36,9 @@ export function Cabecera({ sesion, titulo, extras, subnav }: { sesion: EstadoSes
             <span className="marca">Juan Griego</span>
             <div className="nav-links">
               <Enlace a="/jornada">Jornada</Enlace>
-              <Enlace a="/mesas">Mesas</Enlace>
-              <Enlace a="/barra" prefijo>
-                Barra
-              </Enlace>
+              <Enlace a="/mesas">Mesas y barra</Enlace>
               <Enlace a="/comandas" prefijo>
-                Comandas
+                Cocina
               </Enlace>
               {puede(sesion.rolActivo, 'GESTIONAR_USUARIOS') && (
                 <Enlace a="/admin" prefijo>

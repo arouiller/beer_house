@@ -112,9 +112,9 @@ test('la carta QR muestra la carta cargada, en orden', async ({ page }) => {
   await page.screenshot({ path: 'test-results/etapa2-carta-qr.png', fullPage: true });
 });
 
-test('el barman marca la media pinta y después la IPA como agotadas, con deshacer (CU-05, paso 9)', async ({ page }) => {
+test('el mozo marca la media pinta y después la IPA como agotadas, con deshacer (CU-05, paso 9, P-19)', async ({ page }) => {
   await ingresar(page, 'sofi', 'sofi-propia-2');
-  await page.getByRole('button', { name: /Barman/ }).click();
+  await page.getByRole('button', { name: /Mozo/ }).click();
   await page.getByRole('link', { name: 'Disponibilidad' }).click();
   await expect(page.getByRole('heading', { name: 'Barra' })).toBeVisible();
   await expect(page.getByText('Hamburguesa clásica')).toHaveCount(0); // solo su sector

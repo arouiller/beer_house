@@ -66,7 +66,7 @@ export function SinJornada({ onActualizar }: { onActualizar: () => void }) {
 const TITULOS: Record<string, string> = {
   MESA_OCUPADA: 'La mesa ya está ocupada',
   NOMBRE_REPETIDO: 'Ese nombre ya está en uso',
-  CUENTA_YA_COBRADA: 'La cuenta ya se cobró',
+  CUENTA_CERRADA: 'La cuenta ya se cerró',
   CUENTA_ANULADA: 'La cuenta se anuló',
   ITEM_ANULADO: 'El ítem ya fue anulado',
   ITEM_CAMBIO: 'El ítem cambió',
@@ -85,6 +85,15 @@ const TITULOS: Record<string, string> = {
   ARQUEO_CAMBIO: 'Lo esperado cambió',
   MOVIMIENTO_ANULADO: 'Ya estaba anulado',
   JORNADA_CAMBIO: 'La jornada cambió',
+  ITEM_YA_ENTREGADO: 'Ya la entregaron',
+  PAGO_CAMBIO: 'No se registró el pago',
+  CREDITO_INSUFICIENTE: 'No alcanza el crédito',
+  DESCUENTO_EXISTENTE: 'Ya tiene un descuento',
+  DESCUENTO_PAGADO: 'Ya está pagado',
+  ITEM_PAGADO: 'Ya está pagado',
+  PAGO_SIN_IMPORTE: 'No hay nada para cobrar',
+  CUENTA_CON_DINERO: 'La cuenta tiene dinero cobrado',
+  HAY_SIN_ENTREGAR: 'Hay ítems sin entregar',
 };
 
 /**

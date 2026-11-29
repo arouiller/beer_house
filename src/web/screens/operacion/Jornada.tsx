@@ -97,7 +97,7 @@ function Panel({ fecha, resumen: r }: { fecha: string; resumen: NonNullable<Pane
   const [anulando, setAnulando] = useState<MovimientoCaja | null>(null);
   const maximo = Math.max(1, ...r.cobradoPorMedio.map((m) => m.totalCentavos));
   const cobrado = r.cobradoPorMedio.reduce((s, m) => s + m.totalCentavos, 0);
-  const abiertoTotal = r.cuentasAbiertas.reduce((s, c) => s + c.totalCentavos, 0);
+  const saldoTotal = r.cuentasAbiertas.reduce((s, c) => s + c.saldoCentavos, 0);
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -114,11 +114,14 @@ function Panel({ fecha, resumen: r }: { fecha: string; resumen: NonNullable<Pane
             Efectivo esperado en caja
           </h2>
           <span className="cifra">{formatearImporte(r.efectivoEsperadoCentavos)}</span>
-          <span className="suave chico">Efectivo inicial {formatearImporte(r.efectivoInicialCentavos)} más lo cobrado en efectivo.</span>
+          <span className="suave chico">
+            Efectivo inicial {formatearImporte(r.efectivoInicialCentavos)}, más lo cobrado en efectivo, menos las devoluciones y los retiros.
+            {r.devueltoCentavos > 0 ? ` Devuelto en efectivo: ${formatearImporte(r.devueltoCentavos)}.` : ''}
+          </span>
         </section>
         <section className="card grupo" aria-labelledby="cobrado-t">
           <h2 className="rotulo" id="cobrado-t">
-            Cobrado · {r.cuentasCobradas === 1 ? '1 cuenta' : `${r.cuentasCobradas} cuentas`}
+            Cobrado · {r.cuentasCerradas === 1 ? '1 cuenta cerrada' : `${r.cuentasCerradas} cuentas cerradas`}
           </h2>
           <span className="cifra">{formatearImporte(cobrado)}</span>
           {r.cobradoPorMedio.length === 0 && <span className="suave chico">Todavía no se cobró nada.</span>}
@@ -134,7 +137,7 @@ function Panel({ fecha, resumen: r }: { fecha: string; resumen: NonNullable<Pane
         </section>
         <section className="card grupo" aria-labelledby="abiertas-t">
           <h2 className="rotulo" id="abiertas-t">
-            Cuentas abiertas · {r.cuentasAbiertas.length} · {formatearImporte(abiertoTotal)}
+            Cuentas abiertas · {r.cuentasAbiertas.length} · deben {formatearImporte(saldoTotal)}
           </h2>
           {r.cuentasAbiertas.length === 0 && <span className="suave chico">No hay cuentas abiertas.</span>}
           <div className="lista">
@@ -146,7 +149,10 @@ function Panel({ fecha, resumen: r }: { fecha: string; resumen: NonNullable<Pane
                     {c.tipo === 'MESA' ? 'Mesa' : 'Barra'} · abierta hace {duracion(c.abiertaEn, ahora)}
                   </span>
                 </span>
-                <b>{formatearImporte(c.totalCentavos)}</b>
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                  <b>{c.saldoCentavos > 0 ? `Debe ${formatearImporte(c.saldoCentavos)}` : 'Pagó todo'}</b>
+                  <span className="suave chico">{formatearImporte(c.consumidoCentavos)}</span>
+                </span>
               </button>
             ))}
           </div>

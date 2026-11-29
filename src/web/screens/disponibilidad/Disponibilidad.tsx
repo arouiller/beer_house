@@ -11,7 +11,7 @@ type Cambio = { tipo: 'producto' | 'presentacion'; id: number; anterior: boolean
 
 /**
  * CU-05 Cambiar disponibilidad (prototipos 2, Disponibilidad). Pensada para la
- * tablet de comandas. Barman y Cocinero ven solo su sector (CU-05 2a).
+ * tablet de comandas. El Mozo ve solo la barra y el Cocinero solo la cocina (CU-05 2a, P-19).
  *
  * Cada toque se guarda en el momento y queda auditado. "Deshacer", durante
  * 6 segundos, manda el valor anterior: es otra operación, también auditada
@@ -30,7 +30,7 @@ export function Disponibilidad({ sesion }: { sesion: EstadoSesion }) {
   useEffect(() => () => clearTimeout(temporizador.current), []);
 
   const rol = sesion.rolActivo!;
-  const volver = rol === 'GERENTE' ? { a: '/admin/carta', texto: 'Carta' } : { a: INICIO_ROL[rol], texto: 'Comandas' };
+  const volver = rol === 'GERENTE' ? { a: '/admin/carta', texto: 'Carta' } : { a: INICIO_ROL[rol], texto: rol === 'MOZO' ? 'Mesas y barra' : 'Comanda' };
 
   const avisar = (c: Cambio) => {
     clearTimeout(temporizador.current);

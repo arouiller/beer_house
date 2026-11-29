@@ -61,7 +61,9 @@ test('el gerente crea un usuario con dos roles y ve la contraseña temporal una 
   await panel.getByLabel('Nombre', { exact: true }).fill('Sofía Godoy');
   await panel.getByLabel('Nombre de usuario').fill('Sofi');
   await panel.getByText('Mozo', { exact: true }).click();
-  await panel.getByText('Barman', { exact: true }).click();
+  // Desde la 2.0.0 el rol Barman no se asigna (P-19).
+  await expect(panel.getByText('Barman', { exact: true })).toHaveCount(0);
+  await panel.getByText('Cocinero', { exact: true }).click();
   await panel.getByLabel('Contraseña temporal').fill('lupulo7342');
   await panel.getByRole('button', { name: 'Crear usuario' }).click();
 
@@ -89,8 +91,9 @@ test('el nuevo usuario elige su contraseña, elige rol y cambia de rol sin salir
 
   await expect(page.getByRole('heading', { name: 'Hola, Sofía' })).toBeVisible();
   await page.screenshot({ path: 'test-results/etapa1-rol.png' });
-  await page.getByRole('button', { name: /Barman/ }).click();
-  await expect(page).toHaveURL(/\/app\/comandas\/barra$/);
+  await expect(page.getByRole('button', { name: /Barman/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /Cocinero/ }).click();
+  await expect(page).toHaveURL(/\/app\/comandas\/cocina$/);
 
   await abrirMenu(page);
   await expect(page.getByRole('dialog').getByText('Trabajando como')).toBeVisible();

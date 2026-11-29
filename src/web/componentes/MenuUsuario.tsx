@@ -6,9 +6,9 @@ import { useElegirRol, useSalir } from '../api/sesion.js';
 import { borradoresDe, borrarBorradoresDe } from '../borrador.js';
 import { useAviso } from './Aviso.js';
 
-/** En las tablets compartidas de barra y cocina, "Cerrar sesión" se llama "Cambiar de usuario" (RN-19). */
+/** En la tablet compartida de la cocina, "Cerrar sesión" se llama "Cambiar de usuario" (RN-19). Desde la 2.0.0 no hay tablet de barra (P-20). */
 export function esPuestoCompartido(rol: Rol | null): boolean {
-  return rol === 'BARMAN' || rol === 'COCINERO';
+  return rol === 'COCINERO';
 }
 
 export function inicial(nombre: string): string {

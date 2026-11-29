@@ -5,6 +5,7 @@
 | Versión | Fecha      | Autor                  | Cambio |
 |---------|------------|------------------------|--------|
 | 1.0.0   | 2026-11-29 | Claude (desarrollador) | Decisiones del dueño sobre la entrega: confirma el borrado de los datos de operación de testing y elige mostrar la 2.0.0 en dos etapas. Contenido de cada etapa. |
+| 1.1.0   | 2026-11-29 | Claude (desarrollador) | Etapa A terminada y publicada en testing, con la migración `0003` aplicada. Decisiones técnicas 25 a 30 (§5). |
 
 ---
 
@@ -21,7 +22,7 @@ Seguimiento del [pedido de la versión 2.0.0](pedido_version_2_0_beer_house.md) 
 
 | Etapa | Estado | Qué se puede probar en testing |
 |-------|--------|--------------------------------|
-| A. Núcleo | En curso | — |
+| A. Núcleo | **Terminada**, publicada en testing para que la valide el dueño | Pasos 1 a 7, 14, 16, 17, 18 y 20. |
 | B. Resto | Pendiente | — |
 
 ## 3. Etapa A: núcleo (bloques 1 a 5)
@@ -127,3 +128,42 @@ Estimada para el viernes 2026-12-04. Pasos de la prueba del dueño: **8 a 13, 15
 - Pruebas de concurrencia de 05 §7.2.
 - VP-02 y VP-05 medidos en testing.
 - Aviso al dueño para la prueba completa.
+
+## 5. Etapa A: lo construido
+
+### 5.1 Pruebas
+
+- **Unitarias de `src/shared/saldo.ts`** (DA-24), con los cuatro ejemplos del pedido (§2.4):
+  - la Mesa 4 de prototipos 3;
+  - CU-22 2b, cobrando y devolviendo;
+  - QA-36;
+  - QA-37.
+
+  También controlan que ventas = medios de caja − devoluciones y que ninguna cuenta cerrada quede con crédito.
+- **Migración `0003`**, con cinco casos:
+  - en testing borra la operación y pasa los Barman a Mozo;
+  - fuera de testing, con jornadas, no cambia nada y la app no arranca;
+  - una base marcada con otro ambiente tampoco se toca;
+  - se puede repetir si se corta a mitad de camino;
+  - corre en una base vacía, como la de producción.
+- **Integración de la operación y la caja**, con los casos de concurrencia de 05 §7.2 de esta etapa:
+  - entrega doble desde la franja;
+  - pago doble de un ítem;
+  - pago con el importe cambiado;
+  - cierre doble;
+  - cierre con la cuenta cambiada;
+  - reintento del pago con la misma clave.
+- **Recorrido automático en tamaño de celular** con los pasos 1 a 7, 14, 16, 17, 18 y 20, con dos celulares y la tablet de cocina a la vez. Incluye la bebida que aparece sola en el otro celular en 30 segundos o menos.
+
+### 5.2 Decisiones técnicas
+
+Siguen la numeración del [avance de la versión funcional](avance_version_funcional_beer_house.md).
+
+| # | Decisión | Por qué | Afecta |
+|---|----------|---------|--------|
+| 25 | El nombre de un ítem es "Presentación Producto" ("Pinta IPA", "Docena Empanadas") en la cuenta, el cobro, la comanda y las franjas. La presentación se muestra solo si el producto tiene más de una (decisión 11). | Es como lo nombran los prototipos 3. Antes la comanda decía "IPA · Pinta". | Para el diseñador |
+| 26 | En la etapa A, un ítem **pagado** todavía no se anula: la cuenta lo explica con un candado. | La anulación con devolución o a cuenta es de la etapa B. | Temporal |
+| 27 | Al anular un ítem sin pagar, su descuento (que no es a cuenta) se anula con él, con el motivo "Ítem anulado". Un descuento a cuenta queda vigente, porque ya está en el crédito (QA-36). | Un descuento vigente sobre un ítem anulado confundiría al reporte de descuentos. | 05 §7.6 |
+| 28 | "Entregar todos" (varios ítems a la vez) saltea los que ya estaban entregados. El aviso `ITEM_YA_ENTREGADO`, con quién y a qué hora, sale cuando se entrega uno solo, como desde la franja. | Así un lote no falla entero por un ítem que otro ya entregó. | 05 §7.2 |
+| 29 | Un pago a cuenta que elige solo ítems invitados al 100 % se rechaza (`PAGO_SIN_IMPORTE`). Junto con otros ítems, sí entran, con importe $ 0 (propuesta de DV-08). | La tabla `pago` exige más de $ 0 en un pago a cuenta. | DV-08 |
+| 30 | La cabecera del gerente pasa a tener Jornada, **Mesas y barra**, **Cocina** y Administración. `/barra` y `/comandas/barra` llevan al listado. El Mozo llega a Disponibilidad (solo barra) desde su pantalla de inicio. | Ya no hay pantalla de barra aparte ni comanda de barra (P-20). | 03 (navegación) |

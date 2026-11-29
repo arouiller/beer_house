@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { CartaPedido, EstadoSesion } from '../../../shared/api.js';
 import { formatearImporte } from '../../../shared/importes.js';
+import { puede } from '../../../shared/permisos.js';
 import { ErrorDeApi } from '../../api/cliente.js';
 import { useCartaPedido, useConfirmarPedido, useCuenta } from '../../api/operacion.js';
 import { useAviso } from '../../componentes/Aviso.js';
@@ -59,6 +60,9 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
   const [hoja, setHoja] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [sinRespuesta, setSinRespuesta] = useState(false);
+  // RF-ATE-04: "Ya entregado" viene marcado; solo aparece si el pedido tiene bebidas.
+  const [yaEntregado, setYaEntregado] = useState(true);
+  const [confirmado, setConfirmado] = useState<{ pedidoId: number; total: number; lineas: Linea[]; yaEntregado: boolean; repetido: boolean } | null>(null);
 
   const titulo = cuenta.data?.cuenta.titulo;
   useEffect(() => {
@@ -71,6 +75,8 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
   const total = borrador.items.reduce((s, l) => s + l.cantidad * l.precioCentavos, 0);
   const unidades = borrador.items.reduce((s, l) => s + l.cantidad, 0);
   const cerrada = cuenta.data && cuenta.data.cuenta.estado !== 'ABIERTA';
+  const hayBebidas = borrador.items.some((l) => l.sector === 'BARRA');
+  const destino = (l: Linea) => (l.sector === 'COCINA' ? 'Va a la cocina' : yaEntregado ? 'La servís vos ahora' : 'Va a "Para preparar en barra"');
 
   const cambiar = (f: (items: Linea[]) => Linea[]) => setBorrador((b) => ({ ...b, items: f(b.items) }));
   const sumar = (p: Producto, pres: Producto['presentaciones'][number]) =>
@@ -84,11 +90,13 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
 
   const enviar = () => {
     if (borrador.items.length === 0) return;
-    const enviado = mensajeEnviado(borrador.items.map((l) => l.sector));
+    const lineas = borrador.items;
+    const conYa = hayBebidas && yaEntregado;
     confirmar.mutate(
       {
         cuentaId,
         clave: borrador.clave,
+        yaEntregado: conYa,
         items: borrador.items.map((l) => ({ presentacionId: l.presentacionId, cantidad: l.cantidad, observacion: l.observacion.trim() || null })),
       },
       {
@@ -99,8 +107,9 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
             // nada
           }
           setBorrador({ descripcion: 'Pedido', clave: nuevaClave(), items: [] });
-          avisar(r.repetido ? 'El pedido ya había llegado antes del corte: no se cargó dos veces. Revisá la cuenta.' : enviado);
-          navegar(`/cuentas/${cuentaId}`, { replace: true });
+          setHoja(false);
+          if (r.repetido) avisar('El pedido ya había llegado antes del corte: no se cargó dos veces. Revisá la cuenta.');
+          setConfirmado({ pedidoId: r.pedidoId, total: lineas.reduce((s, l) => s + l.cantidad * l.precioCentavos, 0), lineas, yaEntregado: conYa, repetido: r.repetido });
         },
         onError: (e) => {
           if (e instanceof ErrorDeApi && e.codigo === 'SIN_CONEXION') {
@@ -118,6 +127,51 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
       },
     );
   };
+
+  if (confirmado) {
+    const bebidas = confirmado.lineas.filter((l) => l.sector === 'BARRA').reduce((s, l) => s + l.cantidad, 0);
+    const comida = confirmado.lineas.filter((l) => l.sector !== 'BARRA').reduce((s, l) => s + l.cantidad, 0);
+    return (
+      <div className="cel">
+        <main className="cuerpo" style={{ paddingTop: 40, gap: 18 }}>
+          <span className="chip ok" style={{ alignSelf: 'flex-start' }}>
+            Pedido confirmado
+          </span>
+          <h1 className="titulo">
+            {titulo} · {formatearImporte(confirmado.total)}
+          </h1>
+          <div className="bloque" aria-label="Adónde fue">
+            {bebidas > 0 && (
+              <div className="tot">
+                <b style={{ color: 'var(--texto)' }}>{bebidas === 1 ? '1 bebida' : `${bebidas} bebidas`}</b>
+                <span>{confirmado.yaEntregado ? 'entregadas' : 'en "Para preparar en barra"'}</span>
+              </div>
+            )}
+            {comida > 0 && (
+              <div className="tot">
+                <b style={{ color: 'var(--texto)' }}>{comida === 1 ? '1 de comida' : `${comida} de comida`}</b>
+                <span>en la comanda de cocina</span>
+              </div>
+            )}
+          </div>
+          <p style={{ margin: 0, color: 'var(--texto-2)' }}>{mensajeEnviado(confirmado.lineas.map((l) => l.sector))} ¿El cliente paga ahora?</p>
+          {puede(sesion.rolActivo, 'COBRAR') && (
+            <button type="button" className="btn" style={{ minHeight: 58, fontSize: 18 }} onClick={() => navegar(`/cuentas/${cuentaId}?cobrar=${confirmado.pedidoId}`, { replace: true })}>
+              Cobrar este pedido · {formatearImporte(confirmado.total)}
+            </button>
+          )}
+          <button type="button" className="btn-gris" style={{ minHeight: 52 }} onClick={() => navegar(`/cuentas/${cuentaId}`, { replace: true })}>
+            No, sigue abierta
+          </button>
+          {confirmado.yaEntregado && (
+            <p className="nota acento" style={{ margin: 0 }}>
+              Serví las bebidas ahora: quedaron como entregadas.
+            </p>
+          )}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="cel">
@@ -196,7 +250,10 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
             {borrador.items.map((l) => (
               <div key={l.presentacionId} className="linea-borrador">
                 <div className="fila-cab">
-                  <span style={{ fontWeight: 700 }}>{l.nombre}</span>
+                  <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <span style={{ fontWeight: 700 }}>{l.nombre}</span>
+                    <span className="destino">{destino(l)}</span>
+                  </span>
                   <span>{formatearImporte(l.cantidad * l.precioCentavos)}</span>
                 </div>
                 <div className="contador">
@@ -222,6 +279,17 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
               <p className="nota peligro" role="alert" style={{ margin: 0 }}>
                 Se cortó la conexión y no sabemos si el pedido llegó. Quedó guardado: tocá Reintentar cuando vuelva la conexión. No se va a cargar dos veces.
               </p>
+            )}
+            {hayBebidas && (
+              <label className="casilla-grande">
+                <input type="checkbox" checked={yaEntregado} onChange={(e) => setYaEntregado(e.target.checked)} />
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <span style={{ fontSize: 18, fontWeight: 700 }}>Ya entregado</span>
+                  <span style={{ fontSize: 14, color: 'var(--texto-2)' }}>
+                    {yaEntregado ? 'Las bebidas las servís vos ahora: quedan como entregadas.' : 'Las bebidas van a "Para preparar en barra", para que las prepare otro mozo.'}
+                  </span>
+                </span>
+              </label>
             )}
             <div className="fila-cab">
               <span className="suave">Total del pedido</span>

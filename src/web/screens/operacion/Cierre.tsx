@@ -143,7 +143,7 @@ export function Cierre({ sesion }: { sesion: EstadoSesion }) {
                     </button>
                   ))}
                 </div>
-                <span className="chico">Cobralas (o cerralas sin consumo si están vacías) y volvé a esta pantalla.</span>
+                <span className="chico">Cerralas (o cerralas sin consumo si están vacías) y volvé a esta pantalla.</span>
                 <button type="button" className="btn-sec" onClick={() => void consulta.refetch().then((r) => r.data && setVista(r.data))}>
                   ↻ Actualizar
                 </button>
@@ -158,7 +158,7 @@ export function Cierre({ sesion }: { sesion: EstadoSesion }) {
                     <span className="suave chico">
                       Esperado {formatearImporte(f.esperadoCentavos)}
                       {f.esEfectivo
-                        ? ` = inicial ${formatearImporte(a.efectivo.inicialCentavos)} + cobrado ${formatearImporte(a.efectivo.cobradoCentavos)}${a.efectivo.movimientosCentavos ? ` − retiros y gastos ${formatearImporte(a.efectivo.movimientosCentavos)}` : ''}`
+                        ? ` = inicial ${formatearImporte(a.efectivo.inicialCentavos)} + cobrado ${formatearImporte(a.efectivo.cobradoCentavos)}${a.efectivo.devolucionesCentavos ? ` − devoluciones ${formatearImporte(a.efectivo.devolucionesCentavos)}` : ''}${a.efectivo.movimientosCentavos ? ` − retiros y gastos ${formatearImporte(a.efectivo.movimientosCentavos)}` : ''}`
                         : ''}
                     </span>
                     <Diferencia centavos={f.diferencia} />

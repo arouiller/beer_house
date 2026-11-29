@@ -16,14 +16,13 @@ import { ElegirContrasena } from './screens/ingreso/ElegirContrasena.js';
 import { ElegirRol } from './screens/ingreso/ElegirRol.js';
 import { Ingreso } from './screens/ingreso/Ingreso.js';
 import { SesionCerrada } from './screens/ingreso/SesionCerrada.js';
-import { BarraCuentas } from './screens/operacion/BarraCuentas.js';
 import { Cierre } from './screens/operacion/Cierre.js';
-import { Cobro } from './screens/operacion/Cobro.js';
+import { CerrarCuenta } from './screens/operacion/CerrarCuenta.js';
 import { Comandas } from './screens/operacion/Comandas.js';
 import { Cuenta } from './screens/operacion/Cuenta.js';
 import { Jornada } from './screens/operacion/Jornada.js';
-import { Mesas } from './screens/operacion/Mesas.js';
 import { Pedido } from './screens/operacion/Pedido.js';
+import { Salon } from './screens/operacion/Salon.js';
 import './theme/tema.css';
 
 const clienteConsultas = new QueryClient({
@@ -81,14 +80,14 @@ function App() {
         <Route path="/sesion-cerrada" element={<SesionCerrada />} />
 
         <Route path="/jornada" element={<Guardia permiso="VER_JORNADA">{(s) => <Jornada sesion={s} />}</Guardia>} />
-        <Route path="/mesas" element={<Guardia permiso="ABRIR_CUENTA_MESA">{(s) => <Mesas sesion={s} />}</Guardia>} />
-        <Route path="/barra" element={<Guardia permiso="ABRIR_CUENTA_BARRA">{(s) => <BarraCuentas sesion={s} />}</Guardia>} />
-        <Route path="/comandas" element={<Navigate to="/comandas/barra" replace />} />
-        <Route path="/comandas/barra" element={<Guardia permiso="VER_COMANDAS_BARRA">{(s) => <Comandas key="barra" sesion={s} sector="barra" />}</Guardia>} />
-        <Route path="/comandas/cocina" element={<Guardia permiso="VER_COMANDAS_COCINA">{(s) => <Comandas key="cocina" sesion={s} sector="cocina" />}</Guardia>} />
+        <Route path="/mesas" element={<Guardia permiso="VER_CUENTA">{(s) => <Salon sesion={s} />}</Guardia>} />
+        <Route path="/barra" element={<Navigate to="/mesas?ver=barra" replace />} />
+        <Route path="/comandas" element={<Navigate to="/comandas/cocina" replace />} />
+        <Route path="/comandas/barra" element={<Navigate to="/mesas" replace />} />
+        <Route path="/comandas/cocina" element={<Guardia permiso="VER_COMANDAS_COCINA">{(s) => <Comandas sesion={s} />}</Guardia>} />
         <Route path="/cuentas/:id" element={<Guardia permiso="VER_CUENTA">{(s) => <Cuenta sesion={s} />}</Guardia>} />
         <Route path="/cuentas/:id/pedido" element={<Guardia permiso="CARGAR_PEDIDO">{(s) => <Pedido sesion={s} />}</Guardia>} />
-        <Route path="/cuentas/:id/cobro" element={<Guardia permiso="COBRAR">{(s) => <Cobro sesion={s} />}</Guardia>} />
+        <Route path="/cuentas/:id/cerrar" element={<Guardia permiso="COBRAR">{(s) => <CerrarCuenta sesion={s} />}</Guardia>} />
         <Route path="/jornada/cierre" element={<Guardia permiso="ABRIR_CERRAR_JORNADA">{(s) => <Cierre sesion={s} />}</Guardia>} />
         <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
         <Route path="/admin/usuarios" element={<Guardia permiso="GESTIONAR_USUARIOS">{(s) => <Usuarios sesion={s} />}</Guardia>} />

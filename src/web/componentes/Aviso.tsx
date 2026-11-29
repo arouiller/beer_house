@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-/** Aviso flotante breve, como en los prototipos ("Cambios guardados.", "Ahora trabajás como Barman."). */
+/** Aviso flotante breve, como en los prototipos ("Cambios guardados.", "Ahora trabajás como Mozo."). */
 type Aviso = { texto: string; id: number };
 const Contexto = createContext<(texto: string) => void>(() => undefined);
 

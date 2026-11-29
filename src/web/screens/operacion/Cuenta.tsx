@@ -1,13 +1,28 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router';
-import type { EstadoSesion, ItemCuenta } from '../../../shared/api.js';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import type { DetalleCuenta, EstadoSesion, ItemCuenta } from '../../../shared/api.js';
 import { formatearImporte } from '../../../shared/importes.js';
 import { puede } from '../../../shared/permisos.js';
+import { repartirDescuento } from '../../../shared/saldo.js';
 import { ErrorDeApi } from '../../api/cliente.js';
 import { useActualizarAhora } from '../../api/consultas.js';
-import { CLAVES, useAnular, useCerrarSinConsumo, useCuenta, useEntregar, useEntregarListos, useRenombrarBarra } from '../../api/operacion.js';
+import {
+  CLAVES,
+  useAnular,
+  useCerrarSinConsumo,
+  useCuenta,
+  useDescuentoItem,
+  useEntregar,
+  useEntregarListos,
+  useMediosPago,
+  usePagar,
+  useQuitarDescuento,
+  useRenombrarBarra,
+} from '../../api/operacion.js';
 import { useAviso } from '../../componentes/Aviso.js';
 import { ChipUsuario } from '../../componentes/Cabecera.js';
+import { EditorMedios, useMedios } from '../../componentes/EditorMedios.js';
+import { aDescuentoApi, etiquetaDescuento, HojaDescuento } from '../../componentes/HojaDescuento.js';
 import { Actualizacion, AvisoConflicto } from '../../componentes/Operacion.js';
 import { hora } from '../../formato.js';
 
@@ -19,27 +34,53 @@ const ESTADO: Record<ItemCuenta['estado'], string> = {
   ANULADO: 'Anulado',
 };
 
-export function nombreItemCuenta(i: Pick<ItemCuenta, 'nombreProducto' | 'nombrePresentacion' | 'conPresentacion'>): string {
-  return i.conPresentacion ? `${i.nombrePresentacion} ${i.nombreProducto}` : i.nombreProducto;
+export const estadoItem = (i: ItemCuenta) => (i.sector === 'BARRA' && i.estado === 'PENDIENTE' ? 'Para preparar en barra' : ESTADO[i.estado]);
+const linea = (i: { cantidad: number; nombre: string }) => `${i.cantidad} × ${i.nombre}`;
+
+/** Lo que se paga de *k* unidades de un ítem sin pagar, con su parte del descuento (QA-37), igual que el servidor. */
+function aPagarParte(i: ItemCuenta, k: number): number {
+  const d = i.descuento && !i.descuento.aCuenta ? i.descuento : null;
+  if (!d) return k * i.precioUnitarioCentavos;
+  if (k === i.cantidad) return i.aPagarCentavos;
+  return k * i.precioUnitarioCentavos - repartirDescuento({ tipo: d.tipo, valor: d.valor, importeCentavos: d.importeCentavos }, i.precioUnitarioCentavos, i.cantidad, k).separadaCentavos;
 }
 
-/** Detalle de cuenta (RF-ATE-06, prototipos 1, Cuenta). Se actualiza al abrirla, con el botón y después de cada operación propia. */
+/**
+ * Detalle de cuenta (RF-ATE-06, CU-15, prototipos 3, Cuenta): los importes de
+ * la cuenta (DA-24), los ítems sin pagar y pagados, los pagos registrados y
+ * las acciones: cobrar a cuenta (CU-16), descontar un ítem, anular un ítem
+ * sin pagar y cerrar la cuenta (CU-22). Se actualiza al abrirla, con el botón
+ * y después de cada operación propia.
+ */
 export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
   const id = Number(useParams().id);
   const navegar = useNavigate();
+  const [params, setParams] = useSearchParams();
   const avisar = useAviso();
   const consulta = useCuenta(id);
   const actualizar = useActualizarAhora(CLAVES.cuenta(id));
   const entregar = useEntregar();
   const entregarListos = useEntregarListos();
-  const [abierto, setAbierto] = useState<number | null>(null);
-  const [anulando, setAnulando] = useState<ItemCuenta | null>(null);
-  const [renombrando, setRenombrando] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const [cerrandoVacia, setCerrandoVacia] = useState(false);
   const sinConsumo = useCerrarSinConsumo();
+  const [menu, setMenu] = useState<ItemCuenta | null>(null);
+  const [anulando, setAnulando] = useState<ItemCuenta | null>(null);
+  const [descontando, setDescontando] = useState<ItemCuenta | null>(null);
+  const [pagando, setPagando] = useState<{ pedidoId: number | null } | null>(null);
+  const [renombrando, setRenombrando] = useState(false);
+  const [verAnulados, setVerAnulados] = useState(false);
+  const [cerrandoVacia, setCerrandoVacia] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
   const d = consulta.data;
   const rol = sesion.rolActivo!;
+
+  // "Cobrar este pedido" desde la confirmación del pedido (CU-10 paso 7).
+  useEffect(() => {
+    const p = params.get('cobrar');
+    if (p && d?.cuenta.estado === 'ABIERTA') {
+      setPagando({ pedidoId: Number(p) });
+      setParams({}, { replace: true });
+    }
+  }, [params, d, setParams]);
 
   if (consulta.isError && !d) {
     return (
@@ -54,21 +95,70 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
   if (!d) return <p className="cargando">Cargando…</p>;
 
   const c = d.cuenta;
-  const volverA = c.tipo === 'MESA' ? (puede(rol, 'ABRIR_CUENTA_MESA') ? '/mesas' : '/') : puede(rol, 'ABRIR_CUENTA_BARRA') ? '/barra' : '/';
+  const volverA = c.tipo === 'BARRA' ? '/mesas?ver=barra' : '/mesas';
   const abierta = c.estado === 'ABIERTA';
-  const items = d.pedidos.flatMap((p) => p.items);
-  const listos = items.filter((i) => i.estado === 'LISTO');
-  const cantidad = items.reduce((s, i) => s + i.cantidad, 0);
-  const sectorPropio = rol === 'BARMAN' ? 'BARRA' : rol === 'COCINERO' ? 'COCINA' : null;
+  const sinPagar = d.items.filter((i) => !i.pago);
+  const pagados = d.items.filter((i) => i.pago);
+  const listos = d.items.filter((i) => i.estado === 'LISTO');
+  const cobrable = sinPagar.some((i) => i.aPagarCentavos > 0);
+  const vacia = d.items.length === 0 && d.dinero.dineroSinDevolverCentavos === 0;
+  const entregable = (i: ItemCuenta) =>
+    puede(rol, 'MARCAR_ENTREGADO') && i.estado !== 'ENTREGADO' && (i.estado === 'LISTO' || (i.sector === 'BARRA' && i.estado === 'PENDIENTE') || rol === 'GERENTE');
 
   const marcarEntregado = (i: ItemCuenta) =>
     entregar.mutate([i.id], {
       onSuccess: () => {
-        setAbierto(null);
-        avisar(`Entregado: ${nombreItemCuenta(i)}.`);
+        setMenu(null);
+        avisar(`Entregado: ${i.nombre}.`);
       },
       onError: setError,
     });
+
+  const item = (i: ItemCuenta) => (
+    <div key={i.id} className="item-c">
+      <div className="fila">
+        <span className="cant">{i.cantidad}</span>
+        <span className="crece" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+            <span style={{ fontWeight: 600 }}>{i.nombre}</span>
+            <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+              {i.descuento && !i.descuento.aCuenta ? (
+                <>
+                  <s className="suave" style={{ fontWeight: 400 }}>
+                    {formatearImporte(i.importeCentavos)}
+                  </s>{' '}
+                  {formatearImporte(i.aPagarCentavos)}
+                </>
+              ) : (
+                formatearImporte(i.importeCentavos)
+              )}
+            </span>
+          </span>
+          {i.observacion && <span className="obs">“{i.observacion}”</span>}
+          {i.descuento && (
+            <span className="desc-i">
+              {etiquetaDescuento(i.descuento)} · − {formatearImporte(i.descuento.importeCentavos)}
+              {i.descuento.aCuenta ? ' a cuenta' : ''}
+            </span>
+          )}
+          <span className="chips">
+            {i.pago && <span className="estado-chip ENTREGADO">Pago {i.pago.numero}</span>}
+            <span className={`estado-chip ${i.estado}`}>{estadoItem(i)}</span>
+          </span>
+          {i.estado === 'LISTO' && entregable(i) && (
+            <button type="button" className="btn-entregar" style={{ alignSelf: 'flex-start' }} disabled={entregar.isPending} onClick={() => marcarEntregado(i)}>
+              Marcar entregado
+            </button>
+          )}
+        </span>
+        {abierta && (
+          <button type="button" className="btn-menu" aria-label={`Acciones de ${linea(i)}`} onClick={() => setMenu(i)}>
+            ⋯
+          </button>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div className="cel">
@@ -81,12 +171,17 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
         </div>
         <div className="fila-cab" style={{ alignItems: 'flex-end' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <h1 className="titulo" style={{ fontSize: 38 }}>
+            <h1 className="titulo" style={{ fontSize: 36 }}>
               {c.titulo}
             </h1>
             <span className="suave chico">
               {c.sector} · abierta {hora(c.abiertaEn)} por {c.abiertaPor.split(' ')[0]}
             </span>
+            {c.pidioCuenta && (
+              <span className="badge pide" style={{ marginTop: 4 }}>
+                Pidió la cuenta
+              </span>
+            )}
           </div>
           {abierta && c.tipo === 'BARRA' && puede(rol, 'ABRIR_CUENTA_BARRA') && (
             <button type="button" className="btn-gris" onClick={() => setRenombrando(true)}>
@@ -94,28 +189,42 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
             </button>
           )}
         </div>
-        <Actualizacion
-          actualizadoEn={consulta.dataUpdatedAt}
-          automatica={false}
-          intervalo={undefined}
-          falla={consulta.isError}
-          cargando={consulta.isFetching}
-          onActualizar={() => void actualizar()}
-        />
+        <Actualizacion actualizadoEn={consulta.dataUpdatedAt} automatica={false} intervalo={undefined} falla={consulta.isError} cargando={consulta.isFetching} onActualizar={() => void actualizar()} />
       </header>
 
       <main className="cuerpo" style={{ gap: 16 }}>
         {!abierta && (
           <p className="nota acento" style={{ margin: 0 }}>
-            {c.estado === 'COBRADA' ? 'Esta cuenta ya se cobró: no admite cambios.' : 'Esta cuenta está anulada.'} Lo que falte entregar aparece en "Para entregar".
+            {c.estado === 'CERRADA' ? `Cerrada a las ${hora(c.cerradaEn!)} por ${(c.cerradaPor ?? '').split(' ')[0]}: no admite cambios.` : 'Esta cuenta está anulada.'} Lo que falte entregar sigue en la cocina y en "Para entregar".
           </p>
         )}
-        {listos.length > 0 && puede(rol, 'MARCAR_ENTREGADO') && (
-          <div className="aviso-listos">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontSize: 16, fontWeight: 700, color: '#BFF3EA' }}>{listos.length === 1 ? '1 ítem listo para entregar' : `${listos.length} ítems listos para entregar`}</span>
-              <span style={{ fontSize: 13, color: '#9FDCD2' }}>Retiralos en barra o cocina</span>
+
+        <section className="importes" aria-label="Importes de la cuenta">
+          <div className="importe-d">
+            <span>Consumido</span>
+            <b>{formatearImporte(d.dinero.consumidoCentavos)}</b>
+          </div>
+          <div className="importe-d">
+            <span>Pagado</span>
+            <b>{formatearImporte(d.dinero.pagadoCentavos)}</b>
+          </div>
+          {d.dinero.creditoCentavos > 0 && (
+            <div className="importe-d credito">
+              <span style={{ fontSize: 14, color: 'var(--ok)' }}>Crédito a favor del cliente</span>
+              <b>{formatearImporte(d.dinero.creditoCentavos)}</b>
             </div>
+          )}
+          {abierta && (
+            <div className="importe-d saldo">
+              <span style={{ fontSize: 15, color: 'var(--texto)', fontWeight: 700 }}>Saldo pendiente</span>
+              <b>{formatearImporte(d.dinero.saldoCentavos)}</b>
+            </div>
+          )}
+        </section>
+
+        {listos.length > 1 && puede(rol, 'MARCAR_ENTREGADO') && (
+          <div className="aviso-listos">
+            <span style={{ fontSize: 16, fontWeight: 700, color: '#BFF3EA' }}>{listos.length} ítems listos para entregar</span>
             <button
               type="button"
               className="btn-entregar"
@@ -127,104 +236,154 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
           </div>
         )}
 
-        {d.cobro && (
-          <section className="bloque" aria-label="Cobro">
-            <h2 className="rotulo">
-              Cobrada a las {hora(d.cobro.cobradaEn)} por {d.cobro.cobradaPor.split(' ')[0]}
+        <section className="grupo-items" aria-labelledby="sp-t">
+          <h2 className="rotulo fila-cab" id="sp-t">
+            <span>Sin pagar</span>
+            <span>{formatearImporte(d.dinero.sinPagarCentavos)}</span>
+          </h2>
+          {sinPagar.map(item)}
+          {sinPagar.length === 0 && (
+            <p className="suave chico" style={{ margin: 0 }}>
+              {d.items.length ? 'No queda nada sin pagar.' : 'Todavía no hay pedidos en esta cuenta.'}
+            </p>
+          )}
+        </section>
+
+        {pagados.length > 0 && (
+          <section className="grupo-items" aria-labelledby="pg-t">
+            <h2 className="rotulo" id="pg-t">
+              Pagados
             </h2>
-            {d.cobro.descuentosCentavos > 0 && (
-              <div className="tot ok">
-                <span>Descuentos de cortesía</span>
-                <span>− {formatearImporte(d.cobro.descuentosCentavos)}</span>
-              </div>
-            )}
-            {d.cobro.pagos.map((p, n) => (
-              <div key={n} className="tot">
-                <span>{p.medio}</span>
-                <span style={{ fontWeight: 700, color: 'var(--texto)' }}>{formatearImporte(p.importeCentavos)}</span>
-              </div>
-            ))}
+            {pagados.map(item)}
           </section>
         )}
-        {items.length === 0 && <p className="suave">{abierta ? 'Todavía no hay pedidos en esta cuenta.' : 'La cuenta no tiene ítems.'}</p>}
-        {d.pedidos.map((p) => (
-          <section key={p.id} className="ronda">
-            <h2>
-              Ronda {p.numero} · {hora(p.confirmadoEn)} · {p.usuario.split(' ')[0]}
-            </h2>
-            {p.items.map((i) => {
-              const abiertoAqui = abierto === i.id;
-              const sePuedeAnular = abierta && (i.estado === 'PENDIENTE' || i.estado === 'EN_PREPARACION') && puede(rol, 'ANULAR_ITEM_NO_PREPARADO');
-              const directo = rol === 'GERENTE' || sectorPropio === i.sector;
-              const sePuedeEntregar = i.estado !== 'ENTREGADO' && puede(rol, 'MARCAR_ENTREGADO') && (i.estado === 'LISTO' || directo);
-              return (
-                <div key={i.id} className="item-cuenta">
-                  <button type="button" onClick={() => setAbierto(abiertoAqui ? null : i.id)} aria-expanded={abiertoAqui}>
-                    <span className="cant">{i.cantidad}</span>
-                    <span className="crece" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                      <span style={{ fontSize: 16, fontWeight: 600, color: i.estado === 'ENTREGADO' ? 'var(--texto-2)' : undefined }}>{nombreItemCuenta(i)}</span>
-                      {i.observacion && <span className="obs">“{i.observacion}”</span>}
-                      <span className={`estado-chip ${i.estado}`}>
-                        {ESTADO[i.estado]}
-                        {i.estado === 'PENDIENTE' || i.estado === 'EN_PREPARACION' ? ` · ${i.sector === 'BARRA' ? 'barra' : 'cocina'}` : ''}
-                      </span>
-                    </span>
-                    <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{formatearImporte(i.cantidad * i.precioUnitarioCentavos)}</span>
-                  </button>
-                  {abiertoAqui && (
-                    <div className="acciones-item">
-                      {sePuedeEntregar && (
-                        <button type="button" className="btn-entregar" disabled={entregar.isPending} onClick={() => marcarEntregado(i)}>
-                          {i.estado === 'LISTO' ? 'Marcar entregado' : 'Servido: marcar entregado'}
-                        </button>
-                      )}
-                      {sePuedeAnular && (
-                        <button type="button" className="btn-peligro" onClick={() => setAnulando(i)}>
-                          Anular…
-                        </button>
-                      )}
-                      {(i.estado === 'LISTO' || i.estado === 'ENTREGADO') && abierta && (
-                        <span className="bloqueado">🔒 Ya está {i.estado === 'LISTO' ? 'listo' : 'entregado'}: solo el gerente puede anularlo, y eso llega en una versión posterior.</span>
-                      )}
-                      {!sePuedeEntregar && !sePuedeAnular && i.estado !== 'LISTO' && i.estado !== 'ENTREGADO' && (
-                        <span className="bloqueado">Se entrega cuando barra o cocina lo marque listo.</span>
-                      )}
-                    </div>
-                  )}
+
+        <section className="grupo-items" aria-labelledby="pagos-t">
+          <h2 className="rotulo" id="pagos-t">
+            Pagos registrados
+          </h2>
+          {d.pagos.map((p) => (
+            <div key={p.id} className="pago-c">
+              <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                <b>
+                  {p.tipo === 'CIERRE' ? 'Cobro al cerrar' : `Pago ${p.numero}`} · {hora(p.en)} · {p.usuario}
+                </b>
+                <b>{formatearImporte(p.importeCentavos)}</b>
+              </span>
+              <span className="suave chico">{p.medios.length ? p.medios.map((m) => `${m.nombre} ${formatearImporte(m.importeCentavos)}`).join(' + ') : 'Sin cobro: estaba todo descontado'}</span>
+              <span className="suave chico">{p.items.map(linea).join(', ')}</span>
+            </div>
+          ))}
+          {d.pagos.length === 0 && (
+            <p className="suave chico" style={{ margin: 0 }}>
+              Todavía no hay pagos.
+            </p>
+          )}
+          {d.devoluciones.map((x) => (
+            <div key={x.id} className="devolucion-c">
+              <span>Devuelto en efectivo · {x.motivo}</span>
+              <b>{formatearImporte(x.importeCentavos)}</b>
+            </div>
+          ))}
+        </section>
+
+        {d.anulados.length > 0 && (
+          <section className="grupo-items">
+            <button type="button" className="btn-texto" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setVerAnulados(!verAnulados)} aria-expanded={verAnulados}>
+              {verAnulados ? 'Ocultar anulados' : `Ver anulados (${d.anulados.length})`}
+            </button>
+            {verAnulados &&
+              d.anulados.map((a) => (
+                <div key={a.id} className="item-c" style={{ opacity: 0.6 }}>
+                  <span style={{ textDecoration: 'line-through' }}>{linea(a)}</span>
+                  <span className="chico">
+                    {a.motivo} · {a.usuario} · {hora(a.anuladoEn)}
+                  </span>
                 </div>
-              );
-            })}
+              ))}
           </section>
-        ))}
+        )}
       </main>
 
-      <footer className="pie-cuenta">
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 15, color: 'var(--texto-2)' }}>Total · {cantidad === 1 ? '1 ítem' : `${cantidad} ítems`}</span>
-          <span className="total-grande">{formatearImporte(d.cobro ? d.cobro.totalCentavos : c.totalCentavos)}</span>
-        </div>
-        {abierta && (
+      {abierta && (
+        <footer className="pie-cuenta">
           <div style={{ display: 'flex', gap: 10 }}>
             {puede(rol, 'CARGAR_PEDIDO') && (
-              <button type="button" className={items.length > 0 && puede(rol, 'COBRAR') ? 'btn-sec' : 'btn'} style={{ flex: 1, minHeight: 58, fontSize: 17 }} onClick={() => navegar(`/cuentas/${c.id}/pedido`)}>
-                + Agregar pedido
+              <button type="button" className="btn-gris" style={{ flex: 1, minHeight: 54 }} onClick={() => navegar(`/cuentas/${c.id}/pedido`)}>
+                + Pedido
               </button>
             )}
-            {items.length > 0 && puede(rol, 'COBRAR') && (
-              <button type="button" className="btn" style={{ flex: 1, minHeight: 58, fontSize: 18 }} onClick={() => navegar(`/cuentas/${c.id}/cobro`)}>
+            {puede(rol, 'COBRAR') && (
+              <button type="button" className="btn" style={{ flex: 1, minHeight: 54, fontSize: 18 }} disabled={!cobrable} onClick={() => setPagando({ pedidoId: null })}>
                 Cobrar
               </button>
             )}
           </div>
-        )}
-        {abierta && items.length === 0 && puede(rol, 'COBRAR') && (
-          <button type="button" className="btn-gris" disabled={sinConsumo.isPending} onClick={() => setCerrandoVacia(true)}>
-            Cerrar cuenta sin consumo
-          </button>
-        )}
-      </footer>
+          {puede(rol, 'COBRAR') &&
+            (vacia ? (
+              <button type="button" className="btn-sec" disabled={sinConsumo.isPending} onClick={() => setCerrandoVacia(true)}>
+                Cerrar cuenta sin consumo
+              </button>
+            ) : (
+              <button type="button" className="btn-sec" onClick={() => navegar(`/cuentas/${c.id}/cerrar`)}>
+                Cerrar cuenta
+              </button>
+            ))}
+        </footer>
+      )}
 
+      {menu && (
+        <div className="hoja-velo" onClick={() => setMenu(null)}>
+          <section className="hoja" role="dialog" aria-modal="true" aria-labelledby="mi-t" onClick={(e) => e.stopPropagation()}>
+            <h2 className="titulo" id="mi-t" style={{ fontSize: 26 }}>
+              {linea(menu)}
+            </h2>
+            <span className="suave chico">
+              {estadoItem(menu)} · {menu.pago ? `pagado (pago ${menu.pago.numero})` : `debe ${formatearImporte(menu.aPagarCentavos)}`}
+            </span>
+            {entregable(menu) && (
+              <button type="button" className="btn-entregar" onClick={() => marcarEntregado(menu)}>
+                Marcar entregado
+              </button>
+            )}
+            {puede(rol, 'APLICAR_DESCUENTO') && !menu.descuento && (
+              <button
+                type="button"
+                className="btn-sec"
+                onClick={() => {
+                  setDescontando(menu);
+                  setMenu(null);
+                }}
+              >
+                {menu.pago ? 'Aplicar descuento (queda a cuenta)' : 'Aplicar descuento'}
+              </button>
+            )}
+            {menu.descuento && !menu.descuento.aCuenta && !menu.pago && <QuitarDescuento item={menu} onListo={() => setMenu(null)} onError={setError} />}
+            {puede(rol, 'ANULAR_ITEM') &&
+              (menu.pago ? (
+                <span className="bloqueado">🔒 Está pagado: anular un ítem pagado, con devolución o a cuenta, llega con la etapa B de la 2.0.0.</span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-peligro"
+                  onClick={() => {
+                    setAnulando(menu);
+                    setMenu(null);
+                  }}
+                >
+                  Anular…
+                </button>
+              ))}
+            <button type="button" className="btn-gris" onClick={() => setMenu(null)}>
+              Volver
+            </button>
+          </section>
+        </div>
+      )}
+
+      {descontando && <DescuentoItem item={descontando} onCerrar={() => setDescontando(null)} onError={setError} />}
       {anulando && <DialogoAnular item={anulando} onCerrar={() => setAnulando(null)} onError={setError} />}
+      {pagando && <HojaPagar d={d} pedidoId={pagando.pedidoId} onCerrar={() => setPagando(null)} onError={setError} />}
       {renombrando && <DialogoNombre cuentaId={c.id} actual={c.nombreAmistoso ?? ''} onCerrar={() => setRenombrando(false)} />}
       {cerrandoVacia && (
         <div className="dialogo-centro">
@@ -263,9 +422,197 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
   );
 }
 
-const MOTIVOS = ['Error de carga', 'Cambió de idea', 'Producto agotado'];
+function QuitarDescuento({ item, onListo, onError }: { item: ItemCuenta; onListo: () => void; onError: (e: Error) => void }) {
+  const quitar = useQuitarDescuento();
+  const avisar = useAviso();
+  return (
+    <button
+      type="button"
+      className="btn-sec"
+      disabled={quitar.isPending}
+      onClick={() =>
+        quitar.mutate(item.id, {
+          onSuccess: () => {
+            onListo();
+            avisar(`Descuento quitado: ${item.nombre}.`);
+          },
+          onError: (e) => {
+            onListo();
+            onError(e);
+          },
+        })
+      }
+    >
+      Quitar el descuento
+    </button>
+  );
+}
 
-/** CU-13: anular un ítem con motivo, y una parte de la cantidad si es más de 1 (1b). Prototipos 1, Estados. */
+/** RF-COB-10 a: descuento sobre un ítem, en el momento. Si ya está pagado, queda a cuenta. */
+function DescuentoItem({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar: () => void; onError: (e: Error) => void }) {
+  const aplicar = useDescuentoItem();
+  const avisar = useAviso();
+  return (
+    <HojaDescuento
+      titulo={`Descontar ${item.nombre.toLowerCase()}`}
+      base={item.importeCentavos}
+      explicacion={`Ítem de ${formatearImporte(item.importeCentavos)} (${linea(item)}).${item.pago ? ' Ya está pagado: el descuento queda a cuenta, como crédito.' : ''}`}
+      esCuenta={false}
+      actual={null}
+      onCerrar={onCerrar}
+      onAplicar={(d) => {
+        if (!d) return onCerrar();
+        aplicar.mutate(
+          { itemId: item.id, ...aDescuentoApi(d) },
+          {
+            onSuccess: () => {
+              onCerrar();
+              avisar(item.pago ? 'Descuento aplicado: quedó a favor del cliente.' : 'Descuento aplicado.');
+            },
+            onError: (e) => {
+              onCerrar();
+              onError(e);
+            },
+          },
+        );
+      }}
+    />
+  );
+}
+
+/**
+ * CU-16: pago a cuenta por ítems (prototipos 3, Cobrar). Vienen elegidos los
+ * ítems del último pedido (o los del pedido recién confirmado); si ya está
+ * pagado, ninguno (2b). Un ítem de más de una unidad se puede pagar en parte,
+ * con el descuento repartido (QA-37).
+ */
+function HojaPagar({ d, pedidoId, onCerrar, onError }: { d: DetalleCuenta; pedidoId: number | null; onCerrar: () => void; onError: (e: Error) => void }) {
+  const pagar = usePagar();
+  const medios = useMediosPago();
+  const avisar = useAviso();
+  const [clave] = useState(() => crypto.randomUUID());
+  const sinPagar = d.items.filter((i) => !i.pago);
+  const ultimo = pedidoId ?? d.pedidos.at(-1)?.id ?? null;
+  const delUltimo = sinPagar.filter((i) => i.pedidoId === ultimo).map((i) => i.id);
+  const [elegidos, setElegidos] = useState<Map<number, number>>(() => new Map(sinPagar.filter((i) => delUltimo.includes(i.id)).map((i) => [i.id, i.cantidad])));
+  const [sinRespuesta, setSinRespuesta] = useState(false);
+
+  const importe = useMemo(() => sinPagar.reduce((s, i) => s + (elegidos.has(i.id) ? aPagarParte(i, elegidos.get(i.id)!) : 0), 0), [sinPagar, elegidos]);
+  const e = useMedios(importe, medios.data ?? [], d.dinero.creditoCentavos);
+  const cambiarElegidos = (n: Map<number, number>) => {
+    setElegidos(n);
+    e.reiniciar();
+  };
+  const elegir = (ids: number[]) => cambiarElegidos(new Map(sinPagar.filter((i) => ids.includes(i.id)).map((i) => [i.id, i.cantidad])));
+
+  const confirmar = () =>
+    pagar.mutate(
+      {
+        cuentaId: d.cuenta.id,
+        clave,
+        items: [...elegidos].map(([itemId, cantidad]) => ({ itemId, cantidad, aPagarVistoCentavos: sinPagar.find((i) => i.id === itemId)!.aPagarCentavos })),
+        medios: e.enviados(),
+      },
+      {
+        onSuccess: (r) => {
+          onCerrar();
+          avisar(
+            `${r.repetido ? 'El pago ya había llegado antes del corte' : `Pago registrado: ${formatearImporte(r.importeCentavos)}`}. La cuenta sigue abierta.${r.vueltoCentavos > 0 ? ` Vuelto: ${formatearImporte(r.vueltoCentavos)}.` : ''}`,
+          );
+        },
+        onError: (err) => {
+          if (err instanceof ErrorDeApi && err.codigo === 'SIN_CONEXION') return setSinRespuesta(true);
+          onCerrar();
+          onError(err);
+        },
+      },
+    );
+
+  return (
+    <div className="hoja-velo" onClick={() => !pagar.isPending && onCerrar()}>
+      <section className="hoja" role="dialog" aria-modal="true" aria-labelledby="pagar-t" onClick={(ev) => ev.stopPropagation()}>
+        <h2 className="titulo" id="pagar-t" style={{ fontSize: 28 }}>
+          Cobrar a cuenta
+        </h2>
+        <span className="suave chico">Elegí lo que se paga ahora. La cuenta sigue abierta.</span>
+        <div className="chips">
+          <button type="button" className="chip-btn" onClick={() => elegir(delUltimo)}>
+            Último pedido
+          </button>
+          <button type="button" className="chip-btn" onClick={() => elegir(sinPagar.map((i) => i.id))}>
+            Todo lo sin pagar
+          </button>
+          <button type="button" className="chip-btn" onClick={() => elegir([])}>
+            Ninguno
+          </button>
+        </div>
+        {sinPagar.map((i) => {
+          const k = elegidos.get(i.id);
+          return (
+            <div key={i.id} className="elegible" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  aria-label={`Pagar ${linea(i)}`}
+                  checked={k !== undefined}
+                  onChange={(ev) => {
+                    const n = new Map(elegidos);
+                    if (ev.target.checked) n.set(i.id, i.cantidad);
+                    else n.delete(i.id);
+                    cambiarElegidos(n);
+                  }}
+                />
+                <span className="crece" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontWeight: 600 }}>{linea(i)}</span>
+                  {i.descuento && <span className="desc-i">{etiquetaDescuento(i.descuento)}</span>}
+                </span>
+                <b>{formatearImporte(k !== undefined ? aPagarParte(i, k) : i.aPagarCentavos)}</b>
+              </label>
+              {k !== undefined && i.cantidad > 1 && (
+                <div className="contador">
+                  <span className="crece">Paga</span>
+                  <button type="button" className="btn-icono" aria-label={`Una menos de ${i.nombre}`} disabled={k <= 1} onClick={() => cambiarElegidos(new Map(elegidos).set(i.id, k - 1))}>
+                    −
+                  </button>
+                  <b>{k}</b>
+                  <button type="button" className="btn-icono" aria-label={`Una más de ${i.nombre}`} disabled={k >= i.cantidad} onClick={() => cambiarElegidos(new Map(elegidos).set(i.id, k + 1))}>
+                    +
+                  </button>
+                  <span>de {i.cantidad}</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <div className="tot grande">
+          <span>Importe del pago</span>
+          <b>{formatearImporte(importe)}</b>
+        </div>
+        {elegidos.size > 0 && importe === 0 && (
+          <p className="nota acento" style={{ margin: 0 }}>
+            Lo elegido no tiene nada para cobrar: lo invitado se cubre al cerrar la cuenta.
+          </p>
+        )}
+        {importe > 0 && <EditorMedios e={e} />}
+        {sinRespuesta && (
+          <p className="nota peligro" role="alert" style={{ margin: 0 }}>
+            Se cortó la conexión y no sabemos si el pago llegó. Tocá Reintentar cuando vuelva la conexión: no se va a cobrar dos veces.
+          </p>
+        )}
+        <button type="button" className="btn" style={{ minHeight: 58, fontSize: 18 }} disabled={importe === 0 || !e.cuadra || pagar.isPending} onClick={confirmar}>
+          {pagar.isPending ? 'Registrando…' : sinRespuesta ? 'Reintentar' : `Registrar pago de ${formatearImporte(importe)}`}
+        </button>
+        <button type="button" className="btn-gris" disabled={pagar.isPending} onClick={onCerrar}>
+          Cancelar
+        </button>
+      </section>
+    </div>
+  );
+}
+
+const MOTIVOS = ['Error de carga', 'Cambió de idea', 'Producto agotado', 'Mal tirada'];
+
+/** CU-13: anular un ítem sin pagar, en cualquier estado (P-21), con motivo y una parte de la cantidad (1b). */
 function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar: () => void; onError: (e: Error) => void }) {
   const anular = useAnular();
   const avisar = useAviso();
@@ -274,6 +621,14 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
   const [otro, setOtro] = useState('');
   const [falta, setFalta] = useState(false);
   const texto = motivo === 'Otro' ? otro.trim() : motivo;
+  const efecto =
+    item.sector === 'BARRA'
+      ? item.estado === 'PENDIENTE'
+        ? 'Sale de la franja "Para preparar en barra".'
+        : null
+      : item.estado === 'ENTREGADO'
+        ? null
+        : `La cocina recibe un aviso${item.estado === 'LISTO' ? ': ya estaba listo' : item.estado === 'EN_PREPARACION' ? ': ya estaba en preparación' : ''}.`;
 
   const confirmar = (e: FormEvent) => {
     e.preventDefault();
@@ -283,7 +638,7 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
       {
         onSuccess: () => {
           onCerrar();
-          avisar(`Anulado: ${cantidad} × ${nombreItemCuenta(item)}.`);
+          avisar(`Anulado: ${cantidad} × ${item.nombre}.`);
         },
         onError: (err) => {
           onCerrar();
@@ -297,7 +652,7 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
     <div className="dialogo-centro">
       <form className="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="anular-t" onSubmit={confirmar} noValidate>
         <h2 className="titulo" id="anular-t">
-          ¿Anular {cantidad} × {nombreItemCuenta(item)}?
+          ¿Anular {cantidad} × {item.nombre}?
         </h2>
         {item.cantidad > 1 && (
           <div className="campo">
@@ -318,21 +673,26 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
           <span>Motivo</span>
           <div className="sugerencias">
             {[...MOTIVOS, 'Otro'].map((m) => (
-              <button key={m} type="button" role="radio" aria-checked={motivo === m} className={motivo === m ? 'elegido' : ''} style={motivo === m ? { background: 'var(--texto)', color: 'var(--fondo)' } : undefined} onClick={() => setMotivo(m)}>
+              <button key={m} type="button" role="radio" aria-checked={motivo === m} style={motivo === m ? { background: 'var(--texto)', color: 'var(--fondo)' } : undefined} onClick={() => setMotivo(m)}>
                 {m === 'Otro' ? 'Otro…' : m}
               </button>
             ))}
           </div>
-          {motivo === 'Otro' && (
-            <input className={`input${falta && !texto ? ' error' : ''}`} value={otro} onChange={(e) => setOtro(e.target.value)} placeholder="Escribí el motivo" aria-label="Otro motivo" autoFocus />
-          )}
+          {motivo === 'Otro' && <input className={`input${falta && !texto ? ' error' : ''}`} value={otro} onChange={(e) => setOtro(e.target.value)} placeholder="Escribí el motivo" aria-label="Otro motivo" autoFocus />}
           {falta && !texto && <span className="error-msj">El motivo es obligatorio.</span>}
         </div>
-        <p className="suave chico" style={{ margin: 0 }}>
-          {item.sector === 'BARRA' ? 'Barra' : 'Cocina'} verá el aviso de la anulación al actualizar.
-        </p>
+        {efecto && (
+          <p className="suave chico" style={{ margin: 0 }}>
+            {efecto}
+          </p>
+        )}
+        {item.descuento && (
+          <p className="suave chico" style={{ margin: 0 }}>
+            Su descuento se anula con el ítem.
+          </p>
+        )}
         <button type="submit" className="btn-peligro lleno" disabled={anular.isPending}>
-          Anular ítem
+          Anular {cantidad === 1 ? '1 unidad' : `${cantidad} unidades`}
         </button>
         <button type="button" className="btn-gris" onClick={onCerrar}>
           Volver
