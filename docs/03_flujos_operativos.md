@@ -13,6 +13,8 @@
 | 1.6.0   | 2026-11-28 | Claude (analista funcional)  | Aplica D-1: el cocinero no cobra (§2, §7). Aplica D-2: el listado de mesas del gerente en notebook usa el diseño del celular en la primera versión (§7). |
 | 1.7.0   | 2026-11-28 | Claude (analista funcional)  | Aplica DV-01: nota en §5 sobre los ítems sin entregar de una cuenta cobrada. |
 | 1.8.0   | 2026-11-28 | Claude (analista funcional)  | Resuelve P-18 (opción C): franja "Para entregar" en §5 y en las pantallas de listado de mesas y de cuentas de barra de §7 (RF-COM-11). |
+| 2.0.0   | 2026-11-29 | Claude (analista funcional)  | Cambio de operatoria decidido por el dueño (01 P-19 a P-22). §1: sin barman ni tablet de barra. §2 reescrita: atención en mesa con bebidas "Ya entregado", pagos a cuenta y cierre. §3 reescrita: los tres escenarios de bebidas y la cuenta de barra, que se opera igual que la mesa. §4: la cuenta pasa a Cerrada con cierre manual. §5: nuevo ciclo del ítem, con bebidas sin estados de preparación y anulación en cualquier estado; nueva §5.1, pago de un ítem. §6: devoluciones. §7: pantallas sin comandas de barra, con pago, cierre y franja "Para preparar en barra". §8: actualización sin barra. |
+| 2.1.0   | 2026-11-29 | Claude (analista funcional)  | Aplica DV-07 y QA-38, decididos por el dueño: §4 suma "Cerrar sin consumo" por el Mozo o el Gerente; §7 suma "Corregir medio de pago" y "Cerrar cuenta sin consumo" en el detalle de cuenta. §5.1: anular un pago no se permite si sus ítems cambiaron después, y el descuento se reparte al separar un ítem (QA-37). |
 
 ---
 
@@ -24,11 +26,11 @@ Los diagramas están en Mermaid y se ven directamente en GitHub, VS Code y la ma
 flowchart TD
     A[19:00 Llegada del personal] --> B[Cada usuario inicia sesión y elige rol]
     B --> C[Gerente abre la jornada con el efectivo inicial]
-    C --> D[Gerente o barman ajustan disponibilidad de variedades]
+    C --> D[Gerente o mozo ajustan disponibilidad de variedades]
     D --> E[19:30 Apertura al público]
-    E --> F[Atención en mesas y barra<br/>pedidos, comandas, entregas, cobros]
+    E --> F[Atención en mesas y barra<br/>pedidos, bebidas servidas en el momento,<br/>comanda de cocina, pagos a cuenta, entregas]
     F --> G[02:00 Cierre al público]
-    G --> H[Se cobran o anulan las cuentas que quedan abiertas]
+    G --> H[Se cierran o anulan las cuentas que quedan abiertas]
     H --> I[Gerente cierra la jornada con arqueo]
     I --> J[Fin de la jornada]
 ```
@@ -37,67 +39,111 @@ Puntos de atención:
 
 - La jornada se identifica por su fecha de apertura: lo cobrado a la 01:30 del viernes pertenece a la jornada del jueves (RN-03).
 - Una misma persona puede abrir la jornada como Gerente y luego cambiar a Mozo para atender (S-01).
-- En las tablets fijas de barra y cocina, cada persona inicia sesión con su propio usuario al tomar el puesto. Si cambia la persona durante la noche, la anterior cierra sesión y la nueva entra con la suya (RN-19).
-- Antes de la apertura, las tablets fijas de barra y cocina se dejan **enchufadas y con la pantalla siempre encendida** (apagado automático desactivado) durante todo el servicio. Con la pantalla apagada o bloqueada no se actualizan, y los pedidos nuevos no se ven hasta volver a encenderla (S-04, QA-28).
+- Desde la versión 2.0.0 hay un solo rol de atención, el Mozo, que atiende mesas y barra y prepara las bebidas (01 P-19).
+- En la tablet fija de cocina, cada persona inicia sesión con su propio usuario al tomar el puesto. Si cambia la persona durante la noche, la anterior cierra sesión y la nueva entra con la suya (RN-19).
+- Antes de la apertura, la tablet fija de cocina se deja **enchufada y con la pantalla siempre encendida** (apagado automático desactivado) durante todo el servicio. Con la pantalla apagada o bloqueada no se actualiza, y los pedidos nuevos no se ven hasta volver a encenderla (S-04, QA-28). En la barra no hay tablet fija (01 P-20).
 
 ## 2. Atención en mesa
+
+Lo más común es que el mozo cargue las bebidas **en el momento** y las sirva él mismo, y que el cliente pague por adelantado lo que pide (01 P-20, P-22).
 
 ```mermaid
 sequenceDiagram
     actor C as Cliente
     actor M as Mozo
     participant S as Sistema
-    actor B as Barman
     actor K as Cocinero
 
     C->>C: Escanea el QR y mira la carta
+    C->>M: Pide 2 pintas IPA y 1 hamburguesa
     M->>S: Abre cuenta en mesa libre
-    M->>S: Carga y confirma pedido (2 pintas IPA, 1 hamburguesa)
-    S-->>B: Actualización automática (≤ 30 s): comanda nueva, 2 pintas IPA
+    M->>S: Carga el pedido y confirma con "Ya entregado" marcado
+    S-->>S: Pintas Entregadas · hamburguesa Pendiente
+    opt El cliente paga en el momento
+        M->>S: "Cobrar este pedido" (uno o varios medios)
+        S-->>S: Ítems pagados · cuenta sigue abierta
+    end
+    M->>C: Tira y sirve las pintas
     S-->>K: Actualización automática (≤ 30 s): comanda nueva, 1 hamburguesa
-    B->>S: En preparación → Listo
-    S-->>M: Actualización automática (≤ 30 s): mesa 4 con ítems listos
-    M->>C: Entrega las pintas
-    M->>S: Marca entregado
     K->>S: En preparación → Listo
     S-->>M: Actualización automática (≤ 30 s): mesa 4 con ítems listos
     M->>C: Entrega la hamburguesa
     M->>S: Marca entregado
-    Note over C,M: Pueden repetirse más pedidos (rondas)
-    C->>M: Pide la cuenta
-    M->>S: Consulta y divide la cuenta (informativo)
+    Note over C,M: Pueden repetirse más pedidos (rondas), pagados en el momento o no
+    C->>M: Se van
+    M->>S: Consulta la cuenta y divide el saldo (informativo)
     opt Cortesía
-        M->>S: Aplica descuento con motivo
+        M->>S: Aplica descuento sobre la cuenta con motivo
     end
-    M->>S: Cobra (uno o varios medios de pago)
-    S-->>S: Cuenta cobrada, mesa libre
+    M->>S: Cierra la cuenta: cobra el saldo, si queda, y devuelve el crédito, si hay
+    S-->>S: Cuenta cerrada, mesa libre
 ```
 
-Pueden cobrar el gerente, el mozo y el barman (RN-17): normalmente cobra quien atiende la mesa, pero puede hacerlo otro de ellos. El cocinero no cobra.
+Pueden registrar pagos y cerrar cuentas el gerente y el mozo (RN-17): normalmente lo hace quien atiende la mesa, pero puede hacerlo otro. El cocinero no cobra.
 
-## 3. Atención en barra
+Si la mesa no paga por adelantado, todo queda sin pagar y se cobra al cerrar, como en las versiones anteriores. Si cada persona paga lo suyo, se registra un pago por persona con sus ítems (CU-16 3b).
 
-La barra funciona con cuentas **individuales** por cliente, que atiende el barman (Q-04, Q-15).
+## 3. Bebidas y barra
+
+### 3.1 Los tres escenarios de bebidas
+
+| Escenario | Qué pasa | Qué hace el mozo en el sistema |
+|-----------|----------|--------------------------------|
+| **a. El cliente pide en la barra** | Una persona de una mesa va a la barra y pide una bebida. Se la sirven en el momento. | Abre la cuenta de su mesa (o la crea, si no tiene), carga la bebida con "Ya entregado" y confirma. Si paga en el momento, "Cobrar este pedido". Sirve. |
+| **b. El mozo prepara su pedido** | El mozo toma el pedido en la mesa, va a la barra, lo prepara y lo lleva. | Carga el pedido con "Ya entregado" y confirma. Si pagan en el momento, "Cobrar este pedido". Prepara y sirve. |
+| **c. Prepara otro mozo** | El mozo toma el pedido pero no sabe tirar cerveza. Otro mozo lo prepara y lo entrega. | Carga el pedido con "Ya entregado" **desmarcado**. La bebida aparece en la franja "Para preparar en barra". Otro mozo la prepara, la lleva y la marca Entregada desde la franja. |
+
+La bebida se carga **en el momento**, al servirla (01 P-20).
+
+### 3.2 Escenario c, paso a paso
+
+```mermaid
+sequenceDiagram
+    actor C as Cliente
+    actor M1 as Mozo que toma el pedido
+    participant S as Sistema
+    actor M2 as Mozo que tira
+
+    C->>M1: Pide 2 pintas IPA
+    M1->>S: Carga el pedido y desmarca "Ya entregado"
+    S-->>S: 2 pintas IPA Pendientes en la franja "Para preparar en barra"
+    opt El cliente paga en el momento
+        M1->>S: "Cobrar este pedido"
+    end
+    M1-->>M2: Aviso de palabra (opcional, para no esperar la actualización)
+    S-->>M2: Actualización automática (≤ 30 s): "Mesa 4: 2 pintas IPA · hace 1 min"
+    M2->>M2: Tira las pintas
+    M2->>C: Las lleva a la mesa
+    M2->>S: Las marca Entregadas desde la franja
+    S-->>S: Salen de la franja
+```
+
+Si dos mozos ven la misma bebida en la franja, se coordinan de palabra. El sistema acepta solo al primero que la marca Entregada y al segundo le informa que otro ya la entregó (RF-COM-12, RF-COM-09).
+
+### 3.3 Cuenta de barra
+
+La barra funciona con cuentas **individuales** por cliente sentado en la barra, con un nombre amistoso (Q-04, Q-15). Desde la versión 2.0.0 se operan **igual que las cuentas de mesa**: pedidos, bebidas "Ya entregado", pagos a cuenta, crédito y cierre manual (01 P-22).
 
 ```mermaid
 sequenceDiagram
     actor C as Cliente en barra
-    actor B as Barman
+    actor M as Mozo
     participant S as Sistema
     actor K as Cocinero
 
-    C->>B: Pide una pinta
-    B->>S: Abre cuenta de barra con nombre amistoso "Lucas"
-    B->>S: Carga y confirma pedido
-    B->>C: Sirve y marca entregado
-    C->>B: Pide unas papas
-    B->>S: Carga pedido en la cuenta "Lucas"
+    C->>M: Pide una pinta
+    M->>S: Abre cuenta de barra con nombre amistoso "Lucas"
+    M->>S: Carga y confirma con "Ya entregado"
+    M->>S: "Cobrar este pedido"
+    M->>C: Sirve la pinta
+    C->>M: Pide unas papas
+    M->>S: Carga el pedido en la cuenta "Lucas"
     S-->>K: Actualización automática (≤ 30 s): comanda nueva, papas
     K->>S: Listo
-    S-->>B: Actualización automática (≤ 30 s): "Lucas" con ítems listos
-    B->>C: Entrega y marca entregado
-    C->>B: Pide la cuenta
-    B->>S: Cobra
+    S-->>M: Actualización automática (≤ 30 s): "Lucas" con ítems listos
+    M->>C: Entrega y marca entregado
+    C->>M: Se va
+    M->>S: Cierra la cuenta y cobra el saldo
 ```
 
 ## 4. Ciclo de vida de una cuenta
@@ -105,75 +151,103 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> Abierta: Abrir cuenta (CU-09)
-    Abierta --> Abierta: Cargar pedido / anular ítem / mover de mesa
+    Abierta --> Abierta: Cargar pedido / pagar ítems / anular ítem o pago / descuento por ítem / mover de mesa
     Abierta --> PidioCuenta: Marcar "pidió la cuenta"
     PidioCuenta --> Abierta: Nuevo pedido
-    Abierta --> Cobrada: Cobrar (CU-16)
-    PidioCuenta --> Cobrada: Cobrar (CU-16)
-    Abierta --> Anulada: Anular cuenta (Gerente)
-    PidioCuenta --> Anulada: Anular cuenta (Gerente)
-    Cobrada --> Abierta: Reabrir (Gerente, jornada en curso)
-    Cobrada --> [*]
+    Abierta --> Cerrada: Cerrar cuenta (CU-22)
+    PidioCuenta --> Cerrada: Cerrar cuenta (CU-22)
+    Abierta --> Anulada: Anular cuenta (Gerente, sin dinero cobrado)
+    PidioCuenta --> Anulada: Anular cuenta (Gerente, sin dinero cobrado)
+    Abierta --> Anulada: Cerrar sin consumo (Mozo o Gerente, sin ítems ni dinero)
+    Cerrada --> Abierta: Reabrir (Gerente, jornada en curso, anula solo el cierre)
+    Cerrada --> [*]
     Anulada --> [*]
 ```
 
 "Pidió la cuenta" puede implementarse como una marca sobre la cuenta Abierta en lugar de un estado propio; queda a criterio del arquitecto.
 
+La cuenta sigue Abierta, con la mesa ocupada, aunque no quede nada sin pagar. Se cierra a mano cuando el cliente se va (RF-COB-05). "Cerrada" reemplaza al estado "Cobrada" de las versiones anteriores.
+
 ## 5. Ciclo de vida de un ítem
+
+El estado de preparación y entrega del ítem es independiente de si está pagado (§5.1).
 
 ```mermaid
 stateDiagram-v2
     [*] --> Borrador: Agregado al pedido
     Borrador --> [*]: Quitado antes de confirmar
-    Borrador --> Pendiente: Confirmar pedido
-    Pendiente --> EnPreparacion: Barman o cocinero lo toma
+    Borrador --> Entregado: Confirmar bebida con "Ya entregado"
+    Borrador --> Pendiente: Confirmar comida, o bebida sin "Ya entregado"
+    Pendiente --> Entregado: Bebida: otro mozo la prepara y la entrega desde la franja
+    Pendiente --> EnPreparacion: Comida: el cocinero la toma
     EnPreparacion --> Listo: Terminado
     Listo --> EnPreparacion: Corrección
     Listo --> Entregado: Entregado al cliente
     Pendiente --> Anulado: Anular (con motivo)
     EnPreparacion --> Anulado: Anular (con motivo)
-    Listo --> Anulado: Anular (solo Gerente)
-    Entregado --> Anulado: Anular (solo Gerente)
+    Listo --> Anulado: Anular (con motivo)
+    Entregado --> Anulado: Anular (con motivo)
     Entregado --> [*]
     Anulado --> [*]
 ```
 
-El borrador vive solo en el dispositivo de quien carga el pedido hasta que se confirma; los sectores nunca ven ítems en borrador.
+- El borrador vive solo en el dispositivo de quien carga el pedido hasta que se confirma; la cocina y la franja nunca ven ítems en borrador.
+- Las bebidas no pasan por En preparación ni Listo (01 P-20).
+- Cualquier mozo o el gerente puede anular un ítem en cualquier estado (RN-08, 01 P-21).
+- Si la cuenta se cierra con ítems sin entregar, esos ítems siguen este ciclo hasta Entregado, con la marca "cerrada" en la comanda. Ya no se pueden anular (RN-10, DV-01). Cuando quedan Listos, el mozo los ve en la franja "Para entregar" de su listado, y no en la mesa (RF-COM-11).
 
-Si la cuenta se cobra con ítems sin entregar, esos ítems siguen este ciclo hasta Entregado, con la marca "cobrada" en la comanda. Ya no se pueden anular (RN-10, DV-01). Cuando quedan Listos, el mozo o el barman los ve en la franja "Para entregar" de su listado, y no en la mesa (RF-COM-11).
+### 5.1 Pago de un ítem
+
+```mermaid
+stateDiagram-v2
+    [*] --> SinPagar: Confirmar pedido
+    SinPagar --> Pagado: Registrar un pago (CU-16) o cobrar el saldo al cerrar (CU-22)
+    Pagado --> SinPagar: Anular el pago (CU-23), si ningún ítem del pago se anuló ni tiene descuento a cuenta
+    SinPagar --> AnuladoSinPagar: Anular ítem
+    Pagado --> AnuladoPagado: Anular ítem
+    AnuladoPagado --> [*]: Devolver en efectivo o dejar a cuenta (crédito)
+    AnuladoSinPagar --> [*]
+    Pagado --> [*]: Cerrar cuenta
+```
+
+- De un ítem con cantidad mayor que 1 se puede pagar o anular una parte: el sistema lo separa en dos ítems con la misma información (RF-COB-01, CU-13 1b). Si tiene descuento, lo reparte entre las dos partes en proporción a la cantidad (QA-37).
+- Un medio de pago mal registrado se corrige sin anular el pago (CU-24), aunque sus ítems hayan cambiado (QA-38).
+- Un descuento sobre un ítem sin pagar reduce lo que falta pagar. Sobre un ítem pagado, su importe queda como crédito de la cuenta (RF-COB-10).
+- El crédito se usa como medio de pago "Crédito de la cuenta" en pagos posteriores, si el mozo lo elige, y lo que sobra se devuelve en efectivo al cerrar (RF-COB-14).
 
 ## 6. Ciclo de vida de la jornada
 
 ```mermaid
 stateDiagram-v2
     [*] --> Abierta: Abrir jornada con efectivo inicial
-    Abierta --> Abierta: Cobros / retiros y gastos de efectivo
+    Abierta --> Abierta: Pagos / devoluciones / retiros y gastos de efectivo
     Abierta --> Cerrada: Cerrar con arqueo (sin cuentas abiertas)
     Cerrada --> [*]
 ```
 
 ## 7. Pantallas que se desprenden de los flujos
 
-Todas las pantallas internas tienen un botón **"Actualizar"** grande y siempre visible, y muestran hace cuánto se actualizaron (RF-COM-06). Las comandas de barra y cocina y los listados de mesas y de cuentas de barra se actualizan además solos cada 30 segundos (RF-COM-10).
+Todas las pantallas internas tienen un botón **"Actualizar"** grande y siempre visible, y muestran hace cuánto se actualizaron (RF-COM-06). La comanda de cocina y los listados de mesas y de cuentas de barra, con sus franjas, se actualizan además solos cada 30 segundos (RF-COM-10).
 
 Lista orientativa para el diseñador. No es un diseño: indica qué necesita ver y hacer cada rol.
 
 | Pantalla | Rol | Contenido principal |
 |----------|-----|---------------------|
 | Inicio de sesión y elección de rol | Todos | Usuario, contraseña, roles disponibles. |
-| Listado de mesas | Mozo, Gerente | Mesas por sector con estado, total, aviso de ítems listos, "pidió la cuenta". En la notebook del gerente se usa el mismo diseño que en el celular en la primera versión (D-2). Arriba, la franja "Para entregar" con los ítems listos de cuentas ya cobradas, solo cuando hay alguno (RF-COM-11). |
-| Cuentas de barra | Barman, Gerente | Cuentas de barra abiertas, con el mismo nivel de información, y la misma franja "Para entregar" (RF-COM-11). |
-| Detalle de cuenta | Mozo, Barman, Gerente | Ítems con estado, total, acciones: agregar pedido, entregar, anular, dividir, cobrar. |
-| Toma de pedido | Mozo, Barman | Categorías, búsqueda, presentaciones, cantidad, observación, resumen del borrador. |
-| Comandas de barra | Barman | Ítems por pedido, tiempo de espera, cambio de estado, ítems nuevos resaltados, avisos de anulación. |
-| Comandas de cocina | Cocinero | Ídem, para cocina. Pensada para tablet fija y lectura a distancia. |
-| División de cuenta | Mozo, Barman | Partes iguales o por ítems; resultado por persona. |
-| Cobro | Gerente, Mozo, Barman | Total bruto, descuento de cortesía con motivo, total a cobrar, medios de pago, importes, vuelto. |
-| Panel de jornada | Gerente | Estado de la caja, totales por medio, cuentas abiertas, movimientos de caja, abrir y cerrar jornada. |
+| Listado de mesas | Mozo, Gerente | Mesas por sector con estado, total consumido, saldo pendiente, crédito si hay, aviso de ítems listos y "pidió la cuenta". En la notebook del gerente se usa el mismo diseño que en el celular en la primera versión (D-2). Arriba, dos franjas que solo aparecen cuando tienen algo: **"Para preparar en barra"**, con las bebidas pendientes que tiene que preparar algún mozo (RF-COM-12), y **"Para entregar"**, con los ítems listos de cuentas ya cerradas (RF-COM-11). |
+| Cuentas de barra | Mozo, Gerente | Cuentas de barra abiertas, con el mismo nivel de información y las mismas franjas. |
+| Detalle de cuenta | Mozo, Gerente | Ítems con estado y si están pagados o sin pagar; total consumido, pagado, crédito y saldo; pagos registrados. Acciones: agregar pedido, entregar, anular ítem, cobrar, anular pago, corregir medio de pago, descuento por ítem, dividir, cerrar cuenta, y "Cerrar cuenta sin consumo" cuando no hay ítems vigentes ni dinero cobrado (DV-07). |
+| Toma de pedido | Mozo | Categorías, búsqueda, presentaciones, cantidad, observación, resumen del borrador. Al confirmar, la opción "Ya entregado" (marcada por defecto si hay bebidas). Después de confirmar, "Cobrar este pedido". |
+| Comandas de cocina | Cocinero | Ítems por pedido, tiempo de espera, cambio de estado, ítems nuevos resaltados, avisos de anulación. Pensada para tablet fija y lectura a distancia. Desde la versión 2.0.0 no hay comandas de barra. |
+| División del saldo | Mozo | Cantidad de personas y cuánto paga cada una del saldo pendiente. Solo informativa. |
+| Pago | Gerente, Mozo | Ítems sin pagar con los del último pedido ya elegidos, cantidad a pagar de cada ítem, descuento por ítem con motivo, importe del pago, medios de pago (incluido "Crédito de la cuenta" si hay), importes, vuelto. |
+| Cierre de cuenta | Gerente, Mozo | Resumen de la cuenta, aviso de ítems sin entregar, descuento sobre la cuenta con motivo, saldo a cobrar con sus medios, devolución en efectivo si corresponde. |
+| Anulación de ítem | Mozo, Gerente | Motivo, cantidad a anular y, si el ítem está pagado, la elección entre "Devolver en efectivo" y "Dejar a cuenta". |
+| Panel de jornada | Gerente | Estado de la caja, totales por medio, devoluciones en efectivo, cuentas abiertas con su saldo, movimientos de caja, abrir y cerrar jornada. |
 | Movimiento de caja | Gerente | Tipo (retiro o gasto), importe, motivo; listado de movimientos de la jornada. |
 | Arqueo | Gerente | Esperado, contado, diferencia por medio; observación. |
 | Administración | Gerente | Usuarios, carta, mesas, medios de pago, QR. |
-| Reportes | Gerente | Ventas, productos más vendidos, litros por variedad. |
+| Reportes | Gerente | Ventas, productos más vendidos, litros por variedad, y anulaciones, devoluciones y descuentos. |
 | Carta QR | Cliente | Carta pública con precios, disponibilidad e identidad del local. |
 
 ## 8. Cómo se actualizan las pantallas
@@ -182,15 +256,16 @@ Con el hosting compartido (P-14) no hay actualización instantánea. Se resolvi�
 
 | Pantalla | Cómo se actualiza |
 |----------|-------------------|
-| Comandas de barra y de cocina | Sola, cada 30 segundos. Los ítems nuevos aparecen resaltados (RF-COM-08). Se puede tocar "Actualizar" para no esperar. |
-| Listado de mesas | Sola, cada 30 segundos: el mozo ve las mesas con ítems listos sin hacer nada. |
-| Listado de cuentas de barra | Sola, cada 30 segundos: el barman ve las cuentas con ítems listos sin hacer nada. |
+| Comandas de cocina | Sola, cada 30 segundos. Los ítems nuevos aparecen resaltados (RF-COM-08). Se puede tocar "Actualizar" para no esperar. |
+| Listado de mesas | Sola, cada 30 segundos: el mozo ve las mesas con ítems listos y las franjas "Para preparar en barra" y "Para entregar" sin hacer nada. |
+| Listado de cuentas de barra | Sola, cada 30 segundos, con la misma información y las mismas franjas. |
 | Detalle de cuenta y demás pantallas | Al abrirlas, al tocar "Actualizar" y después de cada operación propia. |
 
 Situaciones que siguen requiriendo atención:
 
 | Situación | Cómo se resuelve |
 |-----------|------------------|
-| La pantalla de una tablet fija se apagó o se bloqueó. | Mientras está apagada no se actualiza; al encenderla se actualiza en el momento. Para evitarlo, las tablets quedan enchufadas y con la pantalla siempre encendida (§1, QA-28). |
-| Un pedido o un ítem listo puede tardar hasta 30 segundos en verse. | Ante un pedido urgente, quien lo cargó o quien lo preparó avisa de palabra. |
-| Una pantalla muestra datos viejos (por ejemplo, una mesa libre que ya se ocupó). | El servidor valida cada operación con el estado vigente y rechaza la que no corresponde, explicando qué cambió (RF-COM-09, FA-DESACT). Así se evitan errores aunque la pantalla esté desactualizada. |
+| La pantalla de la tablet fija de cocina se apagó o se bloqueó. | Mientras está apagada no se actualiza; al encenderla se actualiza en el momento. Para evitarlo, la tablet queda enchufada y con la pantalla siempre encendida (§1, QA-28). |
+| Un pedido de cocina, un ítem listo o una bebida pendiente puede tardar hasta 30 segundos en verse. | Ante un pedido urgente, quien lo cargó o quien lo preparó avisa de palabra. |
+| Dos mozos ven a la vez la misma bebida pendiente. | Se coordinan de palabra. Si los dos la marcan, el sistema acepta solo al primero (RF-COM-12). |
+| Una pantalla muestra datos viejos (por ejemplo, una mesa libre que ya se ocupó, o un ítem que otro ya pagó). | El servidor valida cada operación con el estado vigente y rechaza la que no corresponde, explicando qué cambió (RF-COM-09, FA-DESACT). Así se evitan errores aunque la pantalla esté desactualizada. |

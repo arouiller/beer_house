@@ -14,6 +14,7 @@
 | 1.4.1   | 2026-11-28 | Claude (arquitecto de software) | PRO-01: testing ya está creado; producción se crea recién cuando haya en testing una versión funcional (decisión del dueño). |
 | 1.5.0   | 2026-11-28 | Claude (arquitecto de software) | Aplica las rondas 2 y 3 del despliegue (OD-07, OD-09 a OD-12) y la revisión del desarrollador. PRO-05 reescrito: tipo Node.js, solo `cl.js` en la parte editable, horario `0 12 * * *`, "Todos los días lab…" es la opción correcta, no usar "Opciones Comunes", límite de 255 caracteres; testing hecho. PRO-04: caminos **Plan de hosting → Detalles del plan** y **Uso de recursos**; hecho en testing y se repite para vigilar los inodos. §1.3 suma Reiniciar, Guardar, Completado, Lista de Cron jobs, Ver resultado, Borrar y Plan de hosting. PRO-12: Reiniciar en el menú ⋮. PRO-13: estado Completado. |
 | 1.6.0   | 2026-11-28 | Claude (arquitecto de software) | Nuevo PRO-14, Vaciar la base de testing para empezar de cero (DV-03, aceptada por el dueño). |
+| 1.6.1   | 2026-11-29 | Claude (arquitecto de software) | §1.2: el local no opera con el sitio de testing, y la versión 2.0.0 borra al publicarse las jornadas, cuentas y pagos de testing (05 DA-25, decisión del dueño del 2026-11-29). La 2.0.0 no pide ningún procedimiento nuevo en el panel. |
 
 ---
 
@@ -51,6 +52,7 @@ En el mismo plan de Hostinger hay **dos sitios separados**, cada uno con su prop
 - Se puede publicar y cambiar variables en cualquier horario. Pero publicar, guardar variables o reiniciar **reinicia el sitio** por unos momentos. En producción conviene hacerlo con el local cerrado o en un momento sin pedidos en curso.
 - Las **vistas previas de *pull requests*** quedan **desactivadas** en los dos sitios (PRO-01, paso 8; 05 DA-23). No volver a activarlas.
 - No imprimir el QR del sitio de testing.
+- **No operar el local con el sitio de testing.** Es para probar: sus datos se pueden borrar, y al publicar la versión 2.0.0 se borran las jornadas, cuentas y pagos que tenga (05 DA-25). El local opera solo en producción.
 - Ante cualquier duda, detenerse y consultar.
 
 ### 1.3 Nombres en el panel en español

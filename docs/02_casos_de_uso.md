@@ -19,6 +19,9 @@
 | 1.11.0  | 2026-11-28 | Claude (analista funcional)  | Aplica los puntos del diseñador en la entrega de prototipos 2. D-7: CU-01 1a y CU-03 3a y 3d. D-6: CU-03 2c. D-5: CU-04 4c. D-3: regla en CU-05. CU-03 3e: la contraseña temporal se muestra una sola vez, según el prototipo aprobado. |
 | 1.12.0  | 2026-11-28 | Claude (analista funcional)  | Aplica DV-01: CU-11 2b, CU-12 3a y CU-16 2a, sobre ítems sin entregar en cuentas cobradas. |
 | 1.13.0  | 2026-11-28 | Claude (analista funcional)  | Resuelve P-18 (opción C): CU-12 1a y 3a, con la entrega desde la franja "Para entregar" (RF-COM-11). |
+| 2.0.0   | 2026-11-29 | Claude (analista funcional)  | Cambio de operatoria decidido por el dueño (01 P-19 a P-22). Desaparece el actor Barman: sus casos pasan al Mozo (§1, §2, CU-01, CU-05, CU-09, CU-10, CU-12, CU-13, CU-15). CU-10: confirmación con "Ya entregado" y "Cobrar este pedido" (P-20). CU-11 queda solo para cocina. CU-12 suma la entrega de bebidas desde la franja "Para preparar en barra" (RF-COM-12). CU-13: cualquier mozo anula en cualquier estado, con devolución o crédito si el ítem está pagado (P-21, P-22). CU-15: la división es solo en partes iguales sobre el saldo. **CU-16 pasa a ser Registrar un pago**, por ítem. Nuevos **CU-22 Cerrar cuenta** y **CU-23 Anular un pago**. CU-17: no se anula una cuenta con dinero cobrado, y la reapertura anula solo el cierre. CU-18: el arqueo resta las devoluciones. CU-19: el reporte de anulaciones pasa a la primera entrega. CU-21 3b sin barra. |
+| 2.1.0   | 2026-11-29 | Claude (analista funcional)  | Aplica las respuestas a la ronda 6 de arquitectura y a DV-07, decididas por el dueño. QA-36: CU-13 3a, importe que se devuelve o acredita. QA-37: CU-13 1b y CU-16 3a, reparto proporcional del descuento al separar un ítem. QA-38: CU-23 2a, cuándo no se anula un pago, y nuevo **CU-24 Corregir el medio de pago**. DV-07: CU-22 1a, "Cerrar cuenta sin consumo" por el Mozo o el Gerente. |
+| 2.2.0   | 2026-11-29 | Claude (analista funcional)  | Aplica la entrega de prototipos 3, aprobada por el dueño: motivos rápidos en CU-23 y CU-24; CU-16 2 y 2b, no se proponen ítems si el último pedido ya está pagado; CU-16 5b y CU-22 5, el crédito se ofrece con "Usar $ X de crédito" y no se aplica solo. |
 
 ---
 
@@ -27,18 +30,17 @@
 | Actor | Descripción |
 |-------|-------------|
 | Gerente | Usuario con rol activo Gerente. |
-| Mozo | Usuario con rol activo Mozo. |
-| Barman | Usuario con rol activo Barman. |
+| Mozo | Usuario con rol activo Mozo. Desde la versión 2.0.0 reúne las tareas del antiguo Barman (01 P-19). |
 | Cocinero | Usuario con rol activo Cocinero. |
 | Usuario | Cualquier usuario interno, sin importar el rol. |
 | Cliente | Persona que consume en el local. Solo interactúa con la carta QR. |
 | Sistema | El propio sistema, cuando actúa sin intervención (por ejemplo, avisos). |
 
-Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.md §4.3](01_requerimientos.md). Donde un caso de uso nombra a "Mozo / Barman", se entiende "el usuario que atiende la cuenta".
+Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.md §4.3](01_requerimientos.md). Las cuentas de mesa y de barra se operan igual: donde un caso de uso dice "la mesa", vale también para la cuenta de barra.
 
-**Actualización de pantallas.** El hosting es compartido (P-14), así que no hay actualización instantánea. Las comandas de barra y cocina y los listados de mesas y de cuentas de barra se actualizan solos cada 30 segundos (RF-COM-10). En cualquier pantalla, lo que hacen otros usuarios se ve también al abrirla, al tocar "Actualizar" o después de una operación propia (RF-COM-06). En todos los casos de uso rige este flujo alternativo común:
+**Actualización de pantallas.** El hosting es compartido (P-14), así que no hay actualización instantánea. La comanda de cocina y los listados de mesas y de cuentas de barra, con sus franjas, se actualizan solos cada 30 segundos (RF-COM-10). En cualquier pantalla, lo que hacen otros usuarios se ve también al abrirla, al tocar "Actualizar" o después de una operación propia (RF-COM-06). En todos los casos de uso rige este flujo alternativo común:
 
-- **FA-DESACT. Datos desactualizados**: si el usuario intenta una operación sobre algo que cambió desde su última actualización (una mesa que otro ocupó, un ítem anulado o ya preparado, una cuenta ya cobrada), el sistema la rechaza, explica qué cambió y actualiza la pantalla (RF-COM-09).
+- **FA-DESACT. Datos desactualizados**: si el usuario intenta una operación sobre algo que cambió desde su última actualización (una mesa que otro ocupó, un ítem anulado, ya pagado o ya preparado, una bebida que otro ya entregó, una cuenta ya cerrada), el sistema la rechaza, explica qué cambió y actualiza la pantalla (RF-COM-09).
 
 ## 2. Mapa de casos de uso
 
@@ -48,23 +50,26 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 | CU-02 | Cambiar de rol activo | Usuario | RF-ACC-04 |
 | CU-03 | Gestionar usuarios | Gerente | RF-ACC-06, 07 |
 | CU-04 | Gestionar carta | Gerente | RF-CAR-01 a 05, 07 |
-| CU-05 | Cambiar disponibilidad de un producto | Gerente, Barman, Cocinero | RF-CAR-06 |
+| CU-05 | Cambiar disponibilidad de un producto | Gerente, Mozo, Cocinero | RF-CAR-06 |
 | CU-06 | Consultar carta QR | Cliente | RF-QR-01 a 05 |
 | CU-07 | Gestionar mesas y sectores | Gerente | RF-SAL-01, 04 |
 | CU-08 | Abrir jornada | Gerente | RF-CAJ-01, 02 |
-| CU-09 | Abrir cuenta | Mozo, Barman | RF-ATE-01, 02 |
-| CU-10 | Cargar pedido | Mozo, Barman | RF-ATE-03 a 05, RF-COM-01 |
-| CU-11 | Preparar comanda | Barman, Cocinero | RF-COM-02, 03, 04 |
-| CU-12 | Entregar ítems | Mozo, Barman | RF-COM-04, 05, 11 |
-| CU-13 | Anular ítem | Mozo, Barman, Gerente | RF-ATE-07, RF-COM-07 |
+| CU-09 | Abrir cuenta | Mozo | RF-ATE-01, 02 |
+| CU-10 | Cargar pedido | Mozo | RF-ATE-03 a 05, RF-COM-01 |
+| CU-11 | Preparar comanda de cocina | Cocinero | RF-COM-02, 03, 04 |
+| CU-12 | Entregar ítems | Mozo | RF-COM-04, 05, 11, 12 |
+| CU-13 | Anular ítem | Mozo, Gerente | RF-ATE-07, RF-COM-07, RF-COB-13, 15 |
 | CU-14 | Mover cuenta de mesa | Mozo | RF-ATE-08 |
-| CU-15 | Consultar y dividir cuenta | Mozo, Barman | RF-ATE-06, 09, 10 |
-| CU-16 | Cobrar cuenta | Gerente, Mozo, Barman | RF-COB-01 a 06, 09 a 11 |
+| CU-15 | Consultar cuenta y dividir el saldo | Mozo | RF-ATE-06, 09, 10 |
+| CU-16 | Registrar un pago | Gerente, Mozo | RF-COB-01 a 04, 09 a 11, 14 |
 | CU-17 | Anular o reabrir cuenta | Gerente | RF-COB-07, 08 |
 | CU-18 | Cerrar jornada con arqueo | Gerente | RF-CAJ-03 a 07 |
 | CU-19 | Consultar reportes | Gerente | RF-REP-01 a 06, RF-CAJ-08 |
 | CU-20 | Registrar movimiento de caja | Gerente | RF-CAJ-07 |
 | CU-21 | Configurar parámetros del sistema | Gerente | RF-ACC-08, RF-ACC-11, RF-COM-10 |
+| CU-22 | Cerrar cuenta | Gerente, Mozo | RF-COB-03 a 07, 10, 14, 15 |
+| CU-23 | Anular un pago | Gerente, Mozo | RF-COB-12 |
+| CU-24 | Corregir el medio de pago | Gerente, Mozo | RF-COB-16 |
 
 ---
 
@@ -78,13 +83,13 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   1. El usuario ingresa usuario y contraseña.
   2. El sistema valida las credenciales.
   3. Si el usuario tiene más de un rol, el sistema muestra sus roles y el usuario elige uno.
-  4. El sistema inicia la sesión con ese rol activo y muestra la pantalla de inicio del rol: el listado de mesas (Mozo), las comandas de barra y las cuentas de barra (Barman), las comandas de cocina (Cocinero) o el panel de la jornada (Gerente).
+  4. El sistema inicia la sesión con ese rol activo y muestra la pantalla de inicio del rol: el listado de mesas (Mozo), la comanda de cocina (Cocinero) o el panel de la jornada (Gerente).
 - **Alternativos**:
   - 1a. El nombre de usuario se compara sin distinguir mayúsculas: "Martin" y "martin" entran como el mismo usuario (D-7).
   - 2a. Credenciales incorrectas o usuario inactivo: el sistema informa el error sin indicar cuál de los dos datos falló.
   - 3a. El usuario tiene un solo rol: se asigna sin preguntar.
   - 2b. La contraseña es temporal (RF-ACC-09): antes de continuar, el sistema pide una contraseña nueva, de al menos 8 caracteres (RNF-09) y distinta de la temporal, y luego sigue en el paso 3.
-- **Regla operativa**: en las tablets fijas de barra y cocina, cada persona inicia sesión con su propio usuario al tomar el puesto, y la anterior cierra la suya (RN-19).
+- **Regla operativa**: en la tablet fija de cocina, cada persona inicia sesión con su propio usuario al tomar el puesto, y la anterior cierra la suya (RN-19).
 - **Postcondición**: sesión iniciada; se registra el inicio de sesión y el rol elegido.
 
 ### CU-02 Cambiar de rol activo
@@ -133,13 +138,13 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 
 ### CU-05 Cambiar disponibilidad de un producto
 
-- **Actor**: Gerente, Barman o Cocinero.
+- **Actor**: Gerente, Mozo o Cocinero.
 - **Flujo principal**:
   1. El usuario busca el producto o la presentación.
   2. Lo marca como "No disponible" o "Disponible".
   3. El sistema guarda el cambio. Desde ese momento el producto no se puede pedir, aunque la pantalla de otro usuario todavía lo muestre disponible (FA-DESACT, CU-10 5a).
 - **Alternativos**:
-  - 2a. Un Barman o Cocinero solo puede cambiar productos de su sector de preparación (matriz aprobada, P-01).
+  - 2a. El Mozo solo puede cambiar productos de barra, y el Cocinero solo los de cocina (matriz de 01 §4.3).
 - **Regla**: lo no disponible sigue así hasta que alguien lo vuelve a habilitar. No se reinicia solo al abrir la jornada (RF-CAR-06, D-3).
 
 ### CU-06 Consultar carta QR
@@ -183,7 +188,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 
 ### CU-09 Abrir cuenta
 
-- **Actor**: Mozo (mesa) o Barman (barra).
+- **Actor**: Mozo.
 - **Precondición**: jornada abierta.
 - **Flujo principal (mesa)**:
   1. El mozo elige una mesa libre en el listado de mesas.
@@ -191,73 +196,84 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   3. El sistema crea la cuenta asociada a la mesa y la marca como ocupada.
   4. Continúa en CU-10.
 - **Flujo principal (barra)**:
-  1. El barman elige "Nueva cuenta de barra".
+  1. El mozo elige "Nueva cuenta de barra".
   2. Ingresa un nombre amistoso para el cliente (por ejemplo, "Lucas" o "Gorra roja").
   3. El sistema crea la cuenta de barra.
   4. Continúa en CU-10.
 - **Alternativos**:
   - 1a. La mesa ya fue ocupada por otro usuario después de la última actualización: el sistema no crea una cuenta nueva, avisa y ofrece abrir la cuenta existente (RN-02, FA-DESACT).
   - 2a. Nombre repetido entre las cuentas de barra abiertas: el sistema avisa y pide otro.
-  - 3a. Cambiar el nombre (barra), en cualquier momento posterior: con la cuenta abierta, el barman elige "Cambiar nombre" e ingresa uno nuevo, con la misma validación de 2a. El historial conserva la cuenta como una sola.
+  - 3a. Cambiar el nombre (barra), en cualquier momento posterior: con la cuenta abierta, el mozo elige "Cambiar nombre" e ingresa uno nuevo, con la misma validación de 2a. El historial conserva la cuenta como una sola.
+- **Nota operativa**: si un cliente de una mesa pide en la barra, el mozo carga el pedido en la cuenta de esa mesa, y la abre si todavía no tiene (01 P-22).
 
 ### CU-10 Cargar pedido
 
-- **Actor**: Mozo o Barman.
+- **Actor**: Mozo.
 - **Precondición**: cuenta abierta.
 - **Flujo principal**:
   1. El usuario abre la cuenta y elige "Agregar pedido".
   2. Navega la carta por categorías o busca un producto.
   3. Elige producto y presentación (si hay más de una), cantidad y, opcionalmente, una observación.
   4. Repite el paso 3 hasta completar el pedido. El sistema muestra el resumen y el subtotal.
-  5. El usuario confirma el pedido.
-  6. El sistema congela precio y volumen de cada ítem, envía cada ítem a la pantalla de su sector de preparación en estado Pendiente y actualiza el total de la cuenta.
+  5. Si el pedido tiene bebidas, el sistema muestra la opción **"Ya entregado"**, marcada por defecto (RF-ATE-04). El usuario confirma el pedido.
+  6. El sistema congela precio y volumen de cada ítem y actualiza el total de la cuenta. Los ítems de cocina van a la comanda de cocina como Pendientes. Las bebidas quedan **Entregadas** (RF-COM-01).
+  7. El sistema ofrece **"Cobrar este pedido"**. Si el cliente paga en el momento, continúa en CU-16 con los ítems de este pedido. Si no, la cuenta sigue abierta sin cambios.
+  8. El usuario sirve las bebidas.
 - **Alternativos**:
   - 3a. Producto no disponible: no puede elegirse (RN-11).
   - 4a. El usuario quita o modifica ítems del borrador antes de confirmar: no se envía nada a los sectores.
   - 5a. Un producto pasó a no disponible mientras se armaba el borrador: el sistema lo informa, lo quita del borrador y pide confirmar de nuevo.
   - 5b. Se perdió la conexión: el sistema avisa que el pedido no se envió y conserva el borrador para reintentar (RNF-02).
-- **Postcondición**: ítems confirmados y visibles en la barra o la cocina.
+  - 5c. El usuario no sabe tirar cerveza, o no puede preparar la bebida en el momento: desmarca "Ya entregado". En el paso 6, las bebidas quedan **Pendientes** en la franja "Para preparar en barra", para que las prepare otro mozo (RF-COM-12, CU-12). El usuario no hace el paso 8.
+- **Regla operativa**: la bebida se carga **en el momento**, al servirla, no después (01 P-20).
+- **Postcondición**: ítems confirmados. La comida está visible en la cocina, y las bebidas están entregadas o en la franja "Para preparar en barra".
 
-### CU-11 Preparar comanda
+### CU-11 Preparar comanda de cocina
 
-- **Actor**: Barman (sector barra) o Cocinero (sector cocina).
+- **Actor**: Cocinero.
 - **Flujo principal**:
-  1. La pantalla del sector se actualiza sola cada 30 segundos, y el usuario puede tocar "Actualizar" para no esperar (RF-COM-10). El sistema muestra los ítems pendientes, agrupados por pedido y ordenados del más antiguo al más nuevo, y resalta los nuevos desde la actualización anterior (RF-COM-08).
+  1. La pantalla de cocina se actualiza sola cada 30 segundos, y el usuario puede tocar "Actualizar" para no esperar (RF-COM-10). El sistema muestra los ítems pendientes, agrupados por pedido y ordenados del más antiguo al más nuevo, y resalta los nuevos desde la actualización anterior (RF-COM-08).
   2. Marca un ítem, o el pedido completo, como En preparación.
   3. Al terminar, lo marca como Listo.
-  4. El sistema registra el estado. La mesa o cuenta aparece con "ítems listos" cuando el mozo o barman actualice su pantalla.
+  4. El sistema registra el estado. La mesa o cuenta aparece con "ítems listos" cuando el mozo actualice su pantalla.
 - **Alternativos**:
   - 1a. Hay anulaciones desde la actualización anterior: los ítems anulados desaparecen y se muestra el aviso de anulación hasta que el usuario lo descarte.
   - 2a. El ítem fue anulado después de la última actualización: el sistema rechaza el cambio de estado y lo informa (FA-DESACT).
-  - 2b. El ítem pertenece a una cuenta que ya se cobró: se prepara igual y la comanda lo muestra con la marca "cobrada" (RN-10, DV-01).
+  - 2b. El ítem pertenece a una cuenta que ya se cerró: se prepara igual y la comanda lo muestra con la marca "cerrada" (RN-10, DV-01).
   - 3a. El usuario marcó Listo por error: puede volverlo a En preparación mientras no se haya entregado.
+- **Nota**: desde la versión 2.0.0 no hay comanda de barra. Las bebidas se entregan según CU-10 y CU-12 (01 P-20).
 
 ### CU-12 Entregar ítems
 
-- **Actor**: Mozo o Barman.
-- **Flujo principal**:
+- **Actor**: Mozo.
+- **Flujo principal (comida)**:
   1. El usuario ve qué cuentas tienen ítems listos. Los listados de mesas y de cuentas de barra se actualizan solos cada 30 segundos (RF-COM-10).
   2. Los retira y los entrega en la mesa o la barra.
   3. Marca los ítems como Entregados (de a uno o todos los listos de la cuenta).
+- **Flujo principal (bebida de la franja "Para preparar en barra")**:
+  1. El usuario ve en la franja una bebida pendiente que cargó otro mozo, por ejemplo "Mesa 4: 2 pintas IPA · hace 1 min" (RF-COM-12).
+  2. La prepara y la lleva a la mesa o la barra.
+  3. La marca como Entregada desde la franja, sin estados intermedios. La bebida sale de la franja.
 - **Alternativos**:
-  - 1a. El ítem pertenece a una cuenta ya cobrada: no aparece en la mesa, que puede estar libre o con otra cuenta, sino en la franja **"Para entregar"**, arriba del listado ("Mesa 4 (cobrada): 1 hamburguesa") (RF-COM-11).
+  - 1a. El ítem de comida pertenece a una cuenta ya cerrada: no aparece en la mesa, que puede estar libre o con otra cuenta, sino en la franja **"Para entregar"**, arriba del listado ("Mesa 4 (cerrada): 1 hamburguesa") (RF-COM-11).
   - 3a. Desde esa franja, el usuario lo marca como Entregado (RN-10, DV-01). El ítem sale de la franja, y la franja desaparece cuando no queda ninguno.
+  - 3b. Bebida: otro mozo ya la marcó como Entregada después de la última actualización. El sistema rechaza la segunda entrega y lo informa (FA-DESACT). Para no prepararla dos veces, los mozos se coordinan de palabra.
 - **Postcondición**: el indicador de la cuenta se apaga cuando no quedan ítems listos sin entregar.
-- **Nota operativa**: un ítem listo puede tardar hasta 30 segundos en aparecer en el listado. Ante un pedido urgente, el barman o el cocinero puede avisar de palabra.
+- **Nota operativa**: un ítem listo o una bebida pendiente puede tardar hasta 30 segundos en aparecer en el listado. Ante un pedido urgente, quien lo cargó o lo preparó avisa de palabra.
 
 ### CU-13 Anular ítem
 
-- **Actor**: Mozo o Barman (ítem Pendiente o En preparación); Gerente (cualquier estado).
+- **Actor**: Mozo o Gerente, en cualquier estado del ítem (RN-08, 01 P-21).
 - **Precondición**: cuenta abierta.
 - **Flujo principal**:
   1. El usuario elige un ítem de la cuenta y "Anular".
-  2. Elige o escribe el motivo (por ejemplo: error de carga, el cliente cambió de idea, producto agotado).
+  2. Elige o escribe el motivo (por ejemplo: error de carga, el cliente cambió de idea, producto agotado, mal tirada).
   3. Confirma.
-  4. El sistema marca el ítem como Anulado, recalcula el total y, si correspondía, lo quita de la pantalla del sector con aviso.
+  4. El sistema marca el ítem como Anulado, recalcula el total y el saldo y, si correspondía, lo quita de la pantalla de cocina con aviso o de la franja "Para preparar en barra".
 - **Alternativos**:
-  - 1a. El ítem está Listo o Entregado y el rol activo no es Gerente: el sistema no permite anular e indica que debe hacerlo el gerente (RN-08).
-  - 1b. Si el ítem tiene cantidad mayor que 1, el usuario puede anular solo una parte de la cantidad.
-- **Postcondición**: anulación auditada.
+  - 1b. Si el ítem tiene cantidad mayor que 1, el usuario puede anular solo una parte de la cantidad. Si tiene descuento, el sistema lo reparte entre la parte anulada y la que sigue, en proporción a la cantidad (RF-COB-10, QA-37).
+  - 3a. El ítem, o la parte anulada, ya está **pagado**: antes de confirmar, el usuario elige **"Devolver en efectivo"** o **"Dejar a cuenta"** (RF-COB-13). Con la primera, el sistema registra una devolución en efectivo, que resta de la caja (RF-COB-15). Con la segunda, suma el importe al crédito de la cuenta (RF-COB-14). El importe es lo que se pagó por el ítem menos lo que ya se le acreditó por un descuento a cuenta: una pinta de $ 5.000 pagada, con $ 1.000 de descuento a cuenta, devuelve o acredita $ 4.000 (QA-36).
+- **Postcondición**: anulación auditada, y la devolución o el crédito, si hubo. Todo figura en el reporte de anulaciones (RF-REP-05).
 
 ### CU-14 Mover cuenta de mesa
 
@@ -265,47 +281,44 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 - **Flujo principal**:
   1. El mozo abre la cuenta y elige "Mover a otra mesa".
   2. Elige una mesa libre.
-  3. El sistema asocia la cuenta a la nueva mesa y libera la anterior. Las comandas pendientes muestran la mesa nueva.
+  3. El sistema asocia la cuenta a la nueva mesa y libera la anterior. La cuenta se lleva sus pagos y su crédito. Las comandas y franjas muestran la mesa nueva.
 - **Alternativos**:
   - 2a. La mesa de destino tiene una cuenta abierta: no se permite. La unión de cuentas está fuera de alcance.
 
-### CU-15 Consultar y dividir cuenta
+### CU-15 Consultar cuenta y dividir el saldo
 
-- **Actor**: Mozo o Barman.
+- **Actor**: Mozo.
 - **Flujo principal**:
-  1. El usuario abre la cuenta y ve sus ítems con estado y precio, y el total.
+  1. El usuario abre la cuenta y ve sus ítems con estado, precio y si están pagados o sin pagar, y los importes: total consumido, pagado, crédito de la cuenta y saldo pendiente (RF-ATE-06).
   2. Elige "Dividir".
-  3. Elige la modalidad:
-     - a. Partes iguales: ingresa la cantidad de personas; el sistema muestra cuánto paga cada una. Los centavos que sobran se suman, de a uno, a las primeras personas, de modo que la suma da el total: $ 10.000 entre 3 = $ 3.333,34 + $ 3.333,33 + $ 3.333,33. Si el total no tiene centavos, se reparte en pesos enteros con el mismo criterio (RF-ATE-09).
-     - b. Por ítems: asigna cada ítem a una persona; el sistema muestra el subtotal de cada persona.
+  3. Ingresa la cantidad de personas. El sistema muestra cuánto paga cada una del **saldo pendiente**. Los centavos que sobran se suman, de a uno, a las primeras personas, de modo que la suma da el saldo: $ 10.000 entre 3 = $ 3.333,34 + $ 3.333,33 + $ 3.333,33. Si el saldo no tiene centavos, se reparte en pesos enteros con el mismo criterio (RF-ATE-09).
   4. El usuario muestra el resultado al cliente.
   5. Opcionalmente marca la cuenta como "Pidió la cuenta".
-- **Regla**: la división no modifica la cuenta ni se guarda como pagos separados (RN-07).
+- **Regla**: la división es solo informativa: no modifica la cuenta ni registra pagos (RN-07). Para que cada persona pague lo suyo, se registra un pago por persona con sus ítems (CU-16).
 
-### CU-16 Cobrar cuenta
+### CU-16 Registrar un pago
 
-- **Actor**: Gerente, Mozo o Barman. El Cocinero no cobra (RN-17).
-- **Precondición**: jornada abierta; cuenta abierta con al menos un ítem no anulado.
+- **Actor**: Gerente o Mozo. El Cocinero no cobra (RN-17).
+- **Precondición**: jornada abierta; cuenta abierta con al menos un ítem sin pagar.
 - **Flujo principal**:
-  1. El usuario abre la cuenta y elige "Cobrar".
-  2. El sistema muestra el detalle, el total bruto, los descuentos (si hay) y el total a cobrar.
-  3. El usuario elige el medio de pago e ingresa el importe (por defecto, el total a cobrar).
-  4. Si el pago es en efectivo, puede ingresar el monto recibido y el sistema muestra el vuelto.
-  5. Confirma.
-  6. El sistema registra el cobro, pasa la cuenta a Cobrada y libera la mesa.
+  1. El usuario elige "Cobrar" en la cuenta, o "Cobrar este pedido" al confirmar un pedido (CU-10, paso 7).
+  2. El sistema muestra los ítems sin pagar, con los del último pedido confirmado ya elegidos (RF-COB-01). Ofrece atajos para elegir el último pedido, todo lo sin pagar o ninguno.
+  3. El usuario quita o agrega ítems hasta dejar elegidos los que se pagan.
+  4. El sistema muestra el importe del pago: la suma de los ítems elegidos, después de sus descuentos por ítem.
+  5. El usuario elige el medio de pago e ingresa el importe (por defecto, el del pago).
+  6. Si el pago es en efectivo, puede ingresar el monto recibido y el sistema muestra el vuelto.
+  7. Confirma.
+  8. El sistema registra el pago y marca los ítems como **pagados**. La cuenta sigue **abierta**, con su saldo actualizado.
 - **Alternativos**:
-  - 2a. Hay ítems sin entregar: el sistema lo advierte y pide confirmación (RN-09); el usuario puede volver y anularlos (CU-13). Si cobra igual, esos ítems siguen en la comanda con la marca "cobrada" hasta que se entregan (RN-10, DV-01).
-  - 2b. Descuento de cortesía (RF-COB-10): el usuario elige "Aplicar descuento", indica si es sobre la cuenta (porcentaje o importe) o sobre un ítem (porcentaje, importe o 100 %), y escribe el motivo. Puede hacerlo quien cobra, con cualquier porcentaje (P-13, RN-17). El sistema recalcula el total a cobrar. Reglas (RN-16, RF-COB-10):
-    - como máximo un descuento por ítem y uno sobre la cuenta, que pueden convivir;
-    - el porcentaje sobre la cuenta se calcula sobre el total después de los descuentos por ítem. Ejemplo: cuenta de $ 20.000 con una ronda de $ 5.000 invitada al 100 % y 10 % sobre la cuenta: el 10 % es $ 1.500 y el total a cobrar es $ 13.500;
-    - los descuentos porcentuales se redondean al centavo más cercano;
-    - si un descuento supera su base, el sistema lo rechaza. El descuento puede quitarse mientras no se confirme el cobro.
-  - 3a. Pago con varios medios: el usuario agrega más de un medio con su importe; el sistema muestra cuánto falta; solo se puede confirmar cuando la suma es igual al total a cobrar (RF-COB-03).
-  - 3b. No se aplica ningún recargo por el medio elegido (RF-COB-11).
-  - 5a. Otro usuario ya cobró la cuenta: el sistema rechaza el segundo cobro (RNF-08, FA-DESACT).
-  - 5b. Se agregaron ítems a la cuenta después de que el usuario abrió la pantalla de cobro: el sistema rechaza el cobro, muestra el total nuevo y pide confirmar otra vez.
-  - 1a. Cuenta sin ítems: no se cobra; se anula (CU-17).
-- **Postcondición**: cobro y descuentos registrados en la jornada abierta y auditados.
+  - 2b. El último pedido ya está pagado: el sistema no elige ningún ítem, y el usuario elige los que se pagan (prototipos 3, aprobado por el dueño).
+  - 2a. Descuento de cortesía sobre un ítem sin pagar (RF-COB-10 a): el usuario elige el ítem y "Aplicar descuento", indica porcentaje, importe o 100 %, y el motivo. El sistema recalcula el importe. Hay como máximo un descuento por ítem (RN-16), y puede quitarse mientras el ítem siga sin pagar.
+  - 3a. Pago de parte de la cantidad: en un ítem con cantidad mayor que 1, el usuario indica cuántas unidades se pagan. El sistema separa el ítem en una parte pagada y otra sin pagar. Ejemplo: de "2 pintas IPA" se paga 1, y quedan "1 pinta IPA: pagada" y "1 pinta IPA: sin pagar". Si el ítem tiene descuento, se reparte en proporción a la cantidad, con el centavo que sobra en la parte sin pagar: de "3 empanadas" por $ 3.000 con $ 1.000 de descuento, la empanada que se paga lleva $ 333,33 y se cobra $ 666,67 (RF-COB-10, QA-37).
+  - 3b. Cada persona paga lo suyo: se repite este caso de uso una vez por persona, eligiendo sus ítems.
+  - 5a. Pago con varios medios: el usuario agrega más de un medio con su importe; el sistema muestra cuánto falta; solo se puede confirmar cuando la suma es igual al importe del pago (RF-COB-03).
+  - 5b. La cuenta tiene crédito: el sistema avisa que hay crédito a favor y ofrece **"Usar $ X de crédito"**, además del medio "Crédito de la cuenta". El crédito **no se aplica solo**: el usuario decide si lo usa y por cuánto, y el resto lo cobra con otro medio. No se puede usar más crédito del disponible (RF-COB-02, RF-COB-14).
+  - 5c. No se aplica ningún recargo por el medio elegido (RF-COB-11).
+  - 7a. Otro usuario ya pagó alguno de los ítems elegidos, o se anuló alguno, después de que el usuario abrió la pantalla: el sistema rechaza el pago, muestra los ítems vigentes y pide elegir otra vez (RNF-08, FA-DESACT).
+- **Postcondición**: pago registrado en la jornada abierta y auditado; ítems marcados como pagados.
 
 ### CU-17 Anular o reabrir cuenta
 
@@ -313,11 +326,13 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 - **Flujo principal (anular)**:
   1. El gerente abre una cuenta abierta y elige "Anular cuenta".
   2. Indica el motivo y confirma.
-  3. El sistema anula la cuenta y sus ítems pendientes, quita esos ítems de las pantallas y libera la mesa.
+  3. El sistema anula la cuenta y sus ítems, quita los pendientes de la pantalla de cocina y de la franja "Para preparar en barra", y libera la mesa.
 - **Flujo principal (reabrir)**:
-  1. El gerente busca una cuenta cobrada de la jornada en curso y elige "Reabrir".
+  1. El gerente busca una cuenta cerrada de la jornada en curso y elige "Reabrir".
   2. Indica el motivo y confirma.
-  3. El sistema anula los pagos y descuentos de ese cobro (con fecha, hora, usuario y el motivo de la reapertura), que dejan de sumar a la caja y a los reportes, y vuelve la cuenta a Abierta (RN-18). Al cobrarla otra vez (CU-16) se cargan pagos y descuentos nuevos. Si la mesa tiene otra cuenta abierta, la cuenta reabierta queda sin mesa hasta que se cobre.
+  3. El sistema anula solo lo hecho al cerrarla: el cobro del saldo, el descuento sobre la cuenta y las devoluciones del cierre, con fecha, hora, usuario y el motivo de la reapertura. Dejan de sumar a la caja y a los reportes. Los pagos a cuenta anteriores siguen vigentes, y el crédito devuelto al cerrar vuelve a la cuenta. La cuenta vuelve a Abierta (RN-18). Al cerrarla otra vez (CU-22) se registran cobro, descuento y devoluciones nuevos. Si la mesa tiene otra cuenta abierta, la cuenta reabierta queda sin mesa hasta que se cierre.
+- **Alternativos**:
+  - 1a (anular). La cuenta tiene dinero cobrado sin devolver: el sistema no la anula, informa el importe y explica que antes hay que anular sus pagos (CU-23), anular sus ítems con devolución en efectivo (CU-13 3a) o cerrarla (CU-22) (RN-24).
 - **Postcondición**: operación auditada.
 
 ### CU-18 Cerrar jornada con arqueo
@@ -327,24 +342,24 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 - **Flujo principal**:
   1. El gerente elige "Cerrar jornada".
   2. El sistema verifica que no haya cuentas abiertas.
-  3. El sistema muestra, por medio de pago, el esperado. Para efectivo: inicial + cobros en efectivo − retiros y gastos registrados (CU-20).
+  3. El sistema muestra, por medio de pago, el esperado. Para efectivo: inicial + pagos en efectivo vigentes − devoluciones en efectivo − retiros y gastos registrados (CU-20). El crédito de la cuenta no es un medio de caja y no aparece.
   4. El gerente ingresa lo contado en efectivo y lo verificado de cada medio electrónico.
   5. El sistema muestra las diferencias; el gerente puede agregar una observación.
   6. El gerente confirma.
   7. El sistema cierra la jornada; desde ese momento no admite cambios.
 - **Alternativos**:
-  - 2a. Hay cuentas abiertas: el sistema las lista y no permite continuar hasta cobrarlas o anularlas (RN-04).
+  - 2a. Hay cuentas abiertas: el sistema las lista y no permite continuar hasta cerrarlas o anularlas (RN-04).
 - **Postcondición**: jornada cerrada con arqueo registrado; queda disponible en reportes.
 
 ### CU-19 Consultar reportes
 
 - **Actor**: Gerente.
 - **Flujo principal**:
-  1. El gerente elige un reporte: Ventas, Productos más vendidos, Litros por variedad. En la segunda entrega se suman Franja horaria, con dos vistas (importes por hora de cobro y cantidad de ítems por hora de pedido, RF-REP-04), y Anulaciones y descuentos.
+  1. El gerente elige un reporte: Ventas, Productos más vendidos, Litros por variedad, o Anulaciones, devoluciones y descuentos (RF-REP-05). En la segunda entrega se suma Franja horaria, con dos vistas (importes por hora de pago y cantidad de ítems por hora de pedido, RF-REP-04).
   2. Elige la jornada o el rango de jornadas.
   3. El sistema muestra el reporte con totales y, donde aplique, un gráfico.
   4. Opcionalmente, lo exporta (segunda entrega, RF-REP-06).
-- **Regla**: solo cuentas cobradas; sin ítems anulados; ventas netas de descuentos (§5.9 de requerimientos).
+- **Regla**: solo cuentas cerradas; sin ítems anulados; ventas netas de descuentos y devoluciones (§5.9 de requerimientos).
 
 ### CU-20 Registrar movimiento de caja
 
@@ -372,5 +387,66 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   5. El sistema guarda los cambios, que se aplican en cada dispositivo a partir de su siguiente actualización.
 - **Alternativos**:
   - 3a. Valor fuera del rango admitido: el sistema lo rechaza. El intervalo admite apagado, o entre 15 y 120 segundos (RF-COM-10).
-  - 3b. Intervalo mayor a 30 segundos: el sistema avisa que los cambios van a tardar más en verse en barra, cocina, mesas y cuentas de barra, y pide confirmación.
+  - 3b. Intervalo mayor a 30 segundos: el sistema avisa que los cambios van a tardar más en verse en la cocina y en los listados de mesas y de cuentas de barra, y pide confirmación.
 - **Postcondición**: cambio auditado, con el valor anterior y el nuevo (RNF-10).
+
+### CU-22 Cerrar cuenta
+
+- **Actor**: Gerente o Mozo. El Cocinero no cobra (RN-17).
+- **Precondición**: jornada abierta; cuenta abierta.
+- **Flujo principal**:
+  1. Cuando el cliente se va, el usuario abre la cuenta y elige "Cerrar cuenta".
+  2. El sistema muestra el detalle: ítems pagados y sin pagar, total consumido, pagado, crédito de la cuenta y saldo pendiente.
+  3. Opcionalmente, el usuario aplica el **descuento sobre la cuenta** (2b).
+  4. El sistema muestra lo que queda por cobrar y lo que hay que devolver en efectivo: el crédito que no se use y lo que el descuento sobre la cuenta supere a lo que faltaba pagar.
+  5. Si queda saldo, el usuario lo cobra como en CU-16, pasos 5 y 6, con uno o más medios. Si hay crédito, se ofrece con "Usar $ X de crédito", igual que en CU-16 5b, y no se aplica solo; lo que no se use se devuelve en efectivo. Si el saldo es $ 0, no cobra nada.
+  6. Confirma.
+  7. El sistema registra el cobro del saldo, si lo hay, y la devolución en efectivo, si la hay (RF-COB-15). Pasa la cuenta a **Cerrada** y libera la mesa.
+- **Alternativos**:
+  - 2a. Hay ítems sin entregar: el sistema lo advierte y pide confirmación (RN-09); el usuario puede volver y anularlos (CU-13). Si cierra igual, esos ítems siguen en la comanda de cocina con la marca "cerrada" hasta que se entregan (RN-10, DV-01).
+  - 2b. Descuento sobre la cuenta (RF-COB-10 b): el usuario elige "Descuento sobre la cuenta", indica porcentaje o importe y el motivo. Puede hacerlo quien cierra, con cualquier porcentaje (P-13, RN-17). Reglas (RN-16):
+    - se calcula sobre **todo lo consumido**, pagado o no, después de los descuentos por ítem;
+    - primero reduce lo que falta pagar, y lo que sobra se devuelve en efectivo;
+    - hay uno solo por cuenta, y los descuentos porcentuales se redondean al centavo más cercano;
+    - ejemplo: la mesa consumió $ 30.000, pagó $ 25.000 y le faltan $ 5.000. Un 10 % sobre la cuenta son $ 3.000: se cobran $ 2.000. Si ya hubiera pagado todo, se le devolverían $ 3.000 en efectivo.
+  - 2c. Descuento sobre un ítem: si está sin pagar, como en CU-16 2a. Si ya está pagado, su importe queda como crédito de la cuenta (RF-COB-10 a).
+  - 1a. La cuenta no tiene ítems vigentes ni dinero cobrado sin devolver (por ejemplo, una mesa abierta por error o con todo anulado): en lugar de "Cerrar cuenta", el sistema ofrece **"Cerrar cuenta sin consumo"**. La cuenta queda Anulada con el motivo "Cuenta sin consumo", la mesa queda libre y la operación queda auditada. Lo puede hacer el Mozo o el Gerente, sin pasar por CU-17 (RF-COB-07, DV-07).
+  - 6a. Otro usuario ya cerró la cuenta: el sistema rechaza el segundo cierre (RNF-08, FA-DESACT).
+  - 6b. Se agregaron ítems o pagos a la cuenta después de que el usuario abrió la pantalla de cierre: el sistema rechaza el cierre, muestra el saldo nuevo y pide confirmar otra vez.
+- **Postcondición**: cuenta Cerrada; cobro, descuento y devolución registrados en la jornada abierta y auditados. La cuenta no queda con crédito (RN-21).
+
+### CU-23 Anular un pago
+
+- **Actor**: Gerente o Mozo (RN-22).
+- **Precondición**: cuenta abierta con al menos un pago vigente.
+- **Flujo principal**:
+  1. El usuario abre la cuenta y ve sus pagos, con medio, importe, ítems, usuario y hora.
+  2. Elige un pago y "Anular pago".
+  3. Elige el motivo: **Se registró otro medio, Error de carga u Otro**; "Otro" pide escribirlo (aprobado por el dueño en prototipos 3).
+  4. Confirma.
+  5. El sistema anula el pago, que no se borra y deja de sumar a la caja. Sus ítems vuelven a quedar sin pagar, y el crédito de la cuenta usado en él vuelve a la cuenta (RF-COB-12).
+  6. Si corresponde, el usuario registra el pago correcto (CU-16).
+- **Alternativos**:
+  - 1a. La cuenta ya está cerrada: el pago no se anula desde aquí. Lo cobrado al cerrar se corrige reabriendo la cuenta (CU-17), y los pagos a cuenta anteriores, una vez reabierta, con este caso de uso.
+  - 2a. Alguno de los ítems del pago se anuló después de pagarlo, o tiene un descuento a cuenta: el sistema no permite anular el pago, explica por qué y ofrece corregir su medio de pago (CU-24) (RF-COB-12, QA-38).
+  - 2b. Si solo se equivocó el medio de pago, conviene corregirlo (CU-24) en lugar de anular el pago y registrarlo de nuevo.
+- **Postcondición**: anulación auditada; figura en el reporte de anulaciones (RF-REP-05).
+
+### CU-24 Corregir el medio de pago
+
+- **Actor**: Gerente o Mozo (RF-COB-16).
+- **Precondición**: cuenta abierta con al menos un pago vigente.
+- **Flujo principal**:
+  1. El usuario abre la cuenta y ve sus pagos, con medio, importe, ítems, usuario y hora.
+  2. Elige un pago y "Corregir medio de pago".
+  3. Indica los medios correctos y sus importes, que deben sumar el importe del pago (RF-COB-03). Ejemplo: un pago de $ 10.000 registrado con QR pasa a $ 10.000 en efectivo.
+  4. Elige el motivo: **Se registró otro medio, Error de carga u Otro**; "Otro" pide escribirlo (aprobado por el dueño en prototipos 3).
+  5. Confirma.
+  6. El sistema cambia los medios del pago. El pago, su importe y sus ítems no cambian. La caja y el arqueo pasan a contar el pago en los medios nuevos.
+- **Alternativos**:
+  - 3a. La suma de los importes no es igual al importe del pago: el sistema no permite confirmar.
+  - 3b. Entre los medios originales estaba el crédito de la cuenta: el importe en crédito no se corrige, porque no es un medio de caja; solo se corrigen los demás medios.
+  - 5a. Otro usuario anuló o corrigió el pago después de que el usuario abrió la pantalla: el sistema rechaza la corrección y muestra el estado vigente (FA-DESACT).
+  - 1a. La cuenta ya está cerrada: el medio no se corrige desde aquí. Se reabre la cuenta (CU-17).
+- **Regla**: sirve aunque alguno de los ítems del pago se haya anulado o tenga descuento a cuenta, porque no toca los ítems (QA-38).
+- **Postcondición**: corrección auditada, con los medios anteriores y los nuevos; figura en el reporte de anulaciones (RF-REP-05).

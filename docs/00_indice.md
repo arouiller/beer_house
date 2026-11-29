@@ -38,6 +38,12 @@
 | 1.2.23  | 2026-11-28 | Claude (analista funcional)  | Actualiza las versiones vigentes tras aplicar DV-01 y DV-03 (01 1.12.0, 02 1.12.0, 03 1.7.0, 04 1.6.0). |
 | 1.2.24  | 2026-11-28 | Claude (analista funcional)  | Actualiza las versiones vigentes tras resolver P-18 (01 1.13.0, 02 1.13.0, 03 1.8.0). |
 | 1.2.25  | 2026-11-28 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (1.8.0) y 06 (1.6.0) tras responder DV-02, DV-03 y DV-05 y aplicar DV-01 y P-18. |
+| 1.2.26  | 2026-11-29 | Claude (analista funcional)  | Actualiza las versiones vigentes tras el cambio de operatoria decidido por el dueño, P-19 a P-22 (01 2.0.0, 02 2.0.0, 03 2.0.0, 04 2.0.0). En la descripción de 03, la atención en barra pasa a "bebidas y barra". |
+| 1.2.27  | 2026-11-29 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (2.0.0) y 06 (1.6.1) tras aplicar el cambio de operatoria y las decisiones del dueño sobre el sitio de testing. |
+| 1.2.28  | 2026-11-29 | Claude (analista funcional)  | Actualiza las versiones vigentes tras aplicar QA-35 a QA-38 y DV-07 (01 2.1.0, 02 2.1.0, 03 2.1.0, 04 2.1.0). |
+| 1.2.29  | 2026-11-29 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (2.1.0) tras aplicar las respuestas a QA-35 a QA-38 y DV-07. |
+| 1.2.30  | 2026-11-29 | Claude (analista funcional)  | Actualiza las versiones vigentes tras aplicar la entrega de prototipos 3 (01 2.2.0, 02 2.2.0). |
+| 1.2.31  | 2026-11-29 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (2.2.0) tras aplicar QA-39 y la entrega de prototipos 3. |
 
 ---
 
@@ -59,7 +65,7 @@ Los documentos 01 a 04 son **funcionales**: no definen tecnologías, frameworks 
 |---|-----------|-----------|
 | 01 | [Requerimientos](01_requerimientos.md) | Contexto, alcance, roles, requerimientos funcionales y no funcionales, reglas de negocio, glosario, puntos abiertos. |
 | 02 | [Casos de uso](02_casos_de_uso.md) | Casos de uso por actor, con precondiciones, flujo principal y alternativos. |
-| 03 | [Flujos operativos](03_flujos_operativos.md) | Cómo se trabaja una noche típica: jornada, atención en mesa y barra, comandas, cobro, cierre. Diagramas de estado. |
+| 03 | [Flujos operativos](03_flujos_operativos.md) | Cómo se trabaja una noche típica: jornada, atención en mesa, bebidas y barra, comanda de cocina, pagos, cierre. Diagramas de estado. |
 | 04 | [Modelo conceptual](04_modelo_conceptual.md) | Entidades del negocio, atributos principales y relaciones. |
 | 05 | [Arquitectura](05_arquitectura.md) | Restricciones del hosting, decisiones técnicas, capas, modelo físico, concurrencia, seguridad, despliegue y operación. |
 | 06 | [Procedimientos en el hosting](06_procedimientos_hosting.md) | Tareas paso a paso que hacen el dueño y el gerente en el panel de Hostinger, en los sitios de testing y de producción: puesta en marcha, variables, cron, dominio, copias y diagnóstico. |
@@ -82,13 +88,13 @@ La fila más reciente va al final de la tabla. Cada documento versiona por separ
 
 | Documento | Versión vigente |
 |-----------|-----------------|
-| 00 Índice | 1.2.25 |
-| 01 Requerimientos | 1.13.0 |
-| 02 Casos de uso | 1.13.0 |
-| 03 Flujos operativos | 1.8.0 |
-| 04 Modelo conceptual | 1.6.0 |
-| 05 Arquitectura | 1.8.0 |
-| 06 Procedimientos en el hosting | 1.6.0 |
+| 00 Índice | 1.2.31 |
+| 01 Requerimientos | 2.2.0 |
+| 02 Casos de uso | 2.2.0 |
+| 03 Flujos operativos | 2.1.0 |
+| 04 Modelo conceptual | 2.1.0 |
+| 05 Arquitectura | 2.2.0 |
+| 06 Procedimientos en el hosting | 1.6.1 |
 
 ## 4. Convención de identificadores
 
