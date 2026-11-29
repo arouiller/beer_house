@@ -1,0 +1,129 @@
+# Juan Griego Beer House — Avance de la versión 2.0.0
+
+## Control de versiones
+
+| Versión | Fecha      | Autor                  | Cambio |
+|---------|------------|------------------------|--------|
+| 1.0.0   | 2026-11-29 | Claude (desarrollador) | Decisiones del dueño sobre la entrega: confirma el borrado de los datos de operación de testing y elige mostrar la 2.0.0 en dos etapas. Contenido de cada etapa. |
+
+---
+
+Seguimiento del [pedido de la versión 2.0.0](pedido_version_2_0_beer_house.md) (1.0.0), según la [respuesta del desarrollador](respuesta_pedido_version_2_0_beer_house.md) (1.0.0).
+
+## 1. Decisiones del dueño (2026-11-29)
+
+| Tema | Decisión |
+|------|----------|
+| Borrado en testing | **Confirmado.** La migración `0003` borra las jornadas, cuentas, pedidos, pagos, descuentos, movimientos de caja y arqueos de testing, y la auditoría de esas entidades. Se conservan los usuarios, la carta, las mesas, los medios de pago y la configuración. |
+| Entrega | **En dos etapas** (respuesta, §5). La migración corre con la etapa A. |
+
+## 2. Estado
+
+| Etapa | Estado | Qué se puede probar en testing |
+|-------|--------|--------------------------------|
+| A. Núcleo | En curso | — |
+| B. Resto | Pendiente | — |
+
+## 3. Etapa A: núcleo (bloques 1 a 5)
+
+Estimada para el miércoles 2026-12-02. Pasos de la prueba del dueño: **1 a 7, 14, 16, 17, 18 y 20**.
+
+**Roles (paso 1)**
+- Quien era Barman entra como Mozo. El rol Barman no aparece al ingresar, en el cambio de rol ni en Usuarios.
+- Las sesiones abiertas con el rol Barman se cierran.
+- El Mozo cambia la disponibilidad solo de los productos de barra, y el Cocinero, solo la de los de cocina.
+
+**Pedido y bebidas (pasos 2, 3, 5)**
+- Al confirmar un pedido, cada ítem dice adónde va: a la cocina, "La servís vos ahora" o "Para preparar en barra".
+- Casilla "Ya entregado", marcada por defecto, solo si el pedido tiene bebidas. Con ella, las bebidas nacen Entregadas.
+- Sin la casilla, las bebidas van a la franja **"Para preparar en barra"**, que ven todos los mozos. Cualquiera la marca "Entregada". Si otro ya la entregó, el segundo recibe el aviso "Martín ya la entregó…".
+- Se quita la comanda de barra.
+
+**Listado de mesas y barra**
+- Una sola pantalla de inicio del Mozo, con las pestañas Mesas y Barra y una sola consulta automática cada 30 s.
+- Cada cuenta muestra "Debe $ X" o "Pagó todo", lo consumido, el tiempo abierta y las marcas "A favor $ X", "N listos" y "Pidió la cuenta".
+- Dos franjas arriba, plegables y con su contador: "Para preparar en barra" (ámbar) y "Para entregar" (verde agua, ítems listos de cuentas cerradas).
+
+**Cocina (paso 6)**
+- Una línea por ítem y estado: las partes de un ítem separado se juntan si están en el mismo estado, y el botón cambia todas las partes.
+- El aviso de anulación dice el estado en que estaba el ítem, con "No la entregues" si estaba listo. Si estaba Entregado, no hay aviso.
+- La marca "cerrada" reemplaza a "cobrada".
+
+**Pagos a cuenta (pasos 4, 7)**
+- "Cobrar este pedido · $ X" al confirmar, con los ítems del pedido ya elegidos.
+- "Cobrar" desde la cuenta, con los ítems sin pagar en una hoja y los atajos "Último pedido", "Todo lo sin pagar" y "Ninguno".
+- Pago de parte de la cantidad ("Paga [−] 1 [+] de 2"): el ítem se separa en una parte pagada y otra sin pagar, con el descuento repartido (QA-37).
+- Varios medios, con vuelto en efectivo y el medio "Crédito de la cuenta" con "Usar $ X de crédito", que no se aplica solo.
+- **Descuento por ítem** en cualquier momento: baja el saldo si el ítem está sin pagar, y queda **a cuenta** como crédito si ya estaba pagado.
+- Si se corta la conexión al confirmar, el reintento no duplica el pago.
+
+**Detalle de cuenta**
+- Arriba: consumido, pagado, crédito y saldo pendiente.
+- Los ítems en dos grupos, "Sin pagar" y "Pagados", con su estado, su descuento y el número de pago.
+- Los pagos registrados, con hora, quién lo cobró, medios e ítems, y las devoluciones en rojo.
+- Abajo, los botones "+ Pedido", "Cobrar" y "Cerrar cuenta".
+
+**Anular un ítem sin pagar**
+- Cualquier mozo lo anula, en cualquier estado (P-21), y puede anular parte de la cantidad.
+- El ítem sale de la cocina, con aviso, o de la franja de barra.
+
+**Cerrar la cuenta (pasos 14, 16, 17, 18)**
+- Aviso de ítems sin entregar.
+- Descuento sobre la cuenta, opcional, calculado sobre todo lo consumido.
+- "A cobrar ahora" y, si corresponde, la franja roja "Devolver en efectivo $ X", que dice de dónde sale: crédito sin usar o descuento mayor que lo que faltaba.
+- Cobro del saldo con uno o más medios. El botón dice lo que va a pasar.
+- Pantalla final con el vuelto y lo que hay que devolver.
+- Si dos personas cierran la misma cuenta a la vez, la segunda recibe un aviso con quién la cerró y cuándo.
+- "Cerrar cuenta sin consumo" si no hay ítems vigentes ni dinero cobrado sin devolver.
+
+**Caja (paso 20)**
+- En el panel y en el arqueo, lo cobrado por medio sale de los pagos.
+- El efectivo esperado es el inicial, más lo cobrado en efectivo, menos las devoluciones y los retiros.
+- El crédito no aparece.
+
+**Lo que todavía no está en la etapa A** (llega con la B):
+- anular un ítem **pagado**;
+- anular un pago o corregir su medio (si se registra mal un medio, no se puede arreglar hasta la B);
+- anular o reabrir una cuenta;
+- dividir el saldo, marcar "Pidió la cuenta" y mover una cuenta de mesa;
+- el reporte de anulaciones.
+
+## 4. Etapa B: resto y cierre (bloques 6 a 9)
+
+Estimada para el viernes 2026-12-04. Pasos de la prueba del dueño: **8 a 13, 15 y 19**, y después **la prueba completa de los 20 pasos**.
+
+**Anular un ítem pagado (paso 8)**
+- Dos opciones, cada una con su explicación: "Devolver en efectivo", que sale de la caja en el momento aunque se haya pagado con otro medio, y "Dejar a cuenta", que queda como crédito.
+- El importe es lo pagado menos el descuento a cuenta (QA-36).
+- El botón resume lo que va a pasar: "Anular 1 unidad y devolver $ 5.200".
+
+**Crédito (paso 9):** se usa en un pago junto con otro medio. Ya está desde la A; acá se prueba con el crédito que deja una anulación.
+
+**Corregir el medio (paso 10)**
+- Desde el menú ⋯ de un pago: los medios nuevos tienen que sumar el importe del pago.
+- No deja guardar si los medios quedaron iguales.
+- Lo pagado con crédito no se corrige.
+
+**Anular un pago (paso 11)**
+- Con motivo; sus ítems vuelven a quedar sin pagar.
+- Si alguno de sus ítems se anuló después de pagarlo, o tiene un descuento a cuenta, no se puede anular: la hoja explica por qué y ofrece corregir el medio.
+
+**Dividir y "Pidió la cuenta" (paso 12)**
+- El saldo en partes iguales, con los centavos repartidos ($ 10.000 entre 3 = $ 3.333,34 + $ 3.333,33 + $ 3.333,33).
+- Ahí mismo se marca "Pidió la cuenta", que se ve en el listado.
+
+**Mover la cuenta (paso 13):** a una mesa libre, con sus pagos y su crédito. Las franjas y la cocina muestran la mesa nueva.
+
+**Reabrir y anular una cuenta, solo el gerente (paso 15)**
+- Reabrir anula solo lo del cierre: el cobro del saldo, el descuento sobre la cuenta y las devoluciones del cierre. Los pagos a cuenta y el crédito vuelven.
+- Anular una cuenta no se permite si tiene dinero cobrado sin devolver.
+
+**Reporte de anulaciones, devoluciones y descuentos (paso 19)**
+- Recuadros que filtran por tipo, un listado en orden de hora con su efecto en la plata, filtro y tabla por usuario.
+- Muestra también la jornada abierta.
+
+**Cierre de la versión**
+- Recorrido automático con los 20 pasos, con dos dispositivos.
+- Pruebas de concurrencia de 05 §7.2.
+- VP-02 y VP-05 medidos en testing.
+- Aviso al dueño para la prueba completa.
