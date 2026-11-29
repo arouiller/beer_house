@@ -6,6 +6,7 @@
 |---------|------------|------------------------|--------|
 | 1.0.0   | 2026-11-29 | Claude (desarrollador) | Decisiones del dueño sobre la entrega: confirma el borrado de los datos de operación de testing y elige mostrar la 2.0.0 en dos etapas. Contenido de cada etapa. |
 | 1.1.0   | 2026-11-29 | Claude (desarrollador) | Etapa A terminada y publicada en testing, con la migración `0003` aplicada. Decisiones técnicas 25 a 30 (§5). |
+| 1.2.0   | 2026-11-29 | Claude (desarrollador) | Pedido del dueño: en la toma de pedido, el doble toque resta uno (decisión 31). |
 
 ---
 
@@ -167,3 +168,4 @@ Siguen la numeración del [avance de la versión funcional](avance_version_funci
 | 28 | "Entregar todos" (varios ítems a la vez) saltea los que ya estaban entregados. El aviso `ITEM_YA_ENTREGADO`, con quién y a qué hora, sale cuando se entrega uno solo, como desde la franja. | Así un lote no falla entero por un ítem que otro ya entregó. | 05 §7.2 |
 | 29 | Un pago a cuenta que elige solo ítems invitados al 100 % se rechaza (`PAGO_SIN_IMPORTE`). Junto con otros ítems, sí entran, con importe $ 0 (propuesta de DV-08). | La tabla `pago` exige más de $ 0 en un pago a cuenta. | DV-08 |
 | 30 | La cabecera del gerente pasa a tener Jornada, **Mesas y barra**, **Cocina** y Administración. `/barra` y `/comandas/barra` llevan al listado. El Mozo llega a Disponibilidad (solo barra) desde su pantalla de inicio. | Ya no hay pantalla de barra aparte ni comanda de barra (P-20). | 03 (navegación) |
+| 31 | **Pedido del dueño:** en la toma de pedido, un toque sobre un producto suma uno y un **doble toque** (dos toques en menos de 350 ms sobre el mismo botón) **resta uno**, sin bajar de cero. El primer toque suma en el momento; si llega el segundo, se deshace y se resta uno a lo que había antes. La pantalla lo dice ("Tocá para sumar uno · doble toque para restar uno"), y el botón desactiva el zoom por doble toque del navegador. En el borrador siguen los botones − y +. | Así el toque simple responde sin demora. Contra: dos toques rápidos para sumar dos ahora restan uno. Para sumar varios hay que tocar más despacio o usar el + del borrador. | Para el diseñador y el analista (CU-10 paso 3) |

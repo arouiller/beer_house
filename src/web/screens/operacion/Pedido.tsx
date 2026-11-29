@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { CartaPedido, EstadoSesion } from '../../../shared/api.js';
 import { formatearImporte } from '../../../shared/importes.js';
@@ -12,6 +12,8 @@ import { claveBorrador, mensajeEnviado } from '../../borrador.js';
 
 type Linea = { presentacionId: number; nombre: string; precioCentavos: number; cantidad: number; observacion: string; sector?: 'BARRA' | 'COCINA' };
 type Borrador = { descripcion: string; clave: string; items: Linea[] };
+
+const DOBLE_TOQUE_MS = 350;
 
 function nuevaClave(): string {
   return crypto.randomUUID();
@@ -86,6 +88,25 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
         : [...items, { presentacionId: pres.id, nombre: nombreLinea(p, pres), precioCentavos: pres.precioCentavos, cantidad: 1, observacion: '', sector: p.sector }],
     );
   const fijar = (id: number, cantidad: number) => cambiar((items) => (cantidad <= 0 ? items.filter((l) => l.presentacionId !== id) : items.map((l) => (l.presentacionId === id ? { ...l, cantidad } : l))));
+
+  /**
+   * Un toque suma 1; un doble toque (dos en menos de 350 ms sobre el mismo
+   * botón) resta 1 (pedido del dueño, decisión 31). El primer toque suma en el
+   * momento, para no hacer esperar al toque simple; si llega el segundo, se
+   * deshace y se resta 1 a lo que había antes, sin bajar de cero.
+   */
+  const ultimoToque = useRef<{ id: number; en: number; antes: number } | null>(null);
+  const tocar = (p: Producto, pres: Producto['presentaciones'][number]) => {
+    const ahora = Date.now();
+    const u = ultimoToque.current;
+    if (u && u.id === pres.id && ahora - u.en < DOBLE_TOQUE_MS) {
+      ultimoToque.current = null;
+      fijar(pres.id, Math.max(0, u.antes - 1));
+      return;
+    }
+    ultimoToque.current = { id: pres.id, en: ahora, antes: cantidadDe.get(pres.id) ?? 0 };
+    sumar(p, pres);
+  };
   const observar = (id: number, observacion: string) => cambiar((items) => items.map((l) => (l.presentacionId === id ? { ...l, observacion } : l)));
 
   const enviar = () => {
@@ -185,6 +206,7 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
         <h1 className="titulo" style={{ fontSize: 30 }}>
           Nuevo pedido
         </h1>
+        <span className="suave chico">Tocá para sumar uno · doble toque para restar uno.</span>
         {categorias.length > 0 && (
           <div className="chips-scroll" style={{ display: 'flex' }} role="group" aria-label="Categorías">
             {categorias.map((c) => (
@@ -217,7 +239,7 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
                     type="button"
                     className={`btn-pres${n > 0 ? ' en-borrador' : ''}`}
                     disabled={!pres.pedible || !!cerrada}
-                    onClick={() => sumar(p, pres)}
+                    onClick={() => tocar(p, pres)}
                     aria-label={`Agregar ${nombreLinea(p, pres)}, ${formatearImporte(pres.precioCentavos)}${n ? `, ${n} en el pedido` : ''}${pres.pedible ? '' : ', agotado'}`}
                   >
                     {n > 0 && <span className="cuantos">{n}</span>}

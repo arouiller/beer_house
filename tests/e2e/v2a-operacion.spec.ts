@@ -68,8 +68,19 @@ test('pasos 3 y 4: pedido con "Ya entregado" y "Cobrar este pedido" de una sola 
   await page.getByRole('button', { name: 'Mesa 4, libre' }).click();
   await page.getByRole('button', { name: 'Abrir cuenta y cargar pedido' }).click();
   await page.getByRole('group', { name: 'Categorías' }).getByRole('button', { name: 'Cervezas tiradas', exact: true }).click();
-  await page.getByRole('button', { name: /Agregar Pinta IPA/ }).click();
-  await page.getByRole('button', { name: /Agregar Pinta IPA/ }).click();
+  const pinta = page.getByRole('button', { name: /Agregar Pinta IPA/ });
+  // Un toque suma uno; un doble toque resta uno (decisión 31). Entre toques simples, una pausa mayor que la del doble toque.
+  await pinta.click();
+  await page.waitForTimeout(400);
+  await pinta.click();
+  await expect(page.getByRole('button', { name: /Ver pedido · 2 ítems/ })).toBeVisible();
+  await page.waitForTimeout(400);
+  await pinta.dblclick();
+  await expect(page.getByRole('button', { name: /Ver pedido · 1 ítem/ })).toBeVisible();
+  await page.waitForTimeout(400);
+  await pinta.click();
+  await expect(page.getByRole('button', { name: /Ver pedido · 2 ítems/ })).toBeVisible();
+  await page.waitForTimeout(400);
   await page.getByRole('group', { name: 'Categorías' }).getByRole('button', { name: 'Para comer', exact: true }).click();
   await page.getByRole('button', { name: /Agregar Hamburguesa clásica/ }).click();
   await page.getByRole('button', { name: /Ver pedido · 3 ítems/ }).click();
