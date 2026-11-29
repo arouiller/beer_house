@@ -6,10 +6,12 @@
 |---------|------------|-----------------------|--------|
 | 1.0.0   | 2026-11-29 | Claude (diseñador UX) | Prototipos de la operatoria 2.0.0 pedidos en el [aviso del analista](cambio_operatoria_2_0_beer_house.md) (1.1.0), §4. Respuesta a QA-39 de la [ronda 6](consultas_arquitectura_ronda6_beer_house.md). Pendiente de aprobación del dueño. |
 | 1.0.1   | 2026-11-29 | Claude (diseñador UX) | El dueño aprueba los prototipos, incluidos los nombres, el orden de las franjas, el acceso "Usar el crédito", el cobro sin elección automática cuando el último pedido ya está pagado y los motivos para anular un pago (§4). |
+| 1.1.0   | 2026-11-29 | Claude (diseñador UX) | Reporte de anulaciones, devoluciones y descuentos (RF-REP-05), pedido por el analista en sus [respuestas](respuestas_analista_prototipos3_beer_house.md), §5 (nueva §6). Consulta D-8. Pendiente de aprobación del dueño. |
+| 1.1.1   | 2026-11-29 | Claude (diseñador UX) | El dueño aprueba el reporte y acepta la propuesta de D-8. |
 
 ---
 
-**Para:** el desarrollador, el arquitecto (QA-39, §3) y el analista (§4). **Lo aprueba:** el dueño. **Estado:** aprobado por el dueño el 2026-11-29 (1.0.1).
+**Para:** el desarrollador, el arquitecto (QA-39, §3) y el analista (§4). **Lo aprueba:** el dueño. **Estado:** aprobado por el dueño el 2026-11-29 (1.0.1), y el reporte de §6 también (1.1.1).
 
 **Documentos revisados:** 01, 02, 03 y 04 en 2.1.0; el aviso de cambio de operatoria (1.1.0); las consultas (1.1.0) y las respuestas (1.0.0) de la ronda 6.
 
@@ -152,4 +154,37 @@ No hay consultas que frenen. Son tres notas, dos de ellas pedidos chicos:
 
 ## 5. Lo que queda igual
 
-Usuarios, carta, disponibilidad (salvo el nombre del rol), carta QR, elegir contraseña, menú del usuario, panel de la jornada, arqueo y reportes siguen como en prototipos 1 y 2. El reporte de anulaciones, devoluciones y descuentos (RF-REP-05), que pasa a la primera entrega, ya tiene una pestaña en `prototipos_1/Reportes.html`. Le faltan dos columnas, devoluciones y correcciones de medio. Si hace falta, lo actualizo en una segunda parte.
+Usuarios, carta, disponibilidad (salvo el nombre del rol), carta QR, elegir contraseña, menú del usuario, panel de la jornada, arqueo y reportes siguen como en prototipos 1 y 2. El reporte de anulaciones, devoluciones y descuentos (RF-REP-05) se rehízo en prototipos 3 (§6, 1.1.0). Las otras pestañas de reportes siguen como en `prototipos_1/Reportes.html`, donde "cuentas cobradas" pasa a ser "cuentas cerradas".
+
+## 6. Reporte de anulaciones, devoluciones y descuentos (1.1.0)
+
+- **Prototipo:** `ux/prototipos_3/Reportes.html`. Reemplaza la pestaña "Anulaciones y descuentos" de prototipos 1, que solo tenía ítems anulados y descuentos.
+- **Qué incluye**, según 01 RF-REP-05: ítems anulados, cuentas anuladas (incluidas las cerradas sin consumo), pagos anulados, correcciones de medio, devoluciones en efectivo, créditos generados y descuentos de cortesía, con hora, cuenta, detalle, motivo, usuario con su rol e importe.
+- **Resumen arriba, en recuadros que filtran:** ítems anulados, devuelto en efectivo (en rojo: salió de la caja), crédito generado (en verde agua: quedó a favor del cliente), descuentos, pagos anulados, correcciones de medio y cuentas anuladas. Al tocar uno, la tabla muestra solo ese tipo.
+- **Un solo listado, en orden de hora**, con una etiqueta de color por tipo y una columna **"Efecto"** que dice qué pasó con la plata:
+  - "Devuelto en efectivo";
+  - "Quedó a cuenta";
+  - "Sus ítems volvieron a sin pagar";
+  - "Cambia el medio en caja";
+  - "Sin pagar: no hubo dinero".
+  Así no hace falta una columna para devoluciones y otra para créditos.
+- **Cómo se ven los dos casos que piden columna aparte:**
+  - **Las devoluciones** salen de dos lugares. La de una anulación va en la fila del ítem anulado, con el efecto "Devuelto en efectivo". La del cierre (crédito sin usar o descuento mayor a lo que faltaba) va en una fila propia, "Devolución al cerrar". El recuadro "Devuelto en efectivo" suma las dos.
+  - **Una corrección de medio** muestra el antes y el después ("Pago 1: QR $ 10.400 → Efectivo $ 10.400").
+- **En cada ítem anulado, el estado en que estaba** ("ya estaba entregado · pagado"), en ámbar si ya estaba listo o entregado. Es lo que el dueño quiere controlar: algo que se sirvió y se anuló (RN-08).
+- **Filtro por usuario**, y abajo una tabla **"Por usuario"** con:
+  - ítems anulados;
+  - ítems ya entregados al anular;
+  - devuelto en efectivo;
+  - descuentos;
+  - pagos anulados o corregidos.
+- Se elige la jornada. El rango de jornadas de CU-19 se resuelve con el mismo selector de las otras pestañas.
+
+### D-8. ¿El reporte de anulaciones muestra la jornada abierta?
+
+- **Para:** analista, con el dueño.
+- **Problema:** CU-19 dice "solo cuentas cerradas", una regla pensada para las ventas. Para este reporte no está dicho. Si solo muestra cuentas cerradas, el gerente no ve durante la noche una anulación o una devolución de una cuenta que sigue abierta, y el control llega tarde.
+- **Propuesta:** el reporte de anulaciones muestra **todo lo registrado en la jornada elegida, también la abierta y las cuentas que siguen abiertas**, porque son operaciones ya hechas y auditadas. Las ventas, los más vendidos y los litros siguen con "solo cuentas cerradas".
+- **Mientras tanto:** el prototipo sigue la propuesta: el selector ofrece "Jueves 26/11 · abierta".
+- **Afecta:** 01 RF-REP-05 y 02 CU-19 (regla).
+- **Respuesta del dueño (1.1.1):** **acepta la propuesta.** Este reporte muestra todo lo registrado en la jornada elegida, también si está abierta y aunque las cuentas sigan abiertas. Los demás reportes siguen con "solo cuentas cerradas". **Para el analista:** aplicarlo en 01 RF-REP-05 y 02 CU-19.

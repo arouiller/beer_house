@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reportes · Anulaciones, devoluciones y descuentos · Juan Griego (prototipo 2.0)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+.kpi { padding: 14px; border-radius: 14px; background: var(--sup-2); border: 2px solid var(--sup-2); color: var(--texto); text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.kpi:hover { border-color: var(--borde-2); }
+.kpi[aria-pressed="true"] { border-color: var(--acento); background: #2A2014; }
+.kpi span { font-size: 13px; color: var(--suave); }
+.kpi b { font-family: var(--titulo); font-size: 30px; line-height: 1; }
+.kpi small { font-size: 12px; color: var(--tenue); }
+.kpi.caja b { color: var(--peligro); }
+.kpi.cred b { color: var(--ok); }
+.tabla-env { overflow-x: auto; border-radius: 16px; border: 1px solid var(--borde); background: var(--sup-1); }
+table { width: 100%; min-width: 960px; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-size: 12px; color: var(--suave); font-weight: 700; padding: 12px 10px; letter-spacing: .03em; }
+td { padding: 11px 10px; border-top: 1px solid var(--borde); vertical-align: top; }
+td.num { text-align: right; font-weight: 700; white-space: nowrap; }
+.tag { display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.tag.item { background: var(--peligro-fondo); color: var(--peligro); }
+.tag.cuenta { background: var(--sup-3); color: var(--texto-2); }
+.tag.pago { background: var(--info-fondo); color: var(--info); }
+.tag.medio { background: transparent; color: var(--info); border: 1px solid #3A4A7A; }
+.tag.desc { background: var(--ok-fondo); color: var(--ok); }
+.tag.devol { background: var(--peligro-fuerte); color: #2A0E0A; }
+.efecto { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.efecto.caja { color: var(--peligro); }
+.efecto.cred { color: var(--ok); }
+.efecto.neutro { color: var(--suave); font-weight: 600; }
+.estado { display: block; font-size: 12px; color: var(--suave); margin-top: 2px; }
+.estado.alerta { color: #FFC56B; }
+.chips-f { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chips-f button { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--borde-2); background: transparent; color: var(--texto-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.chips-f button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
+.por-usuario td, .por-usuario th { padding: 10px; }
+.por-usuario table { min-width: 620px; }
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div>
+  <nav class="nav" aria-label="Gerencia">
+    <div class="nav-in">
+      <span class="marca">Juan Griego</span>
+      <div class="nav-links">
+        <a href="../prototipos_1/Jornada.html">Jornada</a>
+        <a href="Mesas.html">Mesas y barra</a>
+        <a href="Reportes.html" aria-current="page">Reportes</a>
+        <a href="../prototipos_2/Usuarios.html">Administración</a>
+      </div>
+      <span class="usuario"><span class="avatar">A</span>Ana · Gerente</span>
+    </div>
+  </nav>
+  <div class="subnav" aria-label="Reportes">
+    <div class="subnav-in">
+      <a href="../prototipos_1/Reportes.html">Ventas</a>
+      <a href="../prototipos_1/Reportes.html">Más vendidos</a>
+      <a href="../prototipos_1/Reportes.html">Litros por variedad</a>
+      <a href="Reportes.html" aria-current="page">Anulaciones, devoluciones y descuentos</a>
+    </div>
+  </div>
+
+  <main class="pagina">
+    <div class="encabezado">
+      <div>
+        <h1 class="titulo">Anulaciones, devoluciones y descuentos</h1>
+        <p class="bajada">El control de lo que cualquier mozo puede anular, devolver o descontar.</p>
+      </div>
+      <label class="campo" style="min-width: 220px">Jornada
+        <select class="input" style="height: 46px"><option>Jueves 26/11 · abierta</option><option>Sábado 21/11</option><option>Viernes 20/11</option></select>
+      </label>
+    </div>
+
+    <section aria-label="Resumen" style="display: flex; flex-direction: column; gap: 8px">
+      <div class="kpis">
+        <sc-for list="{{ kpis }}" as="k">
+          <button type="button" class="{{ k.clase }}" aria-pressed="{{ k.on }}" onClick="{{ k.filtrar }}">
+            <span>{{ k.nombre }}</span><b>{{ k.valor }}</b><small>{{ k.detalle }}</small>
+          </button>
+        </sc-for>
+      </div>
+      <p class="suave chico" style="margin: 0">Tocá un recuadro para ver solo ese tipo. Lo devuelto en efectivo ya está descontado de las ventas y del efectivo esperado en caja. El crédito generado no es plata que salió: queda a favor del cliente hasta que lo usa o se le devuelve al cerrar.</p>
+    </section>
+
+    <div class="chips-f" role="group" aria-label="Usuario">
+      <span class="suave chico" style="margin-right: 4px">Usuario:</span>
+      <sc-for list="{{ usuarios }}" as="u"><button type="button" aria-pressed="{{ u.on }}" onClick="{{ u.elegir }}">{{ u.nombre }}</button></sc-for>
+      <sc-if value="{{ hayFiltro }}"><button type="button" onClick="{{ limpiar }}" style="border-style: dashed">Quitar filtros</button></sc-if>
+    </div>
+
+    <div class="tabla-env">
+      <table>
+        <caption class="suave chico" style="text-align: left; padding: 12px 10px 0">{{ caption }}</caption>
+        <thead><tr><th scope="col">Hora</th><th scope="col">Tipo</th><th scope="col">Cuenta</th><th scope="col">Detalle</th><th scope="col">Motivo</th><th scope="col">Usuario</th><th scope="col" style="text-align: right">Importe</th><th scope="col">Efecto</th></tr></thead>
+        <tbody>
+          <sc-for list="{{ filas }}" as="f">
+            <tr>
+              <td class="suave">{{ f.hora }}</td>
+              <td><span class="{{ f.tagClase }}">{{ f.tipo }}</span></td>
+              <td style="font-weight: 600; white-space: nowrap">{{ f.cuenta }}</td>
+              <td>{{ f.detalle }}<sc-if value="{{ f.estado }}"><span class="{{ f.estadoClase }}">{{ f.estado }}</span></sc-if></td>
+              <td class="suave">{{ f.motivo }}</td>
+              <td style="white-space: nowrap">{{ f.usuario }}</td>
+              <td class="num">{{ f.importe }}</td>
+              <td><span class="{{ f.efectoClase }}">{{ f.efecto }}</span></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+      <sc-if value="{{ vacio }}"><p class="suave" style="padding: 16px 12px; margin: 0">No hay registros con estos filtros.</p></sc-if>
+    </div>
+
+    <section class="por-usuario" aria-labelledby="pu-t" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="titulo" id="pu-t" style="font-size: 26px">Por usuario</h2>
+      <div class="tabla-env">
+        <table>
+          <thead><tr><th scope="col">Usuario</th><th scope="col" style="text-align: right">Ítems anulados</th><th scope="col" style="text-align: right">Ya entregados al anular</th><th scope="col" style="text-align: right">Devuelto en efectivo</th><th scope="col" style="text-align: right">Descuentos</th><th scope="col" style="text-align: right">Pagos anulados o corregidos</th></tr></thead>
+          <tbody>
+            <sc-for list="{{ porUsuario }}" as="u">
+              <tr><th scope="row" style="font-size: 14px; color: var(--texto)">{{ u.nombre }}</th><td class="num">{{ u.items }}</td><td class="num" style="{{ u.entregadosEstilo }}">{{ u.entregados }}</td><td class="num">{{ u.devuelto }}</td><td class="num">{{ u.descuentos }}</td><td class="num">{{ u.pagos }}</td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <p class="suave chico" style="margin: 0">"Ya entregados al anular" son ítems que el cliente ya tenía cuando se anularon: el caso que el dueño quiere poder controlar (RN-08).</p>
+    </section>
+  </main>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const fmt = (n) => '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    // tipo: item | cuenta | pago | medio | desc | devol ; destino: efectivo | credito | null
+    const R = [
+      { h: '21:32', tipo: 'desc', cuenta: 'Mesa 3', det: '10 % sobre la cuenta, al cerrar', mot: 'Demora', u: 'Ana', rol: 'Gerente', imp: 2300 },
+      { h: '21:48', tipo: 'item', cuenta: 'Mesa 4', det: '1 × Pinta IPA', est: 'entregado', pagado: true, mot: 'Mal tirada', u: 'Sofía', rol: 'Mozo', imp: 5200, dest: 'efectivo' },
+      { h: '22:05', tipo: 'desc', cuenta: 'Mesa 4', det: '1 × Media pinta Golden Ale, invitada después de pagarla', mot: 'Invitación de la casa', u: 'Martín', rol: 'Mozo', imp: 3000, dest: 'credito' },
+      { h: '22:10', tipo: 'medio', cuenta: 'Mesa 4', det: 'Pago 1: QR $ 10.400 → Efectivo $ 10.400', mot: 'Se registró otro medio', u: 'Sofía', rol: 'Mozo', imp: 10400 },
+      { h: '22:31', tipo: 'item', cuenta: 'Mesa 7', det: '1 × Hamburguesa Doble cheddar', est: 'listo', pagado: false, mot: 'Cambió de idea', u: 'Martín', rol: 'Mozo', imp: 12000 },
+      { h: '22:40', tipo: 'pago', cuenta: 'Gorra roja', det: 'Pago 2: Débito $ 5.500 · 1 × Fernet con cola', mot: 'Error de carga', u: 'Martín', rol: 'Mozo', imp: 5500 },
+      { h: '22:52', tipo: 'item', cuenta: 'Gorra roja', det: '2 × Empanada de carne', est: 'prep', pagado: true, mot: 'Error de carga', u: 'Martín', rol: 'Mozo', imp: 3600, dest: 'credito' },
+      { h: '23:20', tipo: 'cuenta', cuenta: 'Mesa 11', det: 'Cerrada sin consumo: se abrió por error', mot: 'Cuenta sin consumo', u: 'Sofía', rol: 'Mozo', imp: 0 },
+      { h: '23:58', tipo: 'item', cuenta: 'Mesa 9', det: '1 × Pinta Honey', est: 'entregado', pagado: false, mot: 'Otro: el cliente dijo que no la pidió', u: 'Sofía', rol: 'Mozo', imp: 4800 },
+      { h: '00:15', tipo: 'devol', cuenta: 'Lucas', det: 'Al cerrar: crédito sin usar', mot: '—', u: 'Sofía', rol: 'Mozo', imp: 1500, dest: 'efectivo' },
+      { h: '00:40', tipo: 'desc', cuenta: 'Mesa 10', det: '1 × Pinta IPA, $ 1.000 antes de pagar', mot: 'Demora', u: 'Ana', rol: 'Gerente', imp: 1000 }
+    ];
+    const TIPO = {
+      item: ['Ítem anulado', 'tag item'], cuenta: ['Cuenta anulada', 'tag cuenta'], pago: ['Pago anulado', 'tag pago'],
+      medio: ['Corrección de medio', 'tag medio'], desc: ['Descuento', 'tag desc'], devol: ['Devolución al cerrar', 'tag devol']
+    };
+    const EST = { pendiente: 'estaba pendiente', prep: 'estaba en preparación', listo: 'ya estaba listo', entregado: 'ya estaba entregado' };
+    const filtroT = s.tipo || null;
+    const filtroU = s.usuario || null;
+    const visibles = R.filter((r) => {
+      if (filtroU && r.u !== filtroU) return false;
+      if (!filtroT) return true;
+      if (filtroT === 'devuelto') return r.dest === 'efectivo';
+      if (filtroT === 'credito') return r.dest === 'credito';
+      return r.tipo === filtroT;
+    });
+    const base = R.filter((r) => !filtroU || r.u === filtroU);
+    const suma = (l) => l.reduce((a, r) => a + r.imp, 0);
+    const de = (t) => base.filter((r) => r.tipo === t);
+    const K = [
+      ['item', 'Ítems anulados', de('item').length + '', fmt(suma(de('item'))) + ' en total', 'kpi'],
+      ['devuelto', 'Devuelto en efectivo', fmt(suma(base.filter((r) => r.dest === 'efectivo'))), 'salió de la caja', 'kpi caja'],
+      ['credito', 'Crédito generado', fmt(suma(base.filter((r) => r.dest === 'credito'))), 'quedó a favor del cliente', 'kpi cred'],
+      ['desc', 'Descuentos', fmt(suma(de('desc'))), de('desc').length + ' descuentos', 'kpi'],
+      ['pago', 'Pagos anulados', de('pago').length + '', fmt(suma(de('pago'))), 'kpi'],
+      ['medio', 'Correcciones de medio', de('medio').length + '', fmt(suma(de('medio'))) + ' corregidos', 'kpi'],
+      ['cuenta', 'Cuentas anuladas', de('cuenta').length + '', 'incluye sin consumo', 'kpi']
+    ];
+    const nombres = ['Sofía', 'Martín', 'Ana'];
+    const EFECTO = (r) => r.dest === 'efectivo' ? ['Devuelto en efectivo', 'efecto caja'] : r.dest === 'credito' ? ['Quedó a cuenta', 'efecto cred'] :
+      r.tipo === 'pago' ? ['Sus ítems volvieron a sin pagar', 'efecto neutro'] : r.tipo === 'medio' ? ['Cambia el medio en caja', 'efecto neutro'] :
+      r.tipo === 'item' ? ['Sin pagar: no hubo dinero', 'efecto neutro'] : ['—', 'efecto neutro'];
+    return {
+      kpis: K.map(([id, nombre, valor, detalle, clase]) => ({
+        nombre, valor, detalle, clase, on: String(filtroT === id),
+        filtrar: () => set({ tipo: filtroT === id ? null : id })
+      })),
+      usuarios: [{ nombre: 'Todos', on: String(!filtroU), elegir: () => set({ usuario: null }) }].concat(nombres.map((n) => ({ nombre: n, on: String(filtroU === n), elegir: () => set({ usuario: n }) }))),
+      hayFiltro: !!(filtroT || filtroU),
+      limpiar: () => set({ tipo: null, usuario: null }),
+      caption: visibles.length + (visibles.length === 1 ? ' registro' : ' registros') + (filtroT ? ' · ' + K.find((k) => k[0] === filtroT)[1].toLowerCase() : '') + (filtroU ? ' · ' + filtroU : '') + ', del más antiguo al más nuevo',
+      filas: visibles.map((r) => {
+        const [ef, efc] = EFECTO(r);
+        return {
+          hora: r.h, tipo: TIPO[r.tipo][0], tagClase: TIPO[r.tipo][1], cuenta: r.cuenta, detalle: r.det,
+          estado: r.tipo === 'item' ? EST[r.est] + (r.pagado ? ' · pagado' : ' · sin pagar') : '',
+          estadoClase: 'estado' + (r.tipo === 'item' && (r.est === 'entregado' || r.est === 'listo') ? ' alerta' : ''),
+          motivo: r.mot, usuario: r.u + ' · ' + r.rol, importe: r.imp ? fmt(r.imp) : '—',
+          efecto: ef, efectoClase: efc
+        };
+      }),
+      vacio: visibles.length === 0,
+      porUsuario: nombres.map((n) => {
+        const l = R.filter((r) => r.u === n);
+        const items = l.filter((r) => r.tipo === 'item');
+        const entregados = items.filter((r) => r.est === 'entregado').length;
+        return {
+          nombre: n,
+          items: items.length ? items.length + ' · ' + fmt(suma(items)) : '—',
+          entregados: entregados || '—',
+          entregadosEstilo: entregados ? 'color: #FFC56B' : '',
+          devuelto: suma(l.filter((r) => r.dest === 'efectivo')) ? fmt(suma(l.filter((r) => r.dest === 'efectivo'))) : '—',
+          descuentos: l.some((r) => r.tipo === 'desc') ? fmt(suma(l.filter((r) => r.tipo === 'desc'))) : '—',
+          pagos: l.filter((r) => r.tipo === 'pago' || r.tipo === 'medio').length || '—'
+        };
+      })
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>
