@@ -5,6 +5,7 @@
 | Versión | Fecha      | Autor                  | Cambio |
 |---------|------------|------------------------|--------|
 | 1.0.0   | 2026-11-29 | Claude (desarrollador) | Cinco pedidos del dueño hechos directamente al desarrollador durante la etapa A de la 2.0.0. Tres ya están en testing; dos están por construirse. |
+| 1.1.0   | 2026-11-29 | Claude (desarrollador) | Los pedidos 4 (QR) y 5 (PIN) también están en testing (decisiones 34 y 35 del avance). |
 
 ---
 
@@ -19,8 +20,8 @@
 | 1 | Doble toque para restar en la toma de pedido | En testing | Analista, diseñador | 02 CU-10 |
 | 2 | Pinta y 1/2 pinta precargadas en cada cerveza tirada nueva | En testing | Diseñador | Prototipos 2, Carta |
 | 3 | Vaciar los datos de prueba desde Administración | En testing | Arquitecto | 05 DA-20, 06 PRO-14 |
-| 4 | Generar el QR de la carta desde el sistema | Por construir | Arquitecto, analista | Pedido 2.0.0 §2 y §3; 01 RF-QR-03 |
-| 5 | PIN numérico de al menos 4 dígitos en lugar de la contraseña de 8 caracteres, con bloqueo | Por construir | **Analista y arquitecto** | 01 RNF-09, RN-20, RF-ACC; 02 CU-01, CU-03; 05 §8 |
+| 4 | Generar el QR de la carta desde el sistema | En testing | Arquitecto, analista | Pedido 2.0.0 §2 y §3; 01 RF-QR-03 |
+| 5 | PIN numérico de al menos 4 dígitos en lugar de la contraseña de 8 caracteres, con bloqueo | En testing | **Analista y arquitecto** | 01 RNF-09, RN-20, RF-ACC; 02 CU-01, CU-03; 05 §8 |
 
 Los pedidos 1 a 3 están en el [avance de la 2.0.0](avance_version_2_0_beer_house.md), §5.2, como decisiones 31 a 33. Los pedidos 4 y 5 los construyo ahora, con las definiciones de abajo. Si algo no coincide con lo que ustedes definirían, avísenme y lo ajusto.
 
@@ -67,7 +68,7 @@ Los pedidos 1 a 3 están en el [avance de la 2.0.0](avance_version_2_0_beer_hous
   - también la rechaza si la base tiene la marca de producción (DA-22).
 - **Para el arquitecto:** es una forma de "empezar de cero" en testing que conserva los usuarios. La alternativa de 06 PRO-14 (vaciar toda la base) también borra los usuarios. Convendría nombrarla en 05, cerca de DA-20, y en 06, junto a PRO-14.
 
-## 4. Generar el QR de la carta (por construir)
+## 4. Generar el QR de la carta (en testing)
 
 - **Pedido del dueño:** una función del gerente para generar el QR.
 - **Choque con el alcance:** el pedido de la 2.0.0, §3, deja afuera "Descargar el QR" porque todavía no hay dominio propio. El dueño decidió sumarlo ahora.
@@ -80,7 +81,7 @@ Los pedidos 1 a 3 están en el [avance de la 2.0.0](avance_version_2_0_beer_hous
   - **Biblioteca:** `qrcode`, la que nombra 05 §7.4. La agrego a `THIRD_PARTY.md` con su licencia.
 - **Para el analista:** RF-QR-03 no cambia. Solo cambia cuándo entra.
 
-## 5. PIN numérico en lugar de la contraseña (por construir)
+## 5. PIN numérico en lugar de la contraseña (en testing)
 
 **Es el pedido que más afecta a los documentos y a la seguridad.**
 

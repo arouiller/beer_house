@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { INICIO_ROL } from '../../../shared/permisos.js';
-import { LARGO_MINIMO_CONTRASENA } from '../../../shared/usuarios.js';
+import { LARGO_MINIMO_PIN } from '../../../shared/usuarios.js';
 import { ErrorDeApi } from '../../api/cliente.js';
 import { useCambiarContrasena, useSesion } from '../../api/sesion.js';
 import { useAviso } from '../../componentes/Aviso.js';
 import { useCerrarSesion, primerNombre } from '../../componentes/MenuUsuario.js';
 
 /**
- * Elegir la contraseña en el primer ingreso (CU-01 2b, RF-ACC-09) o cambiar la
- * propia, con `?modo=propia` (RF-ACC-07). Prototipos 2, CambioClave.
+ * Elegir el PIN en el primer ingreso (CU-01 2b, RF-ACC-09) o cambiar el propio,
+ * con `?modo=propia` (RF-ACC-07). Prototipos 2, CambioClave. Desde el pedido
+ * del dueño 5 es un PIN: solo números, al menos 4.
  */
 export function ElegirContrasena() {
   const { data: sesion, isPending } = useSesion();
@@ -35,18 +36,21 @@ function Formulario({ propia, sesion }: { propia: boolean; sesion: NonNullable<R
   // ser igual a la temporal, se recuerda para no marcar esa regla como cumplida.
   const [rechazada, setRechazada] = useState<string | null>(null);
 
-  const largo = nueva.length >= LARGO_MINIMO_CONTRASENA;
+  const soloNumeros = /^[0-9]*$/.test(nueva);
+  const largo = nueva.length >= LARGO_MINIMO_PIN && soloNumeros;
   const iguales = nueva.length > 0 && nueva === repe;
   const distintaDeActual = !propia || (nueva.length > 0 && nueva !== actual);
   const errorLocal = propia && !actual
-    ? 'Escribí la contraseña que usás ahora.'
-    : !largo
-      ? `Tiene que tener al menos ${LARGO_MINIMO_CONTRASENA} caracteres.`
-      : !distintaDeActual
-        ? 'Tiene que ser distinta de la actual.'
-        : !iguales
-          ? 'Las dos no coinciden. Escribilas de nuevo.'
-          : '';
+    ? 'Escribí el PIN que usás ahora.'
+    : !soloNumeros
+      ? 'Solo números.'
+      : !largo
+        ? `Tiene que tener al menos ${LARGO_MINIMO_PIN} números.`
+        : !distintaDeActual
+          ? 'Tiene que ser distinto del actual.'
+          : !iguales
+            ? 'Los dos no coinciden. Escribilos de nuevo.'
+            : '';
   const errorServidor = cambiar.error instanceof ErrorDeApi ? cambiar.error : null;
   const campoServidor = errorServidor ? Object.keys(errorServidor.campos())[0] : undefined;
 
@@ -57,7 +61,7 @@ function Formulario({ propia, sesion }: { propia: boolean; sesion: NonNullable<R
     cambiar.mutate(propia ? { actual, nueva } : { nueva }, {
       onSuccess: (estado) => {
         if (propia) {
-          avisar('Contraseña cambiada. La próxima vez que entres, usá la nueva.');
+          avisar('PIN cambiado. La próxima vez que entres, usá el nuevo.');
           navegar(-1);
         } else if (estado.rolActivo) {
           navegar(INICIO_ROL[estado.rolActivo], { replace: true });
@@ -88,19 +92,20 @@ function Formulario({ propia, sesion }: { propia: boolean; sesion: NonNullable<R
         Juan Griego
       </span>
       <div>
-        <h1 className="titulo">{propia ? 'Cambiar mi contraseña' : `Hola, ${primerNombre(sesion.usuario.nombre)}. Elegí tu contraseña`}</h1>
+        <h1 className="titulo">{propia ? 'Cambiar mi PIN' : `Hola, ${primerNombre(sesion.usuario.nombre)}. Elegí tu PIN`}</h1>
         <p style={{ margin: '6px 0 0', color: 'var(--texto-2)' }}>
           {propia
-            ? 'Para cambiarla, primero escribí la que usás ahora.'
-            : 'La que te dieron es temporal. Para empezar a trabajar, elegí una tuya. Nadie más la va a conocer, ni el gerente.'}
+            ? 'Para cambiarlo, primero escribí el que usás ahora.'
+            : 'Para entrar se usa un PIN de números. El que te dieron es temporal: elegí uno tuyo, de al menos 4 números. Nadie más lo va a conocer, ni el gerente.'}
         </p>
       </div>
 
       <form onSubmit={enviar} className="grupo" noValidate>
         {propia && (
           <label className="campo">
-            Contraseña actual
+            PIN actual
             <input
+              inputMode="numeric"
               className={`input${(intentado && !actual) || campoServidor === 'actual' ? ' error' : ''}`}
               type={tipo}
               value={actual}
@@ -112,8 +117,9 @@ function Formulario({ propia, sesion }: { propia: boolean; sesion: NonNullable<R
           </label>
         )}
         <label className="campo">
-          Contraseña nueva
+          PIN nuevo
           <input
+            inputMode="numeric"
             className={`input${(intentado && (!largo || !distintaDeActual)) || campoServidor === 'nueva' ? ' error' : ''}`}
             type={tipo}
             value={nueva}
@@ -124,8 +130,9 @@ function Formulario({ propia, sesion }: { propia: boolean; sesion: NonNullable<R
           />
         </label>
         <label className="campo">
-          Repetila
+          Repetilo
           <input
+            inputMode="numeric"
             className={`input${intentado && largo && !iguales ? ' error' : ''}`}
             type={tipo}
             value={repe}
@@ -142,9 +149,9 @@ function Formulario({ propia, sesion }: { propia: boolean; sesion: NonNullable<R
         </label>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-live="polite">
-          {regla(largo, `Al menos ${LARGO_MINIMO_CONTRASENA} caracteres`)}
-          {regla(propia ? distintaDeActual : nueva.length > 0 && nueva !== rechazada, propia ? 'Distinta de la actual' : 'Distinta de la temporal')}
-          {regla(iguales, 'Las dos iguales')}
+          {regla(largo, `Al menos ${LARGO_MINIMO_PIN} números, solo números`)}
+          {regla(propia ? distintaDeActual : nueva.length > 0 && nueva !== rechazada, propia ? 'Distinto del actual' : 'Distinto del temporal')}
+          {regla(iguales, 'Los dos iguales')}
         </div>
 
         {mensaje && (
@@ -163,7 +170,7 @@ function Formulario({ propia, sesion }: { propia: boolean; sesion: NonNullable<R
         </button>
       ) : (
         <button type="button" className="btn-texto" style={{ alignSelf: 'center' }} onClick={salir}>
-          Salir sin cambiarla
+          Salir sin cambiarlo
         </button>
       )}
     </main>

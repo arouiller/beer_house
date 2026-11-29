@@ -79,7 +79,7 @@ function Enlace({ a, prefijo, children }: { a: string; prefijo?: boolean; childr
 }
 
 /**
- * Submenú de Administración (DV-04): Usuarios y Carta, y fuera de producción,
+ * Submenú de Administración (DV-04): Usuarios, Carta, Código QR y, fuera de producción,
  * Datos de prueba (decisión 33). Las opciones que todavía no entran no se muestran.
  */
 export function SubnavAdministracion() {
@@ -89,6 +89,7 @@ export function SubnavAdministracion() {
       <div className="subnav-in">
         <NavLink to="/admin/usuarios">Usuarios</NavLink>
         <NavLink to="/admin/carta">Carta</NavLink>
+        <NavLink to="/admin/qr">Código QR</NavLink>
         {ambiente.data && ambiente.data.ambiente !== 'produccion' && <NavLink to="/admin/datos-prueba">Datos de prueba</NavLink>}
       </div>
     </div>

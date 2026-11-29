@@ -1,8 +1,20 @@
 import { z } from 'zod';
 import { ROLES } from './permisos.js';
 
-/** Contraseñas de al menos 8 caracteres, sin otras exigencias (RNF-09, QA-13). */
-export const LARGO_MINIMO_CONTRASENA = 8;
+/**
+ * PIN de solo números, de al menos 4 (pedido del dueño 5, en lugar de la
+ * contraseña de 8 caracteres de RNF-09). Lo compensa el bloqueo después de
+ * `INTENTOS_PARA_BLOQUEO` fallidos seguidos.
+ */
+export const LARGO_MINIMO_PIN = 4;
+export const LARGO_MAXIMO_PIN = 12;
+export const INTENTOS_PARA_BLOQUEO = 10;
+/** DV-13: un gerente no queda bloqueado del todo, para que el único no quede afuera. */
+export const MINUTOS_BLOQUEO_GERENTE = 30;
+
+export function esPin(texto: string): boolean {
+  return /^[0-9]+$/.test(texto) && texto.length >= LARGO_MINIMO_PIN && texto.length <= LARGO_MAXIMO_PIN;
+}
 
 /**
  * Nombre de usuario (D-7): se guarda en minúsculas y sin espacios. Al entrar
@@ -23,10 +35,12 @@ export const esquemaNombreUsuario = z
       .refine((v) => !/\s/.test(v), 'Sin espacios. Por ejemplo: juanp.'),
   );
 
-export const esquemaContrasena = z
+/** El PIN nuevo: al elegirlo, al cambiarlo o al asignarlo el gerente. */
+export const esquemaPin = z
   .string()
-  .min(LARGO_MINIMO_CONTRASENA, `Tiene que tener al menos ${LARGO_MINIMO_CONTRASENA} caracteres.`)
-  .max(200, 'Es demasiado larga.');
+  .regex(/^\d*$/, 'Solo números.')
+  .min(LARGO_MINIMO_PIN, `Tiene que tener al menos ${LARGO_MINIMO_PIN} números.`)
+  .max(LARGO_MAXIMO_PIN, `Hasta ${LARGO_MAXIMO_PIN} números.`);
 
 export const esquemaNombre = z.string().trim().min(1, 'Falta el nombre.').max(80, 'Es demasiado largo: hasta 80 caracteres.');
 
@@ -36,7 +50,7 @@ export const esquemaAltaUsuario = z.object({
   nombre: esquemaNombre,
   nombreUsuario: esquemaNombreUsuario,
   roles: esquemaRoles,
-  contrasenaTemporal: esquemaContrasena,
+  contrasenaTemporal: esquemaPin,
 });
 
 export const esquemaEdicionUsuario = z.object({
@@ -45,14 +59,17 @@ export const esquemaEdicionUsuario = z.object({
   roles: esquemaRoles,
 });
 
-/**
- * Contraseña temporal fácil de dictar: una palabra y cuatro números, por
- * ejemplo `malta4821` (prototipo de usuarios). El gerente puede cambiarla.
- */
-const PALABRAS = ['lupulo', 'cebada', 'malta', 'barril', 'pinta', 'espuma', 'ambar', 'trigo', 'tirada', 'porron'];
+/** PIN fácil de adivinar: todos iguales (0000) o seguidos (1234, 4321). No se sugiere. */
+export function pinObvio(pin: string): boolean {
+  const d = [...pin].map(Number);
+  const pasos = d.slice(1).map((x, i) => x - d[i]!);
+  return pasos.every((p) => p === 0) || pasos.every((p) => p === 1) || pasos.every((p) => p === -1);
+}
 
-export function sugerirContrasenaTemporal(azar: () => number = Math.random): string {
-  const palabra = PALABRAS[Math.floor(azar() * PALABRAS.length)] ?? 'malta';
-  const numero = 1000 + Math.floor(azar() * 9000);
-  return `${palabra}${numero}`;
+/** PIN temporal que sugiere el sistema: 4 números al azar, que no sean obvios. El gerente puede cambiarlo. */
+export function sugerirPinTemporal(azar: () => number = Math.random): string {
+  for (;;) {
+    const pin = String(Math.floor(azar() * 10_000)).padStart(LARGO_MINIMO_PIN, '0');
+    if (!pinObvio(pin)) return pin;
+  }
 }

@@ -1,7 +1,7 @@
 import { sql, type Kysely, type Transaction } from 'kysely';
 import type { EstadoSesion, UsuarioListado } from '../../../shared/api.js';
 import { esRol, type Rol } from '../../../shared/permisos.js';
-import { normalizarNombreUsuario } from '../../../shared/usuarios.js';
+import { esPin, INTENTOS_PARA_BLOQUEO, MINUTOS_BLOQUEO_GERENTE, normalizarNombreUsuario } from '../../../shared/usuarios.js';
 import { auditar, diferencias, type Autor } from '../../audit/auditoria.js';
 import type { BaseDatos } from '../../db/esquema.js';
 import { ErrorNegocio, esClaveDuplicada, noEncontrado } from '../../errores.js';
@@ -65,12 +65,28 @@ export async function ingresar(
   }
 
   const usuario = await db.selectFrom('usuario').selectAll().where('nombre_usuario', '=', nombreUsuario).executeTakeFirst();
+  // Bloqueado por intentos fallidos seguidos: no se prueba la clave (pedido del dueño 5).
+  if (usuario && usuario.activo === 1) {
+    if (usuario.bloqueado === 1) throw bloqueadoHastaRestablecer();
+    if (usuario.bloqueado_hasta && usuario.bloqueado_hasta > new Date()) throw bloqueadoPorTiempo(usuario.bloqueado_hasta);
+  }
   const hash = usuario?.contrasena_hash ?? (await hashParaUsuarioInexistente());
   const valida = await verificarContrasena(datos.contrasena, hash);
   const ok = !!usuario && usuario.activo === 1 && valida;
   await db.insertInto('intento_login').values({ nombre_usuario: nombreUsuario, ip: datos.ip, en: new Date(), exitoso: ok ? 1 : 0 }).execute();
   if (!ok || !usuario) {
-    throw new ErrorNegocio(401, 'CREDENCIALES_INVALIDAS', 'El usuario o la contraseña no son correctos.');
+    if (usuario && usuario.activo === 1) await contarFallido(db, usuario.id);
+    throw new ErrorNegocio(401, 'CREDENCIALES_INVALIDAS', 'El usuario o el PIN no son correctos.');
+  }
+  // Ingreso correcto: vuelve a cero la cuenta de fallidos. Quien todavía tiene una contraseña
+  // con letras (de antes del PIN) entra una vez con ella y tiene que elegir su PIN.
+  const pasarAPin = !esPin(datos.contrasena);
+  if (usuario.intentos_fallidos > 0 || usuario.bloqueado_hasta || pasarAPin) {
+    await db
+      .updateTable('usuario')
+      .set({ intentos_fallidos: 0, bloqueado_hasta: null, ...(pasarAPin ? { contrasena_temporal: 1 } : {}) })
+      .where('id', '=', usuario.id)
+      .execute();
   }
 
   if (datos.tokenAnterior) {
@@ -97,9 +113,43 @@ export async function ingresar(
       usuario: { id: usuario.id, nombre: usuario.nombre, nombreUsuario: usuario.nombre_usuario },
       roles,
       rolActivo,
-      debeCambiarContrasena: usuario.contrasena_temporal === 1,
+      debeCambiarContrasena: usuario.contrasena_temporal === 1 || pasarAPin,
     },
   };
+}
+
+const bloqueadoHastaRestablecer = () =>
+  new ErrorNegocio(429, 'USUARIO_BLOQUEADO', `Tu usuario quedó bloqueado por ${INTENTOS_PARA_BLOQUEO} intentos fallidos seguidos. Pedile al gerente que te restablezca el PIN.`);
+
+const bloqueadoPorTiempo = (hasta: Date) => {
+  const minutos = Math.max(1, Math.ceil((hasta.getTime() - Date.now()) / 60_000));
+  return new ErrorNegocio(429, 'USUARIO_BLOQUEADO', `Hubo ${INTENTOS_PARA_BLOQUEO} intentos fallidos seguidos. Por seguridad, probá de nuevo en ${minutos === 1 ? '1 minuto' : `${minutos} minutos`}.`);
+};
+
+/**
+ * Un intento fallido más. Al llegar a `INTENTOS_PARA_BLOQUEO` seguidos, el
+ * Mozo o el Cocinero queda bloqueado hasta que el gerente le restablezca el
+ * PIN; quien tiene el rol Gerente queda bloqueado un tiempo (DV-13). Queda
+ * auditado.
+ */
+async function contarFallido(db: Db, usuarioId: number): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    const u = await trx.selectFrom('usuario').select(['intentos_fallidos']).where('id', '=', usuarioId).forUpdate().executeTakeFirstOrThrow();
+    const intentos = u.intentos_fallidos + 1;
+    if (intentos < INTENTOS_PARA_BLOQUEO) {
+      await trx.updateTable('usuario').set({ intentos_fallidos: intentos }).where('id', '=', usuarioId).execute();
+      return;
+    }
+    const gerente = (await rolesDeUsuario(trx, usuarioId)).includes('GERENTE');
+    if (gerente) {
+      const hasta = new Date(Date.now() + MINUTOS_BLOQUEO_GERENTE * 60_000);
+      await trx.updateTable('usuario').set({ intentos_fallidos: 0, bloqueado_hasta: hasta }).where('id', '=', usuarioId).execute();
+      await auditar(trx, { usuarioId: null, rolActivo: null }, { operacion: 'BLOQUEO_USUARIO', entidad: 'usuario', entidadId: usuarioId, despues: { hasta: hasta.toISOString(), intentos } });
+    } else {
+      await trx.updateTable('usuario').set({ intentos_fallidos: intentos, bloqueado: 1 }).where('id', '=', usuarioId).execute();
+      await auditar(trx, { usuarioId: null, rolActivo: null }, { operacion: 'BLOQUEO_USUARIO', entidad: 'usuario', entidadId: usuarioId, despues: { bloqueado: true, intentos } });
+    }
+  });
 }
 
 export async function salir(db: Db, s: SesionActual): Promise<void> {
@@ -132,11 +182,11 @@ export async function cambiarContrasena(db: Db, s: SesionActual, datos: { actual
   const temporal = u.contrasena_temporal === 1;
   if (!temporal) {
     if (!datos.actual || !(await verificarContrasena(datos.actual, u.contrasena_hash))) {
-      throw new ErrorNegocio(422, 'CONTRASENA_ACTUAL_INCORRECTA', 'La contraseña actual no es correcta.', { campo: 'actual' });
+      throw new ErrorNegocio(422, 'CONTRASENA_ACTUAL_INCORRECTA', 'El PIN actual no es correcto.', { campo: 'actual' });
     }
   }
   if (await verificarContrasena(datos.nueva, u.contrasena_hash)) {
-    const mensaje = temporal ? 'Tiene que ser distinta de la temporal que te dieron.' : 'Tiene que ser distinta de la actual.';
+    const mensaje = temporal ? 'Tiene que ser distinto del PIN temporal que te dieron.' : 'Tiene que ser distinto del actual.';
     throw new ErrorNegocio(422, 'CONTRASENA_REPETIDA', mensaje, { campo: 'nueva' });
   }
   const hash = await hashearContrasena(datos.nueva);
@@ -150,7 +200,7 @@ export async function cambiarContrasena(db: Db, s: SesionActual, datos: { actual
 // ---------------------------------------------------------------- Usuarios (CU-03)
 
 export async function listarUsuarios(db: Db): Promise<UsuarioListado[]> {
-  const usuarios = await db.selectFrom('usuario').select(['id', 'nombre', 'nombre_usuario', 'activo', 'contrasena_temporal']).orderBy('nombre').execute();
+  const usuarios = await db.selectFrom('usuario').select(['id', 'nombre', 'nombre_usuario', 'activo', 'contrasena_temporal', 'bloqueado', 'bloqueado_hasta']).orderBy('nombre').execute();
   const roles = await db.selectFrom('usuario_rol').innerJoin('rol', 'rol.codigo', 'usuario_rol.rol').select(['usuario_rol.usuario_id', 'usuario_rol.rol']).orderBy('rol.orden').execute();
   return usuarios.map((u) => ({
     id: u.id,
@@ -159,6 +209,7 @@ export async function listarUsuarios(db: Db): Promise<UsuarioListado[]> {
     roles: roles.filter((r) => r.usuario_id === u.id).map((r) => r.rol).filter(esRol),
     activo: u.activo === 1,
     debeCambiarContrasena: u.contrasena_temporal === 1,
+    bloqueado: u.bloqueado === 1 || (u.bloqueado_hasta !== null && u.bloqueado_hasta > new Date()),
   }));
 }
 
@@ -216,7 +267,7 @@ export async function crearUsuario(
         entidadId: id,
         despues: { nombre: datos.nombre, nombre_usuario: datos.nombreUsuario, roles: datos.roles },
       });
-      return { id, nombre: datos.nombre, nombreUsuario: datos.nombreUsuario, roles: datos.roles, activo: true, debeCambiarContrasena: true };
+      return { id, nombre: datos.nombre, nombreUsuario: datos.nombreUsuario, roles: datos.roles, activo: true, debeCambiarContrasena: true, bloqueado: false };
     });
   } catch (e) {
     if (esClaveDuplicada(e, 'usuario_nombre_usuario')) throw usuarioExistente(datos.nombreUsuario);
@@ -252,13 +303,13 @@ export async function editarUsuario(db: Db, autor: Autor, id: number, datos: { n
   }
 }
 
-/** CU-03 2b: el gerente le asigna una contraseña temporal nueva. */
+/** CU-03 2b: el gerente le asigna un PIN temporal nuevo. También lo desbloquea (pedido del dueño 5). */
 export async function restablecerContrasena(db: Db, autor: Autor, id: number, contrasenaTemporal: string): Promise<void> {
   const hash = await hashearContrasena(contrasenaTemporal);
   await db.transaction().execute(async (trx) => {
-    await usuarioBloqueado(trx, id);
-    await trx.updateTable('usuario').set({ contrasena_hash: hash, contrasena_temporal: 1 }).where('id', '=', id).execute();
-    await auditar(trx, autor, { operacion: 'RESTABLECER_CONTRASENA', entidad: 'usuario', entidadId: id });
+    const u = await usuarioBloqueado(trx, id);
+    await trx.updateTable('usuario').set({ contrasena_hash: hash, contrasena_temporal: 1, intentos_fallidos: 0, bloqueado: 0, bloqueado_hasta: null }).where('id', '=', id).execute();
+    await auditar(trx, autor, { operacion: 'RESTABLECER_CONTRASENA', entidad: 'usuario', entidadId: id, ...(u.bloqueado === 1 || u.bloqueado_hasta ? { antes: { bloqueado: true }, despues: { bloqueado: false } } : {}) });
   });
 }
 

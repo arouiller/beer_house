@@ -3,12 +3,17 @@ import { Navigate } from 'react-router';
 import { INICIO_ROL } from '../../../shared/permisos.js';
 import { useIngresar, useSesion } from '../../api/sesion.js';
 
-/** CU-01: ingreso con usuario y contraseña (prototipos 1, Main). */
+/**
+ * CU-01: ingreso con usuario y PIN (prototipos 1, Main; pedido del dueño 5).
+ * El teclado es numérico. Quien todavía tiene una contraseña con letras, de
+ * antes del PIN, puede pasar al teclado de letras; al entrar, elige su PIN.
+ */
 export function Ingreso() {
   const { data: sesion } = useSesion();
   const ingresar = useIngresar();
   const [usuario, setUsuario] = useState('');
   const [contrasena, setContrasena] = useState('');
+  const [conLetras, setConLetras] = useState(false);
 
   if (sesion) {
     if (sesion.debeCambiarContrasena) return <Navigate to="/contrasena" replace />;
@@ -54,16 +59,20 @@ export function Ingreso() {
           />
         </label>
         <label className="campo">
-          Contraseña
+          PIN
           <input
             className="input grande"
             type="password"
+            inputMode={conLetras ? 'text' : 'numeric'}
             value={contrasena}
             onChange={(e) => setContrasena(e.target.value)}
             autoComplete="current-password"
             required
           />
         </label>
+        <button type="button" className="btn-texto" style={{ alignSelf: 'flex-start', padding: 0, minHeight: 32, fontSize: 14 }} onClick={() => setConLetras(!conLetras)}>
+          {conLetras ? 'Usar el teclado de números' : 'Mi clave anterior tiene letras'}
+        </button>
         {ingresar.isError && (
           <p className="nota peligro" role="alert" style={{ margin: 0 }}>
             {ingresar.error.message}
@@ -75,7 +84,7 @@ export function Ingreso() {
       </form>
 
       <p className="suave" style={{ margin: 'auto 0 0', fontSize: 14, textAlign: 'center' }}>
-        ¿Olvidaste tu contraseña? Pedile al gerente que la restablezca.
+        ¿Olvidaste tu PIN? Pedile al gerente que te lo restablezca.
       </p>
     </main>
   );

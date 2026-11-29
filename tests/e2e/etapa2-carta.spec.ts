@@ -10,7 +10,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function ingresar(page: Page, usuario: string, contrasena: string) {
   await page.goto('/app/ingresar');
   await page.getByLabel('Usuario').fill(usuario);
-  await page.getByLabel('Contraseña', { exact: true }).fill(contrasena);
+  await page.getByLabel('PIN', { exact: true }).fill(contrasena);
   await page.getByRole('button', { name: 'Ingresar' }).click();
   await page.waitForURL((u) => !u.pathname.endsWith('/ingresar'));
 }
@@ -65,7 +65,7 @@ async function nuevoProducto(page: Page, datos: { nombre: string; sector?: 'Barr
 test.describe.configure({ mode: 'serial' });
 
 test('el gerente carga una carta chica (CU-04, paso 2)', async ({ page }) => {
-  await ingresar(page, 'gerente', 'gerente-propia-1');
+  await ingresar(page, 'gerente', '4826');
   await page.goto('/app/admin/carta');
   await expect(page.getByRole('heading', { name: 'Empezá por una categoría' })).toBeVisible();
 
@@ -115,7 +115,7 @@ test('la carta QR muestra la carta cargada, en orden', async ({ page }) => {
 });
 
 test('el mozo marca la 1/2 pinta y después la IPA como agotadas, con deshacer (CU-05, paso 9, P-19)', async ({ page }) => {
-  await ingresar(page, 'sofi', 'sofi-propia-2');
+  await ingresar(page, 'sofi', '7316');
   await page.getByRole('button', { name: /Mozo/ }).click();
   await page.getByRole('link', { name: 'Disponibilidad' }).click();
   await expect(page.getByRole('heading', { name: 'Barra' })).toBeVisible();

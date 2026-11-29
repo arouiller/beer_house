@@ -82,6 +82,8 @@ export type UsuarioListado = {
   roles: Rol[];
   activo: boolean;
   debeCambiarContrasena: boolean;
+  /** Bloqueado por intentos fallidos seguidos: se desbloquea restableciendo el PIN (pedido del dueño 5). */
+  bloqueado: boolean;
 };
 
 // ---------------------------------------------------------------- Operación de la noche (2.0.0)
@@ -341,3 +343,6 @@ export type DatosVaciados = {
   pagos: number;
   movimientos: number;
 };
+
+/** GET /api/admin/qr: adónde apunta el QR de la carta (RF-QR-03, DA-17). */
+export type DatosQr = { url: string; provisoria: boolean };

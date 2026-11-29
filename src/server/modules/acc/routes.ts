@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { Kysely } from 'kysely';
 import { z } from 'zod';
 import { ROLES } from '../../../shared/permisos.js';
-import { esquemaAltaUsuario, esquemaContrasena, esquemaEdicionUsuario } from '../../../shared/usuarios.js';
+import { esquemaAltaUsuario, esquemaPin, esquemaEdicionUsuario } from '../../../shared/usuarios.js';
 import type { BaseDatos } from '../../db/esquema.js';
 import { idDeRuta, validar } from '../../http/validar.js';
 import * as acc from './service.js';
@@ -45,7 +45,7 @@ export function rutasAcceso(db: Kysely<BaseDatos>, cookieSegura: boolean): Route
 
   r.post('/api/sesion/contrasena', async (req, res) => {
     const s = sesionRequerida(req, res, { permitirTemporal: true, permitirSinRol: true });
-    const datos = validar(z.object({ actual: z.string().max(200).optional(), nueva: esquemaContrasena }), req.body);
+    const datos = validar(z.object({ actual: z.string().max(200).optional(), nueva: esquemaPin }), req.body);
     res.json(acc.estadoDe(await acc.cambiarContrasena(db, s, datos)));
   });
 
@@ -69,7 +69,7 @@ export function rutasAcceso(db: Kysely<BaseDatos>, cookieSegura: boolean): Route
   });
 
   r.post('/api/usuarios/:id/contrasena', gerente, async (req, res) => {
-    const { contrasenaTemporal } = validar(z.object({ contrasenaTemporal: esquemaContrasena }), req.body);
+    const { contrasenaTemporal } = validar(z.object({ contrasenaTemporal: esquemaPin }), req.body);
     await acc.restablecerContrasena(db, acc.autorDe(req.sesion!), idDeRuta(req.params.id), contrasenaTemporal);
     res.status(204).end();
   });

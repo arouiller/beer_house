@@ -108,7 +108,7 @@ export function MenuUsuario({ sesion, onCerrar }: { sesion: EstadoSesion; onCerr
             navegar('/contrasena?modo=propia');
           }}
         >
-          <span className="crece">Cambiar mi contraseña</span>
+          <span className="crece">Cambiar mi PIN</span>
           <span className="suave" aria-hidden="true">
             ›
           </span>

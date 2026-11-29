@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ordenarProductos, ordenarProductosGerente } from '../../src/shared/orden.js';
 import { PERMISOS, puede, ROLES } from '../../src/shared/permisos.js';
-import { normalizarNombreUsuario, esquemaNombreUsuario, sugerirContrasenaTemporal } from '../../src/shared/usuarios.js';
+import { esPin, esquemaPin, normalizarNombreUsuario, esquemaNombreUsuario, pinObvio, sugerirPinTemporal } from '../../src/shared/usuarios.js';
 
 describe('matriz de permisos (01 §4.3)', () => {
   it('el Cocinero no cobra ni aplica descuentos (D-1, RN-17)', () => {
@@ -58,7 +58,30 @@ describe('nombre de usuario (D-7)', () => {
     expect(esquemaNombreUsuario.safeParse('juan perez').success).toBe(false);
   });
 
-  it('la contraseña sugerida tiene al menos 8 caracteres', () => {
-    for (let i = 0; i < 50; i++) expect(sugerirContrasenaTemporal().length).toBeGreaterThanOrEqual(8);
+});
+
+describe('PIN (pedido del dueño 5)', () => {
+  it('solo números, al menos 4', () => {
+    expect(esPin('4821')).toBe(true);
+    expect(esPin('482193')).toBe(true);
+    expect(esPin('482')).toBe(false);
+    expect(esPin('48a1')).toBe(false);
+    expect(esPin('lupulo-588560')).toBe(false);
+    expect(esquemaPin.safeParse('12a4').error?.issues[0]?.message).toBe('Solo números.');
+    expect(esquemaPin.safeParse('123').error?.issues[0]?.message).toBe('Tiene que tener al menos 4 números.');
+  });
+
+  it('el PIN temporal sugerido tiene 4 números y no es obvio', () => {
+    expect(pinObvio('0000')).toBe(true);
+    expect(pinObvio('1234')).toBe(true);
+    expect(pinObvio('9876')).toBe(true);
+    expect(pinObvio('4821')).toBe(false);
+    for (let i = 0; i < 200; i++) {
+      const pin = sugerirPinTemporal();
+      expect(esPin(pin) && pin.length === 4 && !pinObvio(pin), pin).toBe(true);
+    }
+    // Aunque el azar dé uno obvio, busca otro.
+    const valores = [0.1234, 0.4821];
+    expect(sugerirPinTemporal(() => valores.shift()!)).toBe('4821');
   });
 });

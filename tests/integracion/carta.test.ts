@@ -75,10 +75,10 @@ describe('CU-04: categorías', () => {
   });
 
   it('solo el gerente gestiona la carta', async () => {
-    await gerente.post('/api/usuarios', { nombre: 'Mozo', nombreUsuario: 'joaco', roles: ['MOZO'], contrasenaTemporal: 'temporal-123' });
+    await gerente.post('/api/usuarios', { nombre: 'Mozo', nombreUsuario: 'joaco', roles: ['MOZO'], contrasenaTemporal: '7391' });
     const b = new Navegador(app.url);
-    await b.ingresar('joaco', 'temporal-123');
-    await b.post('/api/sesion/contrasena', { nueva: 'joaco-propia' });
+    await b.ingresar('joaco', '7391');
+    await b.post('/api/sesion/contrasena', { nueva: '8264' });
     expect((await b.get('/api/carta')).json.codigo).toBe('SIN_PERMISO');
     expect((await b.post('/api/carta/categorias', { nombre: 'X', activa: true })).status).toBe(403);
   });
@@ -182,7 +182,7 @@ describe('CU-04: productos y presentaciones', () => {
 describe('CU-05: disponibilidad con dos marcas (DV-02)', () => {
   it('el mozo ve y cambia solo lo de la barra (2a, P-19)', async () => {
     const b = new Navegador(app.url);
-    await b.ingresar('joaco', 'joaco-propia');
+    await b.ingresar('joaco', '8264');
     const d = (await b.get('/api/disponibilidad')).json;
     expect(d.sector).toBe('BARRA');
     expect(d.productos.map((p: { nombre: string }) => p.nombre)).toEqual(['IPA']);

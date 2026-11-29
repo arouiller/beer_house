@@ -1,7 +1,7 @@
 import type { ColumnType, Generated, GeneratedAlways } from 'kysely';
 
 /**
- * Tipos de las tablas, para Kysely (migraciones 0001 a 0003). Los TINYINT(1)
+ * Tipos de las tablas, para Kysely (migraciones 0001 a 0004). Los TINYINT(1)
  * llegan como 0 o 1. Las columnas generadas de 05 §6.2 no se escriben.
  */
 
@@ -50,6 +50,10 @@ export interface UsuarioTabla {
   contrasena_temporal: Bool;
   activo: Bool;
   creado_en: Date;
+  /** 0004: fallidos seguidos, bloqueo del Mozo o el Cocinero, y bloqueo por tiempo del Gerente. */
+  intentos_fallidos: Generated<number>;
+  bloqueado: Generated<Bool>;
+  bloqueado_hasta: Generated<Date | null>;
 }
 
 export interface UsuarioRolTabla {

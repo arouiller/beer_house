@@ -3,6 +3,7 @@ import type { Ambiente } from '../../config.js';
 import { migracionBase } from './0001_base.js';
 import { migracionModelo } from './0002_modelo.js';
 import { migracionOperatoria } from './0003_operatoria.js';
+import { migracionPin } from './0004_pin.js';
 
 /**
  * Las migraciones se registran acá, en el código, y no se leen de una carpeta
@@ -20,6 +21,7 @@ export class ProveedorMigraciones implements MigrationProvider {
       '0001_base': migracionBase(this.ambiente),
       '0002_modelo': migracionModelo,
       '0003_operatoria': migracionOperatoria(this.ambiente),
+      '0004_pin': migracionPin,
     };
   }
 }

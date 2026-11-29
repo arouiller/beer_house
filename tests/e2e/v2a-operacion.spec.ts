@@ -12,13 +12,13 @@ async function ingresar(page: Page, usuario: string, contrasena: string, rol?: R
   await page.context().clearCookies();
   await page.goto('/app/ingresar');
   await page.getByLabel('Usuario').fill(usuario);
-  await page.getByLabel('Contraseña', { exact: true }).fill(contrasena);
+  await page.getByLabel('PIN', { exact: true }).fill(contrasena);
   await page.getByRole('button', { name: 'Ingresar' }).click();
   await page.waitForURL((u) => !u.pathname.endsWith('/ingresar'));
   if (rol) await page.getByRole('button', { name: rol }).click();
 }
-const gerente = (page: Page) => ingresar(page, 'gerente', 'gerente-propia-1');
-const sofi = (page: Page) => ingresar(page, 'sofi', 'sofi-propia-2', /Mozo/);
+const gerente = (page: Page) => ingresar(page, 'gerente', '4826');
+const sofi = (page: Page) => ingresar(page, 'sofi', '7316', /Mozo/);
 
 /** Otro dispositivo, con su propia sesión. */
 async function dispositivo(browser: Browser, usuario: string, contrasena: string) {
@@ -31,7 +31,7 @@ async function dispositivo(browser: Browser, usuario: string, contrasena: string
 /** Datos que no son parte de lo que se prueba acá: usuarios nuevos y la IPA disponible otra vez. */
 test.beforeAll(async () => {
   const api = await request.newContext({ baseURL: BASE, extraHTTPHeaders: { Origin: BASE, 'X-Requested-With': 'fetch' } });
-  await api.post('/api/sesion', { data: { usuario: 'gerente', contrasena: 'gerente-propia-1' } });
+  await api.post('/api/sesion', { data: { usuario: 'gerente', contrasena: '4826' } });
   const carta = await (await api.get('/api/carta')).json();
   const ipa = carta.productos.find((p: { nombre: string }) => p.nombre === 'IPA');
   await api.put(`/api/disponibilidad/productos/${ipa.id}`, { data: { disponible: true } });
@@ -39,10 +39,10 @@ test.beforeAll(async () => {
     ['martin', ['MOZO']],
     ['cocina', ['COCINERO']],
   ] as const) {
-    await api.post('/api/usuarios', { data: { nombre, nombreUsuario: nombre, roles, contrasenaTemporal: 'temporal-123' } });
+    await api.post('/api/usuarios', { data: { nombre, nombreUsuario: nombre, roles, contrasenaTemporal: '7391' } });
     const u = await request.newContext({ baseURL: BASE, extraHTTPHeaders: { Origin: BASE, 'X-Requested-With': 'fetch' } });
-    await u.post('/api/sesion', { data: { usuario: nombre, contrasena: 'temporal-123' } });
-    await u.post('/api/sesion/contrasena', { data: { nueva: `${nombre}-propia-1` } });
+    await u.post('/api/sesion', { data: { usuario: nombre, contrasena: '7391' } });
+    await u.post('/api/sesion/contrasena', { data: { nueva: nombre === 'martin' ? '6018' : '6019' } });
   }
 });
 
@@ -118,7 +118,7 @@ test('paso 5: otro mozo carga una pinta sin "Ya entregado"; aparece en los dos c
   await sofi(page);
   await expect(page.getByRole('button', { name: /Mesa 4, ocupada, Debe \$ 14\.700/ })).toBeVisible();
 
-  const martin = await dispositivo(browser, 'martin', 'martin-propia-1');
+  const martin = await dispositivo(browser, 'martin', '6018');
   await martin.getByRole('button', { name: /Mesa 4, ocupada/ }).click();
   await martin.getByRole('button', { name: '+ Pedido' }).click();
   await martin.getByRole('group', { name: 'Categorías' }).getByRole('button', { name: 'Cervezas tiradas', exact: true }).click();
@@ -145,7 +145,7 @@ test('paso 5: otro mozo carga una pinta sin "Ya entregado"; aparece en los dos c
 });
 
 test('paso 6: la cocina ve la hamburguesa sin tocar nada, la prepara y la marca lista; el mozo la entrega', async ({ page, browser }) => {
-  const cocina = await dispositivo(browser, 'cocina', 'cocina-propia-1');
+  const cocina = await dispositivo(browser, 'cocina', '6019');
   await expect(cocina).toHaveURL(/\/app\/comandas\/cocina$/);
   const comanda = cocina.getByRole('article', { name: 'Mesa 4, ronda 1' });
   await comanda.getByRole('button', { name: /Hamburguesa clásica, Pendiente/ }).click();
@@ -238,7 +238,7 @@ test('paso 18: dos personas cierran la misma cuenta a la vez; la segunda recibe 
   await page.getByRole('button', { name: 'No, sigue abierta' }).click();
   const cuenta = page.url();
 
-  const martin = await dispositivo(browser, 'martin', 'martin-propia-1');
+  const martin = await dispositivo(browser, 'martin', '6018');
   await martin.goto(`${cuenta}/cerrar`);
   await page.goto(`${cuenta}/cerrar`);
   await martin.getByRole('button', { name: 'Cerrar cuenta y cobrar $ 2.500' }).click();
@@ -283,4 +283,16 @@ test('el gerente vacía los datos de prueba: la carta y la operación se borran,
   await expect(page.getByRole('heading', { name: 'Empezá por una categoría' })).toBeVisible();
   await page.goto('/app/admin/usuarios');
   await expect(page.getByText('usuario: sofi')).toBeVisible();
+});
+
+test('el gerente ve el código QR de la carta y lo descarga; con una dirección provisoria, avisa que no se imprima (RF-QR-03)', async ({ page }) => {
+  await gerente(page);
+  await page.goto('/app/admin/usuarios');
+  await page.getByRole('link', { name: 'Código QR' }).click();
+  await expect(page.getByText(`${BASE}/carta`)).toBeVisible();
+  await expect(page.getByText('Esta dirección es provisoria: no imprimas el QR para las mesas.')).toBeVisible();
+  await expect(page.getByRole('img', { name: `Código QR que abre ${BASE}/carta` })).toBeVisible();
+  const [descarga] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Descargar PNG' }).click()]);
+  expect(descarga.suggestedFilename()).toBe('carta-qr.png');
+  await page.screenshot({ path: 'test-results/v2a-qr.png', fullPage: true });
 });

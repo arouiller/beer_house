@@ -89,7 +89,7 @@ export class Navegador {
 }
 
 /** Gerente de desarrollo ya con su contraseña propia elegida. */
-export async function gerenteListo(url: string, contrasena = 'gerente-propia-1'): Promise<Navegador> {
+export async function gerenteListo(url: string, contrasena = '4826'): Promise<Navegador> {
   const n = new Navegador(url);
   const r = await n.ingresar('gerente', CONTRASENA_GERENTE_DESARROLLO);
   if (r.status !== 201) throw new Error(`No ingresó el gerente: ${JSON.stringify(r.json)}`);

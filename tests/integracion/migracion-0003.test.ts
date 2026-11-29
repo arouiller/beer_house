@@ -55,7 +55,7 @@ describe('migración 0003 (DA-25)', () => {
   it('en testing borra la operación, conserva usuarios y carta, y pasa los Barman a Mozo', async () => {
     const db = await baseVersion1('testing');
     const r = await prepararBase(db, 'testing');
-    expect(r.migracionesAplicadas).toEqual(['0003_operatoria']);
+    expect(r.migracionesAplicadas).toEqual(['0003_operatoria', '0004_pin']);
 
     for (const t of ['jornada', 'cuenta', 'pedido', 'item', 'pago', 'movimiento_caja']) expect(await contar(db, t), t).toBe(0);
     expect(await contar(db, 'usuario')).toBeGreaterThanOrEqual(3);
@@ -106,7 +106,7 @@ describe('migración 0003 (DA-25)', () => {
     await sql`DROP TABLE devolucion`.execute(db);
     await sql`UPDATE rol SET activo = 1 WHERE codigo = 'BARMAN'`.execute(db);
     const r = await prepararBase(db, 'testing');
-    expect(r.migracionesAplicadas).toEqual(['0003_operatoria']);
+    expect(r.migracionesAplicadas).toEqual(['0003_operatoria', '0004_pin']);
     expect(await contar(db, 'devolucion')).toBe(0);
     expect((await db.selectFrom('rol').select('activo').where('codigo', '=', 'BARMAN').executeTakeFirstOrThrow()).activo).toBe(0);
   });
@@ -115,6 +115,6 @@ describe('migración 0003 (DA-25)', () => {
     const db = await baseVacia();
     abiertas.push(db);
     const r = await prepararBase(db, 'produccion');
-    expect(r.migracionesAplicadas).toEqual(['0001_base', '0002_modelo', '0003_operatoria']);
+    expect(r.migracionesAplicadas).toEqual(['0001_base', '0002_modelo', '0003_operatoria', '0004_pin']);
   });
 });

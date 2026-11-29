@@ -15,6 +15,7 @@ import { sanearMensaje, sanearTraza } from '../diagnostico/sanear.js';
 import { ErrorNegocio, esClaveDuplicada } from '../errores.js';
 import { log } from '../log.js';
 import { rutasAcceso } from '../modules/acc/routes.js';
+import { rutasQr } from '../modules/adm/qr.js';
 import { rutasVaciar } from '../modules/adm/vaciar.js';
 import { cargarSesion } from '../modules/acc/sesiones.js';
 import type { InfoBuild } from '../version.js';
@@ -87,6 +88,7 @@ export function crearApp({ config, db, build, arranqueEn, carpetaWeb }: Opciones
   app.use(rutasAcceso(db, cookieSegura));
   app.use(rutasCarta(db));
   app.use(rutasVaciar(db, config.ambiente));
+  app.use(rutasQr(config.publicBaseUrl));
   app.use(rutasOperacion(db));
 
   app.use('/api', (_req, res) => {

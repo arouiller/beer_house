@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { EstadoSesion, UsuarioListado } from '../../../shared/api.js';
 import { compararNombres } from '../../../shared/orden.js';
 import { DESCRIPCION_ROL, NOMBRE_ROL, ROLES, type Rol } from '../../../shared/permisos.js';
-import { LARGO_MINIMO_CONTRASENA, normalizarNombreUsuario, sugerirContrasenaTemporal } from '../../../shared/usuarios.js';
+import { esPin, LARGO_MINIMO_PIN, normalizarNombreUsuario, sugerirPinTemporal } from '../../../shared/usuarios.js';
 import { ErrorDeApi } from '../../api/cliente.js';
 import {
   useCrearUsuario,
@@ -71,7 +71,8 @@ export function Usuarios({ sesion }: { sesion: EstadoSesion }) {
                       {NOMBRE_ROL[r]}
                     </span>
                   ))}
-                  {u.activo && u.debeCambiarContrasena && <span className="chip info">Todavía no eligió su contraseña</span>}
+                  {u.activo && u.debeCambiarContrasena && <span className="chip info">Todavía no eligió su PIN</span>}
+                  {u.activo && u.bloqueado && <span className="chip peligro">Bloqueado: restablecé su PIN</span>}
                 </span>
               </span>
               <span className="suave" aria-hidden="true" style={{ fontSize: 22 }}>
@@ -127,7 +128,7 @@ function Editor({
   const [nombre, setNombre] = useState(u0?.nombre ?? '');
   const [nombreUsuario, setNombreUsuario] = useState(u0?.nombreUsuario ?? '');
   const [roles, setRoles] = useState<Rol[]>(u0?.roles ?? []);
-  const [clave, setClave] = useState(() => (u0 ? '' : sugerirContrasenaTemporal()));
+  const [clave, setClave] = useState(() => (u0 ? '' : sugerirPinTemporal()));
   const [verClave, setVerClave] = useState(true);
   const [intentado, setIntentado] = useState(false);
   const [reset, setReset] = useState<string | null>(null);
@@ -141,7 +142,7 @@ function Editor({
   if (!norm) errores.nombreUsuario = 'Falta el nombre de usuario.';
   else if (/\s/.test(norm)) errores.nombreUsuario = 'Sin espacios. Por ejemplo: juanp.';
   if (roles.length === 0) errores.roles = 'Elegí al menos un rol.';
-  if (!u0 && clave.length < LARGO_MINIMO_CONTRASENA) errores.contrasenaTemporal = `Tiene que tener al menos ${LARGO_MINIMO_CONTRASENA} caracteres.`;
+  if (!u0 && !esPin(clave)) errores.contrasenaTemporal = `Solo números, al menos ${LARGO_MINIMO_PIN}.`;
   const camposServidor = errorServidor?.campos() ?? {};
   const error = (k: string) => (intentado ? errores[k] : undefined) ?? camposServidor[k];
   const errorGeneral = errorServidor && Object.keys(camposServidor).length === 0 ? errorServidor.message : null;
@@ -176,10 +177,10 @@ function Editor({
 
   const asignarReset = () => {
     setResetIntentado(true);
-    if (!u0 || reset === null || reset.length < LARGO_MINIMO_CONTRASENA) return;
+    if (!u0 || reset === null || !esPin(reset)) return;
     restablecer.mutate(
       { id: u0.id, contrasenaTemporal: reset },
-      { onSuccess: () => onEntrega({ chip: 'Contraseña restablecida', nombre: primerNombre(u0.nombre), usuario: u0.nombreUsuario, clave: reset }), onError: alFallar },
+      { onSuccess: () => onEntrega({ chip: 'PIN restablecido', nombre: primerNombre(u0.nombre), usuario: u0.nombreUsuario, clave: reset }), onError: alFallar },
     );
   };
 
@@ -247,11 +248,12 @@ function Editor({
 
           {!u0 && (
             <div className="campo">
-              <label htmlFor="clave">Contraseña temporal</label>
-              <span className="ayuda">Al menos {LARGO_MINIMO_CONTRASENA} caracteres. En su primer ingreso va a tener que elegir una propia.</span>
+              <label htmlFor="clave">PIN temporal</label>
+              <span className="ayuda">Solo números, al menos {LARGO_MINIMO_PIN}. En su primer ingreso va a tener que elegir uno propio.</span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
                   id="clave"
+                  inputMode="numeric"
                   className={`input${error('contrasenaTemporal') ? ' error' : ''}`}
                   type={verClave ? 'text' : 'password'}
                   value={clave}
@@ -266,7 +268,7 @@ function Editor({
                 </button>
               </div>
               <button type="button" className="btn-texto" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => {
-                setClave(sugerirContrasenaTemporal());
+                setClave(sugerirPinTemporal());
                 setVerClave(true);
               }}>
                 Generar otra
@@ -278,22 +280,23 @@ function Editor({
           {u0 && (
             <div className="grupo">
               <div className="separador" />
-              <h3>Contraseña</h3>
+              <h3>PIN</h3>
               {reset === null ? (
                 <>
                   <p className="suave chico" style={{ margin: 0 }}>
-                    Si se la olvidó, asignale una temporal nueva. La va a tener que cambiar al entrar.
+                    Si se lo olvidó, o quedó bloqueado por intentos fallidos, asignale uno temporal nuevo. Lo va a tener que cambiar al entrar.
                   </p>
-                  <button type="button" className="btn-gris" style={{ alignSelf: 'flex-start' }} onClick={() => setReset(sugerirContrasenaTemporal())}>
-                    Restablecer contraseña…
+                  <button type="button" className="btn-gris" style={{ alignSelf: 'flex-start' }} onClick={() => setReset(sugerirPinTemporal())}>
+                    Restablecer PIN…
                   </button>
                 </>
               ) : (
                 <>
                   <label className="campo">
-                    Contraseña temporal nueva
+                    PIN temporal nuevo
                     <input
-                      className={`input${resetIntentado && reset.length < LARGO_MINIMO_CONTRASENA ? ' error' : ''}`}
+                      inputMode="numeric"
+                      className={`input${resetIntentado && !esPin(reset) ? ' error' : ''}`}
                       type="text"
                       value={reset}
                       onChange={(e) => setReset(e.target.value)}
@@ -302,13 +305,13 @@ function Editor({
                       spellCheck={false}
                     />
                   </label>
-                  <button type="button" className="btn-texto" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setReset(sugerirContrasenaTemporal())}>
+                  <button type="button" className="btn-texto" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setReset(sugerirPinTemporal())}>
                     Generar otra
                   </button>
-                  {resetIntentado && reset.length < LARGO_MINIMO_CONTRASENA && <span className="error-msj">Tiene que tener al menos {LARGO_MINIMO_CONTRASENA} caracteres.</span>}
+                  {resetIntentado && !esPin(reset) && <span className="error-msj">Solo números, al menos {LARGO_MINIMO_PIN}.</span>}
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" className="btn-sec" disabled={restablecer.isPending} onClick={asignarReset}>
-                      Asignar contraseña temporal
+                      Asignar PIN temporal
                     </button>
                     <button type="button" className="btn-texto" onClick={() => setReset(null)}>
                       Cancelar
@@ -337,7 +340,7 @@ function Editor({
                   onClick={() =>
                     reactivar.mutate(u0.id, {
                       onSuccess: () => {
-                        avisar(`${primerNombre(u0.nombre)} puede volver a entrar, con su contraseña de antes.`);
+                        avisar(`${primerNombre(u0.nombre)} puede volver a entrar, con su PIN de antes.`);
                         onInactivo();
                         onCerrar();
                       },
@@ -421,7 +424,7 @@ function DialogoEntrega({ entrega, onCerrar }: { entrega: Entrega; onCerrar: () 
         <dl className="dato-entrega" style={{ margin: 0 }}>
           <dt>Usuario</dt>
           <dd>{entrega.usuario}</dd>
-          <dt>Contraseña</dt>
+          <dt>PIN</dt>
           <dd>{entrega.clave}</dd>
         </dl>
         <p className="nota acento" style={{ margin: 0 }}>

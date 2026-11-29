@@ -15,10 +15,10 @@ export class Escenario {
   ) {}
 
   async usuario(nombre: string, roles: string[]): Promise<Navegador> {
-    await this.gerente.post('/api/usuarios', { nombre, nombreUsuario: nombre, roles, contrasenaTemporal: 'temporal-123' });
+    await this.gerente.post('/api/usuarios', { nombre, nombreUsuario: nombre, roles, contrasenaTemporal: '7391' });
     const n = new Navegador(this.app.url);
-    await n.ingresar(nombre, 'temporal-123');
-    await n.post('/api/sesion/contrasena', { nueva: `${nombre}-propia` });
+    await n.ingresar(nombre, '7391');
+    await n.post('/api/sesion/contrasena', { nueva: '8264' });
     return n;
   }
 
