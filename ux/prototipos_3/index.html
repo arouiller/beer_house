@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipos 3 (operatoria 2.0) · Juan Griego</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.tarjeta { padding: 18px; border-radius: 16px; background: var(--sup-2); border: 1px solid var(--borde); color: var(--texto); display: flex; flex-direction: column; gap: 6px; }
+.tarjeta > a { color: var(--texto); text-decoration: none; }
+.tarjeta b { font-size: 17px; }
+.tarjeta span { color: var(--suave); font-size: 14px; }
+.tarjeta small { color: var(--tenue); font-size: 12px; }
+.variantes { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="pagina" style="max-width: 980px">
+  <div>
+    <h1 class="titulo">Juan Griego · Prototipos 3</h1>
+    <p class="bajada">Operatoria 2.0.0: pagos a cuenta por ítem, cierre manual de la cuenta, bebidas que nacen entregadas y un solo rol Mozo. Mandan los documentos 01 a 05. Lo que no está acá sigue como en <a href="../prototipos_2/index.html">prototipos 2</a>.</p>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="titulo">Mozo y gerente</h2>
+    <div class="tarjetas">
+      <div class="tarjeta"><a href="Mesas.html"><b>Mesas y barra (inicio del mozo)</b></a><span>Las dos franjas, "Para preparar en barra" y "Para entregar", y en cada mesa el saldo y el crédito. Mesas y barra en el mismo listado.</span>
+        <span class="variantes"><a href="Mesas.html">Las dos franjas</a><a href="Mesas.html?franjas=solo%20barra">Solo barra</a><a href="Mesas.html?franjas=ninguna">Sin franjas</a></span>
+        <small>RF-SAL-02, 03 · RF-COM-11, 12 · CU-12</small></div>
+      <div class="tarjeta"><a href="Pedido.html"><b>Confirmar pedido</b></a><span>"Ya entregado", marcado por defecto si hay bebidas, y después "Cobrar este pedido".</span>
+        <span class="variantes"><a href="Pedido.html">Con bebidas</a><a href="Pedido.html?bebidas=false">Solo comida</a></span>
+        <small>CU-10 · RF-ATE-04 · RF-COM-01</small></div>
+      <div class="tarjeta"><a href="Cuenta.html"><b>Detalle de cuenta</b></a><span>Sin pagar y pagados, pagos registrados, consumido, pagado, crédito y saldo. Desde acá: cobrar por ítems, cerrar, anular ítems y pagos, corregir el medio, descontar y dividir.</span>
+        <span class="variantes"><a href="Cuenta.html">Mesa 4</a><a href="Cuenta.html?accion=pagar-pedido">Con "Cobrar este pedido" abierto</a></span>
+        <small>CU-13, 15, 16, 22, 23, 24 · RF-COB-01 a 16</small></div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="titulo">Cocinero</h2>
+    <div class="tarjetas">
+      <div class="tarjeta"><a href="Comanda.html"><b>Comandas de cocina</b></a><span>Partes de un ítem agrupadas por estado, avisos de anulación con el estado en que estaba, y la marca "cerrada".</span>
+        <small>CU-11 · RF-COM-02, 03, 07, 08 · QA-39</small></div>
+    </div>
+  </section>
+
+  <p class="nota">Los datos son de ejemplo y viven solo en la pantalla: al recargar vuelven al estado inicial. El listado de mesas y el detalle de cuenta usan los mismos números para la Mesa 4.</p>
+</main>
+</body>
+</html>

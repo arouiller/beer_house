@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comandas de cocina · Juan Griego (prototipo 2.0)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.cab { background: var(--sup-1); border-bottom: 1px solid var(--borde); }
+.cab-in { max-width: 1280px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.vivo { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--suave); }
+.vivo i { width: 9px; height: 9px; border-radius: 5px; background: #5ED3C3; }
+.cuerpo { max-width: 1280px; margin: 0 auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 14px; }
+.avisos { display: flex; flex-direction: column; gap: 8px; }
+.anul { padding: 12px 14px; border-radius: 14px; background: var(--peligro-fondo); border: 2px solid var(--peligro-fuerte); display: flex; align-items: center; gap: 14px; }
+.anul b { font-size: 19px; color: #FFD2CB; }
+.anul .estado-prev { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 8px; background: var(--peligro-fuerte); color: #2A0E0A; font-size: 13px; font-weight: 700; vertical-align: middle; }
+.grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; align-items: start; }
+.ped { border-radius: 18px; background: var(--sup-2); border: 2px solid var(--borde); display: flex; flex-direction: column; }
+.ped.nuevo { border-color: var(--acento); }
+.ped-cab { padding: 12px 14px; border-bottom: 1px solid var(--borde); display: flex; align-items: center; gap: 10px; }
+.ped-cab .donde { font-family: var(--titulo); font-size: 30px; line-height: 1; }
+.marca-cerrada { padding: 3px 8px; border-radius: 8px; background: var(--info-fondo); color: var(--info); font-size: 13px; font-weight: 700; }
+.marca-nuevo { padding: 3px 8px; border-radius: 8px; background: var(--acento); color: var(--acento-texto); font-size: 13px; font-weight: 700; }
+.lineas { padding: 8px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+.linea { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--borde); }
+.linea:last-child { border-bottom: 0; }
+.cant { font-family: var(--titulo); font-size: 34px; line-height: 1; min-width: 40px; }
+.prod { font-size: 19px; font-weight: 700; }
+.obs { font-size: 15px; color: #FFC56B; font-weight: 600; }
+.est { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 8px; align-self: flex-start; }
+.est.pendiente { background: var(--sup-3); color: var(--texto-2); }
+.est.prep { background: #3D2C12; color: #FFC56B; }
+.est.listo { background: #5ED3C3; color: #0E2522; }
+.accion { min-height: 52px; min-width: 128px; padding: 0 14px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+.accion.empezar { background: var(--sup-3); color: var(--texto); border: 2px solid var(--borde-2); }
+.accion.listo { background: #5ED3C3; color: #0E2522; }
+.accion.volver { background: transparent; color: var(--suave); border: 1px dashed var(--borde-2); min-width: 0; font-size: 13px; min-height: 44px; }
+.ped-pie { padding: 10px 14px 14px; display: flex; gap: 8px; }
+.ped-pie button { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid var(--borde-2); background: var(--sup-1); color: var(--texto); font-size: 15px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div>
+  <header class="cab">
+    <div class="cab-in">
+      <span class="marca" style="font-size: 28px">Cocina</span>
+      <span class="vivo"><i aria-hidden="true"></i>{{ actualizado }}</span>
+      <span class="crece"></span>
+      <button type="button" class="btn-sec" onClick="{{ actualizar }}">↻ Actualizar</button>
+      <a class="btn-gris" href="../prototipos_2/Disponibilidad.html?rol=cocinero" style="text-decoration: none">Disponibilidad</a>
+      <a class="btn-gris" href="../prototipos_2/MenuUsuario.html?perfil=rosa" style="text-decoration: none">Cambiar de usuario</a>
+      <span class="usuario" style="margin-left: 0"><span class="avatar">R</span>Rosa · Cocinero</span>
+    </div>
+  </header>
+
+  <main class="cuerpo">
+    <sc-if value="{{ hayAvisos }}">
+      <section class="avisos" aria-label="Anulaciones" aria-live="polite">
+        <sc-for list="{{ avisos }}" as="a">
+          <div class="anul" role="alert">
+            <span class="crece"><b>{{ a.donde }}: anulado {{ a.que }}</b><span class="estado-prev">{{ a.estado }}</span><br><span style="color: var(--peligro)">{{ a.detalle }}</span></span>
+            <button type="button" class="btn-peligro lleno" onClick="{{ a.ok }}">Entendido</button>
+          </div>
+        </sc-for>
+      </section>
+    </sc-if>
+
+    <div class="grilla">
+      <sc-for list="{{ pedidos }}" as="p">
+        <section class="{{ p.clase }}" aria-label="{{ p.aria }}">
+          <div class="ped-cab">
+            <span class="donde">{{ p.donde }}</span>
+            <sc-if value="{{ p.cerrada }}"><span class="marca-cerrada">cerrada</span></sc-if>
+            <sc-if value="{{ p.nuevo }}"><span class="marca-nuevo">NUEVO</span></sc-if>
+            <span class="crece"></span>
+            <span class="suave" style="text-align: right; font-size: 14px">{{ p.quien }}<br><b style="color: var(--texto); font-size: 16px">{{ p.hace }}</b></span>
+          </div>
+          <div class="lineas">
+            <sc-for list="{{ p.lineas }}" as="l">
+              <div class="linea">
+                <span class="cant">{{ l.cant }}</span>
+                <span class="crece" style="display: flex; flex-direction: column; gap: 3px">
+                  <span class="prod">{{ l.prod }}</span>
+                  <sc-if value="{{ l.obs }}"><span class="obs">{{ l.obs }}</span></sc-if>
+                  <span class="{{ l.estClase }}">{{ l.estado }}</span>
+                </span>
+                <button type="button" class="{{ l.accClase }}" onClick="{{ l.accion }}">{{ l.accTxt }}</button>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ p.conPie }}">
+            <div class="ped-pie">
+              <sc-if value="{{ p.todoPrep }}"><button type="button" onClick="{{ p.empezarTodo }}">Empezar todo</button></sc-if>
+              <sc-if value="{{ p.todoListo }}"><button type="button" onClick="{{ p.listoTodo }}">Todo listo</button></sc-if>
+            </div>
+          </sc-if>
+        </section>
+      </sc-for>
+    </div>
+    <p class="suave chico" style="margin: 0">Los ítems listos salen de esta pantalla cuando el mozo los entrega.</p>
+  </main>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    // Cada "parte" es un ítem del sistema. Un ítem separado por un pago parcial (05 §6.3)
+    // deja varias partes con el mismo origen.
+    const partes = s.partes || [
+      { id: 1, ped: 'A', origen: 'h4', prod: 'Hamburguesa Clásica', obs: 'sin cebolla', q: 1, est: 'listo' },
+      { id: 2, ped: 'A', origen: 'h4', prod: 'Hamburguesa Clásica', obs: 'sin cebolla', q: 1, est: 'prep' },
+      { id: 3, ped: 'A', origen: 'e4', prod: 'Empanada de carne', q: 1, est: 'prep' },
+      { id: 4, ped: 'A', origen: 'e4', prod: 'Empanada de carne', q: 2, est: 'prep' },
+      { id: 5, ped: 'B', origen: 'p2', prod: 'Papas fritas', q: 1, est: 'listo' },
+      { id: 6, ped: 'C', origen: 'm3', prod: 'Pizza Muzzarella', q: 1, est: 'pendiente' },
+      { id: 7, ped: 'D', origen: 'c9', prod: 'Papas con cheddar y panceta', q: 2, est: 'pendiente' }
+    ];
+    const PED = {
+      A: { donde: 'Mesa 4', quien: 'Martín', hace: '14 min' },
+      B: { donde: 'Mesa 2', quien: 'Sofía', hace: '9 min', cerrada: true },
+      D: { donde: 'Mesa 9', quien: 'Martín', hace: '6 min' },
+      C: { donde: 'Banqueta 3', quien: 'Sofía', hace: '2 min', nuevo: true }
+    };
+    const avisos = s.avisos || [
+      { id: 1, donde: 'Mesa 7', que: '1 × Hamburguesa Doble cheddar', estado: 'ya estaba lista', detalle: 'No la entregues. Motivo: cambió de idea.' },
+      { id: 2, donde: 'Gorra roja', que: '2 × Empanada de carne', estado: 'estaba en preparación', detalle: 'Motivo: error de carga.' }
+    ];
+    const SIG = { pendiente: 'prep', prep: 'listo', listo: 'prep' };
+    const EST = { pendiente: ['Pendiente', 'est pendiente'], prep: ['En preparación', 'est prep'], listo: ['Listo', 'est listo'] };
+    const ACC = { pendiente: ['Empezar', 'accion empezar'], prep: ['Listo', 'accion listo'], listo: ['Volver a preparación', 'accion volver'] };
+    const cambiar = (ids, est) => set({ partes: partes.map((x) => (ids.indexOf(x.id) >= 0 ? Object.assign({}, x, { est }) : x)) });
+
+    const orden = ['A', 'B', 'D', 'C'];
+    const pedidos = orden.map((k) => {
+      const ps = partes.filter((x) => x.ped === k);
+      // QA-39: las partes de un mismo ítem en el mismo estado se muestran como una sola línea.
+      const lineas = [];
+      ps.forEach((x) => {
+        const l = lineas.find((y) => y.origen === x.origen && y.est === x.est);
+        if (l) { l.q += x.q; l.ids.push(x.id); } else lineas.push({ origen: x.origen, est: x.est, prod: x.prod, obs: x.obs, q: x.q, ids: [x.id] });
+      });
+      const pend = ps.filter((x) => x.est === 'pendiente').map((x) => x.id);
+      const prep = ps.filter((x) => x.est !== 'listo').map((x) => x.id);
+      const P = PED[k];
+      return {
+        donde: P.donde, quien: P.quien, hace: P.hace, cerrada: !!P.cerrada, nuevo: !!P.nuevo,
+        clase: 'ped' + (P.nuevo ? ' nuevo' : ''),
+        aria: P.donde + (P.cerrada ? ', cuenta cerrada' : '') + ', hace ' + P.hace,
+        lineas: lineas.map((l) => ({
+          cant: l.q, prod: l.prod, obs: l.obs || '',
+          estado: EST[l.est][0], estClase: EST[l.est][1],
+          accTxt: ACC[l.est][0], accClase: ACC[l.est][1],
+          accion: () => cambiar(l.ids, SIG[l.est])
+        })),
+        conPie: pend.length > 1 || prep.length > 1,
+        todoPrep: pend.length > 1, empezarTodo: () => cambiar(pend, 'prep'),
+        todoListo: prep.length > 1 && !pend.length, listoTodo: () => cambiar(prep, 'listo')
+      };
+    });
+    return {
+      actualizado: s.recien ? 'Actualizado recién · cada 30 s' : 'Hace 5 s · se actualiza sola cada 30 s',
+      actualizar: () => set({ recien: true }),
+      hayAvisos: avisos.length > 0,
+      avisos: avisos.map((a) => Object.assign({}, a, { ok: () => set({ avisos: avisos.filter((x) => x.id !== a.id) }) })),
+      pedidos
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

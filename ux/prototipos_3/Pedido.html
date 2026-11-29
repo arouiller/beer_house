@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmar pedido · Juan Griego (prototipo 2.0)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.cel { max-width: 480px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.cab { padding: 6px 16px 12px; background: var(--sup-1); border-bottom: 1px solid var(--borde); display: flex; flex-direction: column; gap: 2px; }
+.volver { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; color: var(--acento); font-weight: 600; text-decoration: none; }
+.cuerpo { flex: 1 1 auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+.pie { position: sticky; bottom: 0; z-index: 31; padding: 10px 16px 16px; background: var(--sup-1); border-top: 1px solid var(--borde); display: flex; flex-direction: column; gap: 10px; }
+.rotulo { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); font-weight: 700; }
+.it { padding: 10px 12px; border-radius: 12px; background: var(--sup-2); display: flex; align-items: center; gap: 10px; }
+.paso { display: flex; align-items: center; gap: 6px; }
+.paso button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--borde-2); background: var(--sup-1); color: var(--texto); font-size: 20px; cursor: pointer; }
+.paso b { min-width: 22px; text-align: center; font-size: 17px; }
+.destino { font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 7px; align-self: flex-start; }
+.destino.cocina { background: var(--sup-3); color: var(--texto-2); }
+.destino.barra-ok { background: var(--ok-fondo); color: var(--ok); }
+.destino.barra-pend { background: #3A2A14; color: #F7C873; }
+.ya { padding: 14px; border-radius: 16px; background: #2A2014; border: 2px solid var(--acento); display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.ya.off { background: var(--sup-2); border-color: var(--borde-2); }
+.ya input { width: 26px; height: 26px; accent-color: var(--acento); flex-shrink: 0; margin: 2px 0 0; }
+.total { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+.total b { font-family: var(--titulo); font-size: 30px; }
+.resultado { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--sup-2); }
+.resultado span { display: flex; gap: 8px; align-items: baseline; font-size: 15px; }
+@media (min-width: 481px) { .cel { border-left: 1px solid var(--borde); border-right: 1px solid var(--borde); } }
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div class="cel">
+<sc-if value="{{ armando }}">
+  <header class="cab">
+    <a class="volver" href="../prototipos_1/Pedido.html">‹ Seguir eligiendo</a>
+    <h1 class="titulo" style="font-size: 32px">Pedido para Mesa 4</h1>
+    <span class="suave chico">Revisalo antes de confirmar. Todavía no se envió nada.</span>
+  </header>
+  <main class="cuerpo">
+    <h2 class="rotulo">Borrador</h2>
+    <sc-for list="{{ items }}" as="it">
+      <div class="it">
+        <span class="crece" style="display: flex; flex-direction: column; gap: 3px">
+          <span style="font-weight: 700">{{ it.nombre }}</span>
+          <sc-if value="{{ it.obs }}"><span class="suave chico">{{ it.obs }}</span></sc-if>
+          <span class="{{ it.destClase }}">{{ it.destino }}</span>
+        </span>
+        <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px">
+          <b>{{ it.importe }}</b>
+          <span class="paso"><button type="button" aria-label="{{ it.menosAria }}" onClick="{{ it.menos }}">−</button><b>{{ it.q }}</b><button type="button" aria-label="{{ it.masAria }}" onClick="{{ it.mas }}">+</button></span>
+        </span>
+      </div>
+    </sc-for>
+    <sc-if value="{{ vacio }}"><p class="suave">El borrador está vacío.</p></sc-if>
+
+    <sc-if value="{{ hayBebidas }}">
+      <label class="{{ yaClase }}">
+        <input type="checkbox" checked="{{ ya }}" onChange="{{ toggleYa }}">
+        <span style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 18px; font-weight: 700">Ya entregado</span>
+          <span style="font-size: 14px; color: var(--texto-2)">{{ yaTxt }}</span>
+        </span>
+      </label>
+    </sc-if>
+  </main>
+  <footer class="pie">
+    <div class="total"><span>Total del pedido</span><b>{{ total }}</b></div>
+    <button type="button" class="btn ancho" style="min-height: 58px; font-size: 18px" disabled="{{ vacio }}" onClick="{{ confirmar }}">Confirmar pedido</button>
+  </footer>
+</sc-if>
+
+<sc-if value="{{ confirmado }}">
+  <main class="cuerpo" style="padding-top: 48px; gap: 18px">
+    <span class="chip ok" style="align-self: flex-start">Pedido confirmado</span>
+    <h1 class="titulo">Mesa 4 · {{ total }}</h1>
+    <div class="resultado">
+      <sc-for list="{{ resumen }}" as="r"><span><b style="min-width: 0">{{ r.que }}</b><span class="suave">{{ r.donde }}</span></span></sc-for>
+    </div>
+    <p style="margin: 0; color: var(--texto-2)">¿El cliente paga ahora?</p>
+    <a class="btn ancho" href="Cuenta.html?accion=pagar-pedido" style="min-height: 58px; font-size: 18px">Cobrar este pedido · {{ total }}</a>
+    <a class="btn-gris ancho" href="Cuenta.html" style="min-height: 52px; text-decoration: none">No, sigue abierta</a>
+    <sc-if value="{{ servir }}"><p class="nota acento" style="margin: 0">Serví las bebidas ahora: quedaron como entregadas.</p></sc-if>
+  </main>
+</sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"bebidas":{"editor":"boolean","default":true}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const fmt = (n) => '$ ' + n.toLocaleString('es-AR');
+    const conBebidas = this.props.bebidas !== false && this.props.bebidas !== 'false';
+    const base = [
+      { id: 'a', nombre: 'Pinta IPA', unit: 5200, q: 2, sector: 'barra' },
+      { id: 'b', nombre: 'Fernet con cola', unit: 5500, q: 1, sector: 'barra', obs: 'poco hielo' },
+      { id: 'c', nombre: 'Hamburguesa Clásica', unit: 9500, q: 1, sector: 'cocina', obs: 'sin cebolla' }
+    ].filter((i) => conBebidas || i.sector === 'cocina');
+    const items = (s.items || base).filter((i) => i.q > 0);
+    const ya = s.ya == null ? true : s.ya;
+    const bebidas = items.filter((i) => i.sector === 'barra');
+    const total = items.reduce((a, i) => a + i.q * i.unit, 0);
+    const upd = (id, d) => set({ items: (s.items || base).map((i) => (i.id === id ? Object.assign({}, i, { q: Math.max(0, i.q + d) }) : i)) });
+    const n = (l) => l.reduce((a, i) => a + i.q, 0);
+    return {
+      armando: !s.ok, confirmado: !!s.ok,
+      items: items.map((i) => ({
+        nombre: i.q + ' × ' + i.nombre, obs: i.obs || '', importe: fmt(i.q * i.unit), q: i.q,
+        destino: i.sector === 'cocina' ? 'Va a la cocina' : (ya ? 'La servís vos ahora' : 'Va a "Para preparar en barra"'),
+        destClase: 'destino ' + (i.sector === 'cocina' ? 'cocina' : ya ? 'barra-ok' : 'barra-pend'),
+        menos: () => upd(i.id, -1), mas: () => upd(i.id, 1),
+        menosAria: 'Una menos de ' + i.nombre, masAria: 'Una más de ' + i.nombre
+      })),
+      vacio: items.length === 0,
+      hayBebidas: bebidas.length > 0,
+      ya, toggleYa: () => set({ ya: !ya }),
+      yaClase: 'ya' + (ya ? '' : ' off'),
+      yaTxt: ya ? 'Las bebidas las servís vos en el momento. Quedan entregadas al confirmar.' : 'Las bebidas aparecen en "Para preparar en barra", en el celular de todos los mozos, para que las prepare otro.',
+      total: fmt(total),
+      confirmar: () => { if (items.length) set({ ok: true }); },
+      resumen: [
+        bebidas.length ? { que: n(bebidas) + (n(bebidas) === 1 ? ' bebida' : ' bebidas'), donde: ya ? 'entregadas' : 'en "Para preparar en barra"' } : null,
+        items.some((i) => i.sector === 'cocina') ? { que: n(items.filter((i) => i.sector === 'cocina')) + ' de comida', donde: 'en la comanda de cocina' } : null
+      ].filter(Boolean),
+      servir: bebidas.length > 0 && ya
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

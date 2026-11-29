@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa 4 · Juan Griego (prototipo 2.0)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.cel { max-width: 480px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.cab { padding: 6px 16px 12px; background: var(--sup-1); border-bottom: 1px solid var(--borde); display: flex; flex-direction: column; gap: 4px; }
+.cab-fila { display: flex; align-items: center; gap: 8px; }
+.volver { min-height: 44px; display: inline-flex; align-items: center; color: var(--acento); font-weight: 600; text-decoration: none; }
+.cuerpo { flex: 1 1 auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+.pie { position: sticky; bottom: 0; z-index: 31; padding: 10px 16px 16px; background: var(--sup-1); border-top: 1px solid var(--borde); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pie .btn, .pie .btn-sec, .pie .btn-gris { min-height: 52px; }
+.resumen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dato { padding: 10px 12px; border-radius: 12px; background: var(--sup-2); display: flex; flex-direction: column; gap: 2px; }
+.dato span { font-size: 12px; color: var(--suave); }
+.dato b { font-size: 18px; }
+.dato.saldo { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: baseline; background: #2A2014; border: 1px solid #5A4220; }
+.dato.saldo b { font-family: var(--titulo); font-size: 38px; color: var(--acento); }
+.dato.credito b { color: var(--ok); }
+.rotulo { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); font-weight: 700; display: flex; justify-content: space-between; }
+.items { display: flex; flex-direction: column; gap: 6px; }
+.it { padding: 10px 6px 10px 12px; border-radius: 12px; background: var(--sup-2); display: flex; gap: 8px; align-items: flex-start; }
+.it.anulado { background: transparent; border: 1px dashed var(--borde-2); color: var(--tenue); }
+.it.anulado .nombre-it { text-decoration: line-through; }
+.it-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.nombre-it { font-weight: 600; }
+.imp { font-weight: 700; white-space: nowrap; }
+.imp.tachado { color: var(--tenue); text-decoration: line-through; font-weight: 600; }
+.desc-l { font-size: 13px; color: var(--ok); }
+.est { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 7px; align-self: flex-start; }
+.est.pendiente { background: var(--sup-3); color: var(--texto-2); }
+.est.prep { background: #3D2C12; color: #FFC56B; }
+.est.listo { background: #5ED3C3; color: #0E2522; }
+.est.entregado { background: transparent; color: var(--suave); border: 1px solid var(--borde-2); }
+.est.barra { background: #3A2A14; color: #F7C873; }
+.est.pagado { background: var(--ok-fondo); color: var(--ok); }
+.mas { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--borde-2); background: transparent; color: var(--texto); font-size: 18px; cursor: pointer; flex-shrink: 0; }
+.btn-chico { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 0; background: #5ED3C3; color: #0E2522; font-size: 13px; font-weight: 700; cursor: pointer; align-self: flex-start; }
+.pago { padding: 10px 6px 10px 12px; border-radius: 12px; background: var(--sup-2); display: flex; gap: 8px; align-items: flex-start; }
+.pago.anulado { background: transparent; border: 1px dashed var(--borde-2); color: var(--tenue); }
+.hoja { position: fixed; inset: 0; z-index: 40; background: rgba(8,6,4,.72); display: flex; align-items: flex-end; justify-content: center; }
+.hoja.arriba { z-index: 44; }
+.hoja-in { width: 480px; max-width: 100%; max-height: 94vh; background: var(--sup-1); border: 1px solid var(--borde-2); border-bottom: 0; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; }
+.hoja-cab { padding: 14px 16px; border-bottom: 1px solid var(--borde); display: flex; align-items: center; gap: 10px; }
+.hoja-cuerpo { overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+.hoja-pie { padding: 12px 16px 16px; border-top: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; }
+.sel { padding: 10px 12px; border-radius: 12px; background: var(--sup-2); border: 2px solid var(--sup-2); display: flex; flex-direction: column; gap: 8px; }
+.sel.on { border-color: var(--acento); background: #2A2014; }
+.sel-l { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.sel-l input { width: 22px; height: 22px; accent-color: var(--acento); flex-shrink: 0; }
+.paso { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--texto-2); }
+.paso button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--borde-2); background: var(--sup-1); color: var(--texto); font-size: 20px; cursor: pointer; }
+.paso b { min-width: 24px; text-align: center; font-size: 18px; color: var(--texto); }
+.chip-btn { min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--borde-2); background: transparent; color: var(--texto-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip-btn[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.chip-btn.credito[aria-pressed="true"] { background: #5ED3C3; border-color: #5ED3C3; color: #0E2522; }
+.medio { padding: 12px; border-radius: 14px; background: var(--sup-2); display: flex; flex-direction: column; gap: 10px; }
+.btn-add { min-height: 46px; border-radius: 12px; border: 1px dashed #5A4D40; background: transparent; color: var(--texto); font-size: 15px; font-weight: 600; cursor: pointer; }
+.total-l { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+.total-l b { font-family: var(--titulo); font-size: 34px; color: var(--acento); }
+.linea { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; color: var(--texto-2); }
+.linea.ok { color: var(--ok); }
+.opcion-dest { min-height: 60px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--borde-2); background: var(--sup-2); color: var(--texto); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 700; }
+.opcion-dest small { font-weight: 400; color: var(--suave); font-size: 13px; }
+.opcion-dest[aria-pressed="true"] { border-color: var(--acento); background: #2A2014; }
+.alerta { padding: 10px 12px; border-radius: 12px; background: #3D2C12; border: 1px solid #7A5A22; color: #F2D29A; font-size: 13px; }
+.alerta b { color: #FBE0B0; }
+.btn:disabled { background: var(--sup-3); color: var(--tenue); cursor: not-allowed; }
+.devol { padding: 12px; border-radius: 12px; background: var(--peligro-fondo); border: 1px solid #6A2E26; color: var(--peligro); display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
+@media (min-width: 481px) { .cel { border-left: 1px solid var(--borde); border-right: 1px solid var(--borde); } }
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div class="cel">
+<sc-if value="{{ abierta }}">
+  <header class="cab">
+    <div class="cab-fila">
+      <a class="volver" href="Mesas.html">‹ Mesas</a>
+      <span class="crece"></span>
+      <button type="button" class="btn-gris" style="min-height: 40px" onClick="{{ abrirDividir }}">Dividir</button>
+      <button type="button" class="btn-gris" style="min-height: 40px" onClick="{{ actualizar }}">↻</button>
+    </div>
+    <h1 class="titulo" style="font-size: 36px">Mesa 4</h1>
+    <span class="suave chico">Abierta a las 21:05 por Sofía · {{ actualizado }}</span>
+    <sc-if value="{{ pide }}"><span class="badge" style="align-self: flex-start; padding: 2px 8px; border-radius: 9px; background: #9DB8FF; color: #111A33; font-size: 12px; font-weight: 700">Pidió la cuenta</span></sc-if>
+  </header>
+
+  <main class="cuerpo">
+    <section class="resumen" aria-label="Importes de la cuenta">
+      <div class="dato"><span>Consumido</span><b>{{ t.consumido }}</b></div>
+      <div class="dato"><span>Pagado</span><b>{{ t.pagado }}</b></div>
+      <sc-if value="{{ t.hayCredito }}"><div class="dato credito" style="grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center"><span style="font-size: 14px">Crédito a favor del cliente</span><b>{{ t.credito }}</b></div></sc-if>
+      <div class="dato saldo"><span style="font-size: 15px; color: var(--texto); font-weight: 700">Saldo pendiente</span><b>{{ t.saldo }}</b></div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px" aria-labelledby="sp-t">
+      <h2 class="rotulo" id="sp-t"><span>Sin pagar</span><span>{{ t.sinPagar }}</span></h2>
+      <div class="items">
+        <sc-for list="{{ sinPagar }}" as="it">
+          <div class="it">
+            <div class="it-txt">
+              <span style="display: flex; justify-content: space-between; gap: 8px"><span class="nombre-it">{{ it.nombre }}</span><span class="{{ it.impClase }}">{{ it.importe }}</span></span>
+              <sc-if value="{{ it.obs }}"><span class="suave chico">{{ it.obs }}</span></sc-if>
+              <sc-if value="{{ it.desc }}"><span class="desc-l">{{ it.desc }}</span></sc-if>
+              <span class="{{ it.estClase }}">{{ it.estado }}</span>
+              <sc-if value="{{ it.entregable }}"><button type="button" class="btn-chico" onClick="{{ it.entregar }}">Marcar entregado</button></sc-if>
+            </div>
+            <button type="button" class="mas" aria-label="{{ it.aria }}" onClick="{{ it.menu }}">⋯</button>
+          </div>
+        </sc-for>
+        <sc-if value="{{ nadaSinPagar }}"><p class="suave chico" style="margin: 0">No queda nada sin pagar.</p></sc-if>
+      </div>
+    </section>
+
+    <sc-if value="{{ hayPagados }}">
+      <section style="display: flex; flex-direction: column; gap: 8px" aria-labelledby="pg-t">
+        <h2 class="rotulo" id="pg-t"><span>Pagados</span></h2>
+        <div class="items">
+          <sc-for list="{{ pagados }}" as="it">
+            <div class="it">
+              <div class="it-txt">
+                <span style="display: flex; justify-content: space-between; gap: 8px"><span class="nombre-it">{{ it.nombre }}</span><span class="imp">{{ it.importe }}</span></span>
+                <sc-if value="{{ it.desc }}"><span class="desc-l">{{ it.desc }}</span></sc-if>
+                <span class="chips"><span class="est pagado">{{ it.pagoTxt }}</span><span class="{{ it.estClase }}">{{ it.estado }}</span></span>
+                <sc-if value="{{ it.entregable }}"><button type="button" class="btn-chico" onClick="{{ it.entregar }}">Marcar entregado</button></sc-if>
+              </div>
+              <button type="button" class="mas" aria-label="{{ it.aria }}" onClick="{{ it.menu }}">⋯</button>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-if>
+
+    <section style="display: flex; flex-direction: column; gap: 8px" aria-labelledby="pagos-t">
+      <h2 class="rotulo" id="pagos-t"><span>Pagos registrados</span></h2>
+      <sc-for list="{{ pagos }}" as="p">
+        <div class="{{ p.clase }}">
+          <div class="it-txt">
+            <span style="display: flex; justify-content: space-between; gap: 8px"><span class="nombre-it">{{ p.titulo }}</span><span class="imp">{{ p.importe }}</span></span>
+            <span class="suave chico">{{ p.medios }}</span>
+            <span class="suave chico">{{ p.items }}</span>
+            <sc-if value="{{ p.nota }}"><span class="chico" style="color: var(--peligro)">{{ p.nota }}</span></sc-if>
+          </div>
+          <sc-if value="{{ p.vigente }}"><button type="button" class="mas" aria-label="{{ p.aria }}" onClick="{{ p.menu }}">⋯</button></sc-if>
+        </div>
+      </sc-for>
+      <sc-if value="{{ sinPagos }}"><p class="suave chico" style="margin: 0">Todavía no hay pagos.</p></sc-if>
+      <sc-for list="{{ devoluciones }}" as="d">
+        <div class="devol" style="font-size: 14px"><span>Devuelto en efectivo · {{ d.motivo }}</span><span>{{ d.imp }}</span></div>
+      </sc-for>
+    </section>
+
+    <sc-if value="{{ hayAnulados }}">
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <button type="button" class="btn-texto" style="align-self: flex-start; padding: 0" onClick="{{ toggleAnulados }}">{{ anuladosTxt }}</button>
+        <sc-if value="{{ verAnulados }}">
+          <div class="items">
+            <sc-for list="{{ anulados }}" as="it">
+              <div class="it anulado"><div class="it-txt"><span class="nombre-it">{{ it.nombre }}</span><span class="chico">{{ it.motivo }}</span></div></div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </section>
+    </sc-if>
+  </main>
+
+  <footer class="pie">
+    <a class="btn-gris" href="Pedido.html" style="text-decoration: none">+ Pedido</a>
+    <button type="button" class="btn" disabled="{{ noCobrar }}" onClick="{{ abrirPagar }}">Cobrar</button>
+    <sc-if value="{{ conConsumo }}"><button type="button" class="btn-sec" style="grid-column: 1 / -1" onClick="{{ abrirCerrar }}">Cerrar cuenta</button></sc-if>
+    <sc-if value="{{ sinConsumo }}"><button type="button" class="btn-sec" style="grid-column: 1 / -1" onClick="{{ cerrarSinConsumo }}">Cerrar cuenta sin consumo</button></sc-if>
+  </footer>
+</sc-if>
+
+<sc-if value="{{ cerrada }}">
+  <main class="cuerpo" style="align-items: center; text-align: center; padding-top: 80px">
+    <div style="width: 96px; height: 96px; border-radius: 48px; background: var(--ok-fondo); border: 3px solid #5ED3C3; display: flex; align-items: center; justify-content: center">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#5ED3C3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+    </div>
+    <h1 class="titulo">{{ fin.titulo }}</h1>
+    <p style="margin: 0; color: var(--texto-2)">{{ fin.txt }}</p>
+    <sc-if value="{{ fin.devolver }}"><div class="devol" style="width: 100%; font-size: 18px"><span>Devolvé en efectivo</span><span>{{ fin.devolver }}</span></div></sc-if>
+    <sc-if value="{{ fin.vuelto }}"><div class="devol" style="width: 100%; font-size: 18px; background: #2A2014; border-color: #5A4220; color: var(--acento)"><span>Vuelto a entregar</span><span>{{ fin.vuelto }}</span></div></sc-if>
+    <sc-if value="{{ fin.pendientes }}"><p class="nota" style="margin: 0; text-align: left">{{ fin.pendientes }}</p></sc-if>
+    <a class="btn ancho" href="Mesas.html" style="min-height: 56px; margin-top: 12px">Volver a mesas</a>
+  </main>
+</sc-if>
+
+<!-- ===== Menú de un ítem ===== -->
+<sc-if value="{{ mi }}">
+  <div class="hoja" onClick="{{ cerrarHojaFondo }}">
+    <section class="hoja-in" role="dialog" aria-modal="true" aria-labelledby="mi-t">
+      <div class="hoja-cab"><span class="crece" style="display: flex; flex-direction: column"><h2 class="titulo" id="mi-t" style="font-size: 26px">{{ mi.nombre }}</h2><span class="suave chico">{{ mi.info }}</span></span><button type="button" class="btn-icono" aria-label="Cerrar" onClick="{{ cerrarHoja }}">×</button></div>
+      <div class="hoja-cuerpo" style="gap: 8px">
+        <sc-if value="{{ mi.entregable }}"><button type="button" class="opcion-dest" onClick="{{ mi.entregar }}">Marcar entregado</button></sc-if>
+        <button type="button" class="opcion-dest" onClick="{{ mi.descuento }}">{{ mi.descTxt }}<small>{{ mi.descAyuda }}</small></button>
+        <button type="button" class="opcion-dest" style="border-color: #5A2E27; color: var(--peligro)" onClick="{{ mi.anular }}">Anular…<small>{{ mi.anularAyuda }}</small></button>
+      </div>
+    </section>
+  </div>
+</sc-if>
+
+<!-- ===== Menú de un pago ===== -->
+<sc-if value="{{ mp }}">
+  <div class="hoja">
+    <section class="hoja-in" role="dialog" aria-modal="true" aria-labelledby="mp-t">
+      <div class="hoja-cab"><span class="crece" style="display: flex; flex-direction: column"><h2 class="titulo" id="mp-t" style="font-size: 26px">{{ mp.titulo }}</h2><span class="suave chico">{{ mp.info }}</span></span><button type="button" class="btn-icono" aria-label="Cerrar" onClick="{{ cerrarHoja }}">×</button></div>
+      <div class="hoja-cuerpo" style="gap: 8px">
+        <button type="button" class="opcion-dest" onClick="{{ mp.corregir }}">Corregir el medio de pago<small>Cuando se registró un medio y fue otro. No cambia el importe ni los ítems.</small></button>
+        <button type="button" class="opcion-dest" style="border-color: #5A2E27; color: var(--peligro)" onClick="{{ mp.anular }}">Anular el pago…<small>Sus ítems vuelven a quedar sin pagar.</small></button>
+      </div>
+    </section>
+  </div>
+</sc-if>
+
+<!-- ===== Hoja principal: pagar, cerrar, anular ítem, anular pago, corregir medio, dividir ===== -->
+<sc-if value="{{ h }}">
+  <div class="hoja">
+    <section class="hoja-in" role="dialog" aria-modal="true" aria-labelledby="h-t">
+      <div class="hoja-cab">
+        <span class="crece" style="display: flex; flex-direction: column"><h2 class="titulo" id="h-t" style="font-size: 28px">{{ h.titulo }}</h2><span class="suave chico">{{ h.sub }}</span></span>
+        <button type="button" class="btn-icono" aria-label="Cerrar" onClick="{{ cerrarHoja }}">×</button>
+      </div>
+      <div class="hoja-cuerpo">
+
+        <!-- Pagar: elegir ítems -->
+        <sc-if value="{{ h.esPagar }}">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" class="chip-btn" onClick="{{ h.elegirPedido }}">Último pedido</button>
+            <button type="button" class="chip-btn" onClick="{{ h.elegirTodo }}">Todo lo sin pagar</button>
+            <button type="button" class="chip-btn" onClick="{{ h.elegirNada }}">Ninguno</button>
+          </div>
+          <sc-for list="{{ h.items }}" as="it">
+            <div class="{{ it.clase }}">
+              <label class="sel-l">
+                <input type="checkbox" checked="{{ it.on }}" onChange="{{ it.toggle }}">
+                <span class="crece" style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{ it.nombre }}</span><sc-if value="{{ it.desc }}"><span class="desc-l">{{ it.desc }}</span></sc-if></span>
+                <span class="imp">{{ it.importe }}</span>
+              </label>
+              <sc-if value="{{ it.paso }}">
+                <div class="paso"><span class="crece">Paga</span><button type="button" aria-label="Una menos" onClick="{{ it.menos }}">−</button><b>{{ it.q }}</b><button type="button" aria-label="Una más" onClick="{{ it.mas }}">+</button><span>de {{ it.qty }}</span></div>
+              </sc-if>
+              <button type="button" class="btn-texto" style="align-self: flex-start; min-height: 32px; padding: 0; font-size: 13px" onClick="{{ it.descuento }}">{{ it.descBtn }}</button>
+            </div>
+          </sc-for>
+          <div class="total-l"><span>Importe del pago</span><b>{{ h.importe }}</b></div>
+        </sc-if>
+
+        <!-- Cerrar -->
+        <sc-if value="{{ h.esCerrar }}">
+          <sc-if value="{{ h.sinEntregar }}"><div class="alerta"><b>{{ h.sinEntregar }}</b><br>Si cerrás igual, la cocina los sigue preparando y aparecen en "Para entregar". Podés volver y anularlos.</div></sc-if>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div class="linea"><span>Consumido</span><span>{{ t.consumido }}</span></div>
+            <div class="linea"><span>Pagado a cuenta</span><span>{{ t.pagado }}</span></div>
+            <sc-if value="{{ t.hayCredito }}"><div class="linea ok"><span>Crédito a favor</span><span>{{ t.credito }}</span></div></sc-if>
+            <div class="linea"><span>Sin pagar</span><span>{{ t.sinPagar }}</span></div>
+          </div>
+          <div class="medio">
+            <span style="font-weight: 700">Descuento sobre la cuenta <span class="suave" style="font-weight: 400; font-size: 13px">· opcional</span></span>
+            <span class="suave chico">Se calcula sobre todo lo consumido ({{ t.consumido }}), pagado o no.</span>
+            <div class="seg ancho" role="group" aria-label="Tipo de descuento">
+              <sc-for list="{{ h.cdTipos }}" as="o"><button type="button" aria-pressed="{{ o.on }}" onClick="{{ o.elegir }}">{{ o.nombre }}</button></sc-for>
+            </div>
+            <sc-if value="{{ h.cdConValor }}">
+              <span class="{{ h.cdClase }}"><sc-if value="{{ h.cdPct }}"><span>%</span></sc-if><sc-if value="{{ h.cdImp }}"><span>$</span></sc-if><input class="input" type="text" inputmode="decimal" aria-label="Valor del descuento" value="{{ h.cdValor }}" onChange="{{ h.onCdValor }}"></span>
+              <div class="chips"><sc-for list="{{ h.cdMotivos }}" as="m"><button type="button" class="chip-btn" aria-pressed="{{ m.on }}" onClick="{{ m.elegir }}">{{ m.nombre }}</button></sc-for></div>
+              <sc-if value="{{ h.cdOtro }}"><input class="input" type="text" aria-label="Otro motivo" placeholder="Escribí el motivo" value="{{ h.cdOtroTxt }}" onChange="{{ h.onCdOtro }}"></sc-if>
+              <sc-if value="{{ h.cdMonto }}"><div class="linea ok"><span>Descuento</span><span>− {{ h.cdMonto }}</span></div></sc-if>
+            </sc-if>
+          </div>
+          <div class="total-l"><span>A cobrar ahora</span><b>{{ h.importe }}</b></div>
+          <sc-if value="{{ h.devolver }}"><div class="devol"><span>Devolver en efectivo<br><small style="font-weight: 400">{{ h.devolverPorque }}</small></span><span>{{ h.devolver }}</span></div></sc-if>
+        </sc-if>
+
+        <!-- Medios (pagar, cerrar con saldo, corregir) -->
+        <sc-if value="{{ h.conMedios }}">
+          <sc-if value="{{ h.esCorregir }}"><div class="linea"><span>Importe del pago</span><span style="font-weight: 700; color: var(--texto)">{{ h.importe }}</span></div><sc-if value="{{ h.creditoFijo }}"><p class="nota info" style="margin: 0">{{ h.creditoFijo }}</p></sc-if></sc-if>
+          <h3 class="rotulo" style="margin-top: 4px">Medios de pago</h3>
+          <sc-if value="{{ med.sugerirCredito }}">
+            <div class="nota ok" style="margin: 0; display: flex; align-items: center; gap: 10px"><span class="crece">{{ med.sugerencia }}</span><button type="button" class="btn-chico" onClick="{{ med.usarCredito }}">{{ med.usarCreditoTxt }}</button></div>
+          </sc-if>
+          <sc-for list="{{ med.filas }}" as="f">
+            <div class="medio">
+              <div class="chips" role="group" aria-label="Medio de pago">
+                <sc-for list="{{ f.opciones }}" as="o"><button type="button" class="{{ o.clase }}" aria-pressed="{{ o.on }}" onClick="{{ o.elegir }}">{{ o.nombre }}</button></sc-for>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: flex-end">
+                <label class="campo crece">{{ f.rotulo }}<span class="prefijo"><span>$</span><input class="input" type="text" inputmode="decimal" value="{{ f.importe }}" onChange="{{ f.onImporte }}" style="font-weight: 700"></span></label>
+                <sc-if value="{{ f.quitable }}"><button type="button" class="btn-icono" style="width: 50px; height: 50px" aria-label="Quitar este medio" onClick="{{ f.quitar }}">×</button></sc-if>
+              </div>
+              <sc-if value="{{ f.efectivo }}">
+                <div style="display: flex; gap: 8px; align-items: flex-end">
+                  <label class="campo crece">Recibido <span class="ayuda">opcional</span><span class="prefijo"><span>$</span><input class="input" type="text" inputmode="decimal" value="{{ med.recibido }}" onChange="{{ med.onRecibido }}" placeholder="Ej.: 20000"></span></label>
+                  <div style="min-width: 110px; height: 50px; padding: 0 12px; border-radius: 12px; background: var(--sup-3); display: flex; flex-direction: column; justify-content: center"><span class="suave" style="font-size: 11px">Vuelto</span><b>{{ med.vuelto }}</b></div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+          <button type="button" class="btn-add" onClick="{{ med.agregar }}">+ Otro medio también</button>
+          <span style="{{ med.balanceEstilo }}">{{ med.balance }}</span>
+        </sc-if>
+
+        <!-- Anular ítem -->
+        <sc-if value="{{ h.esAnular }}">
+          <sc-if value="{{ h.aviso }}"><p class="nota" style="margin: 0">{{ h.aviso }}</p></sc-if>
+          <sc-if value="{{ h.paso }}"><div class="paso"><span class="crece">Cantidad a anular</span><button type="button" aria-label="Una menos" onClick="{{ h.menos }}">−</button><b>{{ h.q }}</b><button type="button" aria-label="Una más" onClick="{{ h.mas }}">+</button><span>de {{ h.qty }}</span></div></sc-if>
+          <div class="campo"><span>Motivo</span><div class="chips"><sc-for list="{{ h.motivos }}" as="m"><button type="button" class="chip-btn" aria-pressed="{{ m.on }}" onClick="{{ m.elegir }}">{{ m.nombre }}</button></sc-for></div>
+            <sc-if value="{{ h.esOtro }}"><input class="input" type="text" aria-label="Otro motivo" placeholder="Escribí el motivo" value="{{ h.otro }}" onChange="{{ h.onOtro }}"></sc-if></div>
+          <sc-if value="{{ h.pagado }}">
+            <div class="campo"><span>Ya está pagado. ¿Qué hacemos con {{ h.monto }}?</span>
+              <button type="button" class="opcion-dest" aria-pressed="{{ h.dEfectivo }}" onClick="{{ h.ponerEfectivo }}">Devolver en efectivo<small>Sale de la caja ahora, aunque haya pagado con otro medio.</small></button>
+              <button type="button" class="opcion-dest" aria-pressed="{{ h.dCredito }}" onClick="{{ h.ponerCredito }}">Dejar a cuenta<small>Queda como crédito para lo próximo que pida. Lo que no use se le devuelve al cerrar.</small></button>
+              <sc-if value="{{ h.montoNota }}"><span class="ayuda">{{ h.montoNota }}</span></sc-if>
+            </div>
+          </sc-if>
+        </sc-if>
+
+        <!-- Anular pago -->
+        <sc-if value="{{ h.esAnularPago }}">
+          <sc-if value="{{ h.bloqueado }}">
+            <p class="nota peligro" style="margin: 0">{{ h.bloqueado }}</p>
+          </sc-if>
+          <sc-if value="{{ h.puede }}">
+            <p style="margin: 0; color: var(--texto-2)">{{ h.efecto }}</p>
+            <div class="campo"><span>Motivo</span><div class="chips"><sc-for list="{{ h.motivos }}" as="m"><button type="button" class="chip-btn" aria-pressed="{{ m.on }}" onClick="{{ m.elegir }}">{{ m.nombre }}</button></sc-for></div>
+              <sc-if value="{{ h.esOtro }}"><input class="input" type="text" aria-label="Otro motivo" placeholder="Escribí el motivo" value="{{ h.otro }}" onChange="{{ h.onOtro }}"></sc-if></div>
+            <p class="nota info" style="margin: 0">¿Solo se equivocó el medio? Mejor <button type="button" class="btn-texto" style="padding: 0; min-height: 0" onClick="{{ h.irCorregir }}">corregí el medio de pago</button>.</p>
+          </sc-if>
+        </sc-if>
+
+        <!-- Corregir: motivo -->
+        <sc-if value="{{ h.esCorregir }}">
+          <div class="campo"><span>Motivo</span><div class="chips"><sc-for list="{{ h.motivos }}" as="m"><button type="button" class="chip-btn" aria-pressed="{{ m.on }}" onClick="{{ m.elegir }}">{{ m.nombre }}</button></sc-for></div>
+            <sc-if value="{{ h.esOtro }}"><input class="input" type="text" aria-label="Otro motivo" placeholder="Escribí el motivo" value="{{ h.otro }}" onChange="{{ h.onOtro }}"></sc-if></div>
+        </sc-if>
+
+        <!-- Dividir -->
+        <sc-if value="{{ h.esDividir }}">
+          <div class="paso" style="font-size: 16px"><span class="crece">Personas</span><button type="button" aria-label="Una menos" onClick="{{ h.menos }}">−</button><b>{{ h.n }}</b><button type="button" aria-label="Una más" onClick="{{ h.mas }}">+</button></div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{ h.cuotas }}" as="c"><div class="linea" style="font-size: 18px"><span>Persona {{ c.n }}</span><b style="color: var(--texto)">{{ c.imp }}</b></div></sc-for>
+          </div>
+          <p class="nota" style="margin: 0">Es solo para mostrarle al cliente: no registra nada. Para que cada uno pague lo suyo, usá "Cobrar" y elegí sus ítems.</p>
+        </sc-if>
+
+        <sc-if value="{{ h.error }}"><span class="error-msj">{{ h.error }}</span></sc-if>
+      </div>
+      <sc-if value="{{ h.accion }}">
+        <div class="hoja-pie">
+          <button type="button" class="{{ h.accionClase }}" style="min-height: 56px; font-size: 17px" onClick="{{ h.confirmar }}">{{ h.accion }}</button>
+        </div>
+      </sc-if>
+    </section>
+  </div>
+</sc-if>
+
+<!-- ===== Descuento sobre un ítem (encima de otras hojas) ===== -->
+<sc-if value="{{ dsc }}">
+  <div class="hoja arriba">
+    <section class="hoja-in" role="dialog" aria-modal="true" aria-labelledby="dsc-t">
+      <div class="hoja-cab"><span class="crece" style="display: flex; flex-direction: column"><h2 class="titulo" id="dsc-t" style="font-size: 26px">Descuento: {{ dsc.nombre }}</h2><span class="suave chico">{{ dsc.base }}</span></span><button type="button" class="btn-icono" aria-label="Cerrar" onClick="{{ cerrarDsc }}">×</button></div>
+      <div class="hoja-cuerpo">
+        <sc-if value="{{ dsc.aCuenta }}"><p class="nota info" style="margin: 0">Este ítem ya está pagado: el descuento queda como <b>crédito de la cuenta</b>, para usar en otro pago o devolver al cerrar.</p></sc-if>
+        <div class="seg ancho" role="group" aria-label="Tipo de descuento"><sc-for list="{{ dsc.tipos }}" as="o"><button type="button" aria-pressed="{{ o.on }}" onClick="{{ o.elegir }}">{{ o.nombre }}</button></sc-for></div>
+        <sc-if value="{{ dsc.conValor }}"><span class="{{ dsc.clase }}"><sc-if value="{{ dsc.esPct }}"><span>%</span></sc-if><sc-if value="{{ dsc.esImp }}"><span>$</span></sc-if><input class="input" type="text" inputmode="decimal" aria-label="Valor del descuento" value="{{ dsc.valor }}" onChange="{{ dsc.onValor }}"></span></sc-if>
+        <div class="campo"><span>Motivo</span><div class="chips"><sc-for list="{{ dsc.motivos }}" as="m"><button type="button" class="chip-btn" aria-pressed="{{ m.on }}" onClick="{{ m.elegir }}">{{ m.nombre }}</button></sc-for></div>
+          <sc-if value="{{ dsc.esOtro }}"><input class="input" type="text" aria-label="Otro motivo" placeholder="Escribí el motivo" value="{{ dsc.otro }}" onChange="{{ dsc.onOtro }}"></sc-if></div>
+        <div class="linea ok" style="font-size: 18px; font-weight: 700"><span>Descuento</span><span>{{ dsc.previa }}</span></div>
+        <sc-if value="{{ dsc.error }}"><span class="error-msj">{{ dsc.error }}</span></sc-if>
+      </div>
+      <div class="hoja-pie" style="flex-direction: row">
+        <button type="button" class="btn" style="flex: 1" onClick="{{ dsc.aplicar }}">Aplicar</button>
+        <sc-if value="{{ dsc.quitable }}"><button type="button" class="btn-peligro" onClick="{{ dsc.quitar }}">Quitar</button></sc-if>
+      </div>
+    </section>
+  </div>
+</sc-if>
+
+<sc-if value="{{ aviso }}">
+  <div class="aviso-flotante" role="status" style="z-index: 60"><span>{{ aviso }}</span><button type="button" onClick="{{ cerrarAviso }}">OK</button></div>
+</sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"accion":{"editor":"enum","options":["ninguna","pagar-pedido"],"default":"ninguna"}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const tr2 = (x) => Math.floor(x * 100 + 1e-6) / 100;
+    const fmtN = (n) => n.toLocaleString('es-AR', { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 });
+    const fmt = (n) => '$ ' + fmtN(n);
+    const parse = (t) => {
+      const c = String(t == null ? '' : t).replace(/[$%\s]/g, '').replace(/\./g, '').replace(',', '.');
+      if (!c || !/^\d+(\.\d{1,2})?$/.test(c)) return null;
+      return Number(c);
+    };
+    const avisar = (txt, extra) => {
+      set(Object.assign({ aviso: txt }, extra || {}));
+      clearTimeout(this._t);
+      this._t = setTimeout(() => this.setState({ aviso: null }), 5000);
+    };
+    let uid = s.uid || 100;
+    const nid = (p) => p + (++uid);
+
+    // ---------- Datos de ejemplo ----------
+    if (!this._seed) {
+      this._seed = {
+        items: [
+          { id: 'i1', ped: 1, nombre: 'Pinta IPA', sector: 'barra', qty: 2, unit: 5200, estado: 'entregado', pago: 'p1', hora: '21:08', quien: 'Sofía' },
+          { id: 'i2', ped: 2, nombre: 'Media pinta Golden Ale', sector: 'barra', qty: 1, unit: 3000, estado: 'entregado', pago: 'p2', hora: '21:40', quien: 'Martín',
+            desc: { tipo: '100', valor: 100, motivo: 'Invitación de la casa', aCuenta: true, monto: 3000 } },
+          { id: 'i3', ped: 2, nombre: 'Hamburguesa Clásica', sector: 'cocina', qty: 1, unit: 9500, estado: 'listo', obs: 'sin cebolla', hora: '21:40', quien: 'Martín' },
+          { id: 'i4', ped: 2, nombre: 'Empanada de carne', sector: 'cocina', qty: 3, unit: 1800, estado: 'prep', hora: '21:40', quien: 'Martín',
+            desc: { tipo: 'imp', valor: 1000, motivo: 'Demora', aCuenta: false, monto: 1000 } },
+          { id: 'i5', ped: 3, nombre: 'Media pinta Golden Ale', sector: 'barra', qty: 2, unit: 3000, estado: 'entregado', hora: '22:05', quien: 'Sofía' },
+          { id: 'i6', ped: 3, nombre: 'Papas fritas · porción', sector: 'cocina', qty: 1, unit: 6000, estado: 'pendiente', hora: '22:05', quien: 'Sofía' }
+        ],
+        pagos: [
+          { id: 'p1', n: 1, hora: '21:11', quien: 'Sofía', importe: 10400, medios: [{ m: 'QR', imp: 10400 }] },
+          { id: 'p2', n: 2, hora: '21:42', quien: 'Martín', importe: 3000, medios: [{ m: 'Efectivo', imp: 3000 }] }
+        ],
+        cred: [{ imp: 3000, txt: 'descuento a cuenta' }],
+        devol: []
+      };
+    }
+    const D = s.d || this._seed;
+    const items = D.items, pagos = D.pagos;
+    const save = (nd, extra) => set(Object.assign({ d: nd, uid }, extra || {}));
+
+    // ---------- Cálculos (04 §3) ----------
+    const importe = (it) => r2(it.qty * it.unit);
+    const aPagar = (it) => r2(importe(it) - (it.desc && !it.desc.aCuenta ? it.desc.monto : 0));
+    const vig = items.filter((i) => !i.anulado);
+    const pagosVig = pagos.filter((p) => !p.anulado);
+    const creditoUsado = pagosVig.reduce((a, p) => a + p.medios.filter((m) => m.m === 'Crédito').reduce((b, m) => b + m.imp, 0), 0);
+    const credito = r2(D.cred.reduce((a, c) => a + c.imp, 0) - creditoUsado);
+    const consumido = r2(vig.reduce((a, i) => a + importe(i) - (i.desc ? i.desc.monto : 0), 0));
+    const pagado = r2(pagosVig.reduce((a, p) => a + p.importe, 0));
+    const sinPagarL = vig.filter((i) => !i.pago);
+    const sinPagar = r2(sinPagarL.reduce((a, i) => a + aPagar(i), 0));
+    const devuelto = r2(D.devol.reduce((a, d) => a + d.imp, 0));
+    const dineroSinDevolver = r2(pagosVig.reduce((a, p) => a + p.medios.filter((m) => m.m !== 'Crédito').reduce((b, m) => b + m.imp, 0), 0) - devuelto);
+    const ultimoPed = Math.max.apply(null, items.map((i) => i.ped));
+
+    const descTxt = (d) => d ? (d.tipo === '100' ? 'Invitado' : d.tipo === 'pct' ? fmtN(d.valor) + ' %' : 'Descuento') + ' · ' + d.motivo + ' · − ' + fmt(d.monto) + (d.aCuenta ? ' a cuenta' : '') : '';
+    const EST = { pendiente: ['Pendiente', 'est pendiente'], prep: ['En preparación', 'est prep'], listo: ['Listo para entregar', 'est listo'], entregado: ['Entregado', 'est entregado'] };
+    const estadoDe = (it) => (it.sector === 'barra' && it.estado === 'pendiente' ? ['Para preparar en barra', 'est barra'] : EST[it.estado]);
+    const nombreQ = (it) => it.qty + ' × ' + it.nombre;
+
+    // separar un ítem en q unidades + el resto (QA-37)
+    const separar = (it, q) => {
+      if (q >= it.qty) return [Object.assign({}, it), null];
+      const a = Object.assign({}, it, { id: nid('i'), qty: q });
+      const b = Object.assign({}, it, { id: nid('i'), qty: it.qty - q });
+      if (it.desc) {
+        const d = it.desc;
+        let ma, mb;
+        if (d.tipo === 'pct') { ma = r2(q * it.unit * d.valor / 100); mb = r2((it.qty - q) * it.unit * d.valor / 100); }
+        else if (d.tipo === '100') { ma = r2(q * it.unit); mb = r2((it.qty - q) * it.unit); }
+        else { ma = tr2(d.monto * q / it.qty); mb = r2(d.monto - ma); }
+        a.desc = Object.assign({}, d, { monto: ma });
+        b.desc = Object.assign({}, d, { monto: mb });
+      }
+      return [a, b];
+    };
+    const reemplazar = (lista, id, nuevos) => { const i = lista.findIndex((x) => x.id === id); return lista.slice(0, i).concat(nuevos.filter(Boolean)).concat(lista.slice(i + 1)); };
+
+    const entregar = (it) => () => avisar(nombreQ(it) + ': entregado.', { d: Object.assign({}, D, { items: items.map((x) => (x.id === it.id ? Object.assign({}, x, { estado: 'entregado' }) : x)) }) });
+
+    // ---------- Editor de medios ----------
+    const MEDIOS = ['Efectivo', 'Débito', 'QR', 'Mercado Pago', 'Transferencia'];
+    const editorMedios = (total, credDisp, fijo) => {
+      const filas = s.med || [{ m: 'Efectivo', imp: null }];
+      const setF = (f) => set({ med: f });
+      const otros = (idx) => filas.reduce((a, f, i) => a + (i !== idx && f.imp != null ? (parse(f.imp) || 0) : 0), 0);
+      const ef = filas.map((f, i) => (f.imp != null ? (parse(f.imp) || 0) : Math.max(0, r2(total - otros(i)))));
+      const suma = r2(ef.reduce((a, b) => a + b, 0));
+      const dif = r2(total - suma);
+      const usaCred = r2(filas.reduce((a, f, i) => a + (f.m === 'Crédito' ? ef[i] : 0), 0));
+      const credExcede = usaCred > credDisp + 0.001;
+      const iEf = filas.findIndex((f) => f.m === 'Efectivo');
+      const rec = parse(s.medRec);
+      const vuelto = iEf >= 0 && rec != null && rec >= ef[iEf] ? r2(rec - ef[iEf]) : 0;
+      const ok = Math.abs(dif) < 0.001 && !credExcede;
+      const opciones = MEDIOS.concat(credDisp > 0 ? ['Crédito'] : []);
+      const credUsable = r2(Math.min(credDisp, total));
+      return {
+        ok, total, usaCred,
+        sugerirCredito: credDisp > 0 && total > 0 && usaCred === 0,
+        sugerencia: 'Tiene ' + fmt(credDisp) + ' a favor.',
+        usarCreditoTxt: 'Usar ' + fmt(credUsable) + ' de crédito',
+        usarCredito: () => set({ med: credUsable < total ? [{ m: 'Crédito', imp: fmtN(credUsable) }, { m: 'Efectivo', imp: null }] : [{ m: 'Crédito', imp: null }], medRec: '' }),
+        lista: filas.map((f, i) => ({ m: f.m, imp: ef[i] })),
+        filas: filas.map((f, i) => ({
+          opciones: opciones.map((m) => ({ nombre: m === 'Crédito' ? 'Crédito de la cuenta · ' + fmt(credDisp) : m, on: String(f.m === m), clase: 'chip-btn' + (m === 'Crédito' ? ' credito' : ''),
+            elegir: () => setF(filas.map((g, j) => (j === i ? Object.assign({}, g, { m, imp: m === 'Crédito' ? fmtN(Math.min(credDisp, Math.max(0, r2(total - otros(i))))) : g.imp }) : g))) })),
+          rotulo: f.m === 'Crédito' ? 'Importe con crédito (hasta ' + fmt(credDisp) + ')' : 'Importe',
+          importe: f.imp != null ? f.imp : fmtN(ef[i]),
+          onImporte: (e) => setF(filas.map((g, j) => (j === i ? Object.assign({}, g, { imp: e.target.value }) : g))),
+          efectivo: i === iEf,
+          quitable: filas.length > 1,
+          quitar: () => setF(filas.filter((_, j) => j !== i).map((g, j) => (j === filas.length - 2 ? Object.assign({}, g, { imp: null }) : g)))
+        })),
+        agregar: () => {
+          const usados = filas.map((f) => f.m);
+          const sig = credDisp > 0 && usados.indexOf('Crédito') < 0 ? 'Crédito' : (MEDIOS.find((m) => usados.indexOf(m) < 0) || 'QR');
+          const fijos = filas.map((f, i) => Object.assign({}, f, { imp: fmtN(ef[i]) }));
+          if (sig === 'Crédito') fijos[fijos.length - 1].imp = fmtN(Math.max(0, r2(total - Math.min(credDisp, total))));
+          else if (filas.length === 1) fijos[0].imp = fmtN(Math.floor(total / 2));
+          setF(fijos.concat([{ m: sig, imp: null }]));
+        },
+        recibido: s.medRec || '', onRecibido: (e) => set({ medRec: e.target.value }),
+        vuelto: fmt(vuelto), vueltoN: vuelto,
+        balance: credExcede ? 'El crédito disponible es ' + fmt(credDisp) : Math.abs(dif) < 0.001 ? 'Los importes suman ' + fmt(total) : dif > 0 ? 'Falta asignar ' + fmt(dif) : 'Los importes superan el total por ' + fmt(-dif),
+        balanceEstilo: 'text-align: center; font-size: 14px; font-weight: 600; color: ' + (ok ? 'var(--ok)' : '#F7C873')
+      };
+    };
+    const resetMed = (fila) => ({ med: fila ? [fila] : null, medRec: '' });
+
+    // ---------- Motivos ----------
+    const motivosUI = (lista, key) => {
+      const h = s.h || {};
+      return {
+        motivos: lista.map((m) => ({ nombre: m, on: String(h.motivo === m), elegir: () => set({ h: Object.assign({}, h, { motivo: m }) }) })),
+        esOtro: h.motivo === 'Otro', otro: h.otro || '',
+        onOtro: (e) => set({ h: Object.assign({}, s.h, { otro: e.target.value }) })
+      };
+    };
+    const motivoDe = (h) => (h.motivo === 'Otro' ? (h.otro || '').trim() : h.motivo || '');
+    const MOT_DESC = ['Invitación de la casa', 'Demora', 'Error del local', 'Otro'];
+
+    // ---------- Hoja activa ----------
+    const h = s.h || null;
+    let H = null;
+    let med = { filas: [] };
+    if (h && h.tipo === 'pagar') {
+      const elegidos = h.sel || {};
+      const filas = sinPagarL.map((it) => {
+        const q = elegidos[it.id] || 0;
+        const parte = q ? separar(it, q)[0] : null;
+        return { it, q, parte };
+      });
+      const total = r2(filas.reduce((a, f) => a + (f.parte ? aPagar(f.parte) : 0), 0));
+      med = editorMedios(total, credito);
+      const setSel = (n) => set({ h: Object.assign({}, h, { sel: n }), med: null, medRec: '' });
+      const nElegidos = filas.filter((f) => f.q).length;
+      H = {
+        esPagar: true, conMedios: total > 0,
+        titulo: 'Cobrar', sub: 'Elegí qué se paga ahora. La cuenta sigue abierta.',
+        items: filas.map((f) => ({
+          nombre: nombreQ(f.it), desc: f.it.desc ? descTxt(f.it.desc) : '',
+          importe: f.q && f.q < f.it.qty ? fmt(aPagar(f.parte)) + ' de ' + fmt(aPagar(f.it)) : fmt(aPagar(f.it)),
+          on: !!f.q, clase: 'sel' + (f.q ? ' on' : ''),
+          toggle: () => { const n = Object.assign({}, elegidos); if (f.q) delete n[f.it.id]; else n[f.it.id] = f.it.qty; setSel(n); },
+          paso: !!f.q && f.it.qty > 1, q: f.q, qty: f.it.qty,
+          menos: () => { if (f.q > 1) setSel(Object.assign({}, elegidos, { [f.it.id]: f.q - 1 })); },
+          mas: () => { if (f.q < f.it.qty) setSel(Object.assign({}, elegidos, { [f.it.id]: f.q + 1 })); },
+          descBtn: f.it.desc ? 'Cambiar descuento' : 'Aplicar descuento',
+          descuento: () => set({ dsc: { id: f.it.id, tipo: f.it.desc ? f.it.desc.tipo : '100', valor: f.it.desc && f.it.desc.tipo !== '100' ? fmtN(f.it.desc.valor) : '', motivo: f.it.desc ? f.it.desc.motivo : '' } })
+        })),
+        elegirPedido: () => { const n = {}; sinPagarL.filter((i) => i.ped === ultimoPed).forEach((i) => { n[i.id] = i.qty; }); setSel(n); },
+        elegirTodo: () => { const n = {}; sinPagarL.forEach((i) => { n[i.id] = i.qty; }); setSel(n); },
+        elegirNada: () => setSel({}),
+        importe: fmt(total),
+        accion: nElegidos ? 'Registrar pago de ' + fmt(total) : 'Elegí al menos un ítem',
+        accionClase: 'btn ancho',
+        error: h.tried && nElegidos && !med.ok ? med.balance : '',
+        confirmar: () => {
+          if (!nElegidos) return;
+          if (total > 0 && !med.ok) { set({ h: Object.assign({}, h, { tried: true }) }); return; }
+          const pid = nid('p');
+          let nuevos = items.slice();
+          filas.filter((f) => f.q).forEach((f) => {
+            const [a, b] = separar(f.it, f.q);
+            a.pago = pid;
+            nuevos = reemplazar(nuevos, f.it.id, [a, b]);
+          });
+          const medios = total > 0 ? med.lista.filter((m) => m.imp > 0) : [];
+          const np = { id: pid, n: pagos.length + 1, hora: 'ahora', quien: 'Sofía', importe: total, medios };
+          avisar('Pago registrado: ' + fmt(total) + (med.vueltoN ? ' · vuelto ' + fmt(med.vueltoN) : '') + '. La cuenta sigue abierta.',
+            Object.assign({ d: Object.assign({}, D, { items: nuevos, pagos: pagos.concat([np]) }), h: null, uid }, resetMed()));
+        }
+      };
+    }
+    if (h && h.tipo === 'cerrar') {
+      const tipo = h.cdTipo || 'ninguno';
+      const val = parse(h.cdValor);
+      let cdMonto = 0;
+      let err = '';
+      if (tipo === 'pct') { if (val == null || val <= 0 || val > 100) err = 'Indicá un porcentaje entre 1 y 100.'; else cdMonto = Math.min(consumido, r2(consumido * val / 100)); }
+      if (tipo === 'imp') { if (val == null || val <= 0) err = 'Indicá el importe.'; else if (val > consumido) err = 'No puede superar lo consumido (' + fmt(consumido) + ').'; else cdMonto = val; }
+      const motivoCd = motivoDe({ motivo: h.cdMotivo, otro: h.cdOtro });
+      if (!err && tipo !== 'ninguno' && !motivoCd) err = 'Elegí el motivo del descuento.';
+      const saldo = r2(Math.max(0, sinPagar - cdMonto));
+      const exceso = r2(Math.max(0, cdMonto - sinPagar));
+      med = editorMedios(saldo, credito);
+      const credUsado = saldo > 0 ? med.usaCred : 0;
+      const devolver = r2(credito - credUsado + exceso);
+      const pendientes = vig.filter((i) => i.estado !== 'entregado').length;
+      const upd = (p) => set({ h: Object.assign({}, h, p), med: null, medRec: '' });
+      H = {
+        esCerrar: true, conMedios: saldo > 0,
+        titulo: 'Cerrar cuenta', sub: 'Cuando el cliente se va. Libera la mesa.',
+        sinEntregar: pendientes ? pendientes + (pendientes === 1 ? ' ítem todavía sin entregar' : ' ítems todavía sin entregar') : '',
+        cdTipos: [['ninguno', 'Sin descuento'], ['pct', '%'], ['imp', '$ importe']].map(([k, n]) => ({ nombre: n, on: String(tipo === k), elegir: () => upd({ cdTipo: k, cdValor: k === 'pct' ? '10' : '' }) })),
+        cdConValor: tipo !== 'ninguno', cdPct: tipo === 'pct', cdImp: tipo === 'imp', cdClase: tipo === 'pct' ? 'sufijo' : 'prefijo',
+        cdValor: h.cdValor || '', onCdValor: (e) => upd({ cdValor: e.target.value }),
+        cdMotivos: MOT_DESC.map((m) => ({ nombre: m, on: String(h.cdMotivo === m), elegir: () => upd({ cdMotivo: m }) })),
+        cdOtro: h.cdMotivo === 'Otro', cdOtroTxt: h.cdOtro || '', onCdOtro: (e) => set({ h: Object.assign({}, h, { cdOtro: e.target.value }) }),
+        cdMonto: cdMonto ? fmt(cdMonto) : '',
+        importe: fmt(saldo),
+        devolver: devolver > 0 ? fmt(devolver) : '',
+        devolverPorque: [credito - credUsado > 0 ? 'crédito sin usar ' + fmt(r2(credito - credUsado)) : '', exceso > 0 ? 'descuento mayor a lo que faltaba ' + fmt(exceso) : ''].filter(Boolean).join(' + '),
+        accion: 'Cerrar cuenta' + (saldo > 0 ? ' y cobrar ' + fmt(saldo) : ''),
+        accionClase: 'btn ancho',
+        error: h.tried ? (err || (saldo > 0 && !med.ok ? med.balance : '')) : '',
+        confirmar: () => {
+          if (err || (saldo > 0 && !med.ok)) { set({ h: Object.assign({}, h, { tried: true }) }); return; }
+          avisar('', { cerrada: { saldo, devolver, vuelto: saldo > 0 ? med.vueltoN : 0, pendientes, cd: cdMonto }, h: null, aviso: null });
+        }
+      };
+    }
+    if (h && h.tipo === 'anular') {
+      const it = items.find((i) => i.id === h.id);
+      const q = h.q || it.qty;
+      const parte = separar(it, q)[0];
+      const pagadoIt = !!it.pago;
+      const monto = pagadoIt ? r2(aPagar(parte) - (parte.desc && parte.desc.aCuenta ? parte.desc.monto : 0)) : 0;
+      const mot = motivosUI(['Error de carga', 'Cambió de idea', 'Producto agotado', 'Mal tirada', 'Otro']);
+      const motivo = motivoDe(h);
+      let err = '';
+      if (!motivo) err = 'Elegí el motivo.';
+      else if (pagadoIt && !h.destino) err = 'Elegí si se devuelve en efectivo o queda a cuenta.';
+      const avisoEstado = it.sector === 'cocina' && (it.estado === 'prep' || it.estado === 'listo') ? 'La cocina recibe un aviso: ' + (it.estado === 'prep' ? 'ya lo está preparando.' : 'ya estaba listo.') :
+        it.sector === 'cocina' && it.estado === 'pendiente' ? 'Sale de la comanda de cocina, con aviso.' :
+        it.sector === 'barra' && it.estado === 'pendiente' ? 'Sale de la franja "Para preparar en barra".' : '';
+      H = Object.assign({
+        esAnular: true,
+        titulo: 'Anular ' + it.nombre.toLowerCase(), sub: nombreQ(it) + ' · ' + estadoDe(it)[0].toLowerCase() + (pagadoIt ? ' · pagado' : ''),
+        aviso: avisoEstado,
+        paso: it.qty > 1, q, qty: it.qty,
+        menos: () => { if (q > 1) set({ h: Object.assign({}, h, { q: q - 1 }) }); },
+        mas: () => { if (q < it.qty) set({ h: Object.assign({}, h, { q: q + 1 }) }); },
+        pagado: pagadoIt, monto: fmt(monto),
+        montoNota: parte.desc && parte.desc.aCuenta ? 'Es lo que pagó menos el descuento que ya se le dejó a cuenta (' + fmt(parte.desc.monto) + '), para que recupere exactamente lo que pagó.' : '',
+        dEfectivo: String(h.destino === 'efectivo'), dCredito: String(h.destino === 'credito'),
+        ponerEfectivo: () => set({ h: Object.assign({}, h, { destino: 'efectivo' }) }),
+        ponerCredito: () => set({ h: Object.assign({}, h, { destino: 'credito' }) }),
+        accion: 'Anular ' + q + (q === 1 ? ' unidad' : ' unidades') + (pagadoIt ? (h.destino === 'efectivo' ? ' y devolver ' + fmt(monto) : h.destino === 'credito' ? ' y dejar ' + fmt(monto) + ' a cuenta' : '') : ''),
+        accionClase: 'btn-peligro lleno ancho',
+        error: h.tried ? err : '',
+        confirmar: () => {
+          if (err) { set({ h: Object.assign({}, h, { tried: true }) }); return; }
+          const [a, b] = separar(it, q);
+          a.anulado = true; a.motivoAnul = motivo;
+          const nd = Object.assign({}, D, { items: reemplazar(items, it.id, [a, b]) });
+          let txt = nombreQ(a) + ' anulado.';
+          if (pagadoIt && monto > 0) {
+            if (h.destino === 'efectivo') { nd.devol = D.devol.concat([{ imp: monto, motivo: 'anulación de ' + nombreQ(a) }]); txt += ' Devolvé ' + fmt(monto) + ' en efectivo.'; }
+            else { nd.cred = D.cred.concat([{ imp: monto, txt: 'anulación' }]); txt += ' ' + fmt(monto) + ' quedan a cuenta.'; }
+          }
+          avisar(txt, { d: nd, h: null, uid });
+        }
+      }, mot);
+    }
+    if (h && (h.tipo === 'anularPago' || h.tipo === 'corregir')) {
+      const p = pagos.find((x) => x.id === h.id);
+      const its = items.filter((i) => i.pago === p.id);
+      const motivo = motivoDe(h);
+      const mot = motivosUI(['Se registró otro medio', 'Error de carga', 'Otro']);
+      if (h.tipo === 'anularPago') {
+        const trabado = its.filter((i) => i.anulado || (i.desc && i.desc.aCuenta));
+        H = Object.assign({
+          esAnularPago: true,
+          titulo: 'Anular el pago ' + p.n, sub: fmt(p.importe) + ' · ' + p.medios.map((m) => (m.m === 'Crédito' ? 'crédito' : m.m) + ' ' + fmt(m.imp)).join(' + '),
+          bloqueado: trabado.length ? 'No se puede anular: ' + trabado.map((i) => nombreQ(i) + (i.anulado ? ' se anuló' : ' tiene un descuento a cuenta')).join(', ') + ' después de pagarlo, y esa plata ya se devolvió o quedó a cuenta. Si el problema es el medio, corregilo.' : '',
+          puede: !trabado.length,
+          efecto: 'Deja de sumar a la caja. Vuelven a quedar sin pagar: ' + its.map(nombreQ).join(', ') + '.' + (p.medios.some((m) => m.m === 'Crédito') ? ' El crédito usado vuelve a la cuenta.' : ''),
+          irCorregir: () => set({ h: { tipo: 'corregir', id: p.id }, med: p.medios.filter((m) => m.m !== 'Crédito').map((m) => ({ m: m.m, imp: null })).slice(0, 1), medRec: '' }),
+          accion: trabado.length ? 'Corregir el medio de pago' : 'Anular el pago',
+          accionClase: trabado.length ? 'btn ancho' : 'btn-peligro lleno ancho',
+          error: h.tried && !motivo ? 'Elegí el motivo.' : '',
+          confirmar: () => {
+            if (trabado.length) { set({ h: { tipo: 'corregir', id: p.id }, med: [{ m: p.medios.filter((m) => m.m !== 'Crédito')[0].m, imp: null }], medRec: '' }); return; }
+            if (!motivo) { set({ h: Object.assign({}, h, { tried: true }) }); return; }
+            avisar('Pago ' + p.n + ' anulado. Sus ítems vuelven a estar sin pagar.', {
+              d: Object.assign({}, D, { pagos: pagos.map((x) => (x.id === p.id ? Object.assign({}, x, { anulado: true, motivoAnul: motivo }) : x)), items: items.map((i) => (i.pago === p.id ? Object.assign({}, i, { pago: null }) : i)) }),
+              h: null
+            });
+          }
+        }, mot);
+      } else {
+        const credFijo = r2(p.medios.filter((m) => m.m === 'Crédito').reduce((a, m) => a + m.imp, 0));
+        const aCorregir = r2(p.importe - credFijo);
+        med = editorMedios(aCorregir, 0);
+        const clave = (l) => l.filter((m) => m.m !== 'Crédito' && m.imp > 0).map((m) => m.m + ':' + m.imp).sort().join('|');
+        const igual = clave(med.lista) === clave(p.medios);
+        H = Object.assign({
+          esCorregir: true, conMedios: true,
+          titulo: 'Corregir el medio del pago ' + p.n, sub: 'Antes: ' + p.medios.map((m) => (m.m === 'Crédito' ? 'crédito' : m.m) + ' ' + fmt(m.imp)).join(' + '),
+          importe: fmt(p.importe),
+          creditoFijo: credFijo ? fmt(credFijo) + ' se pagaron con crédito de la cuenta y no se corrigen. Indicá cómo se pagaron los otros ' + fmt(aCorregir) + '.' : '',
+          accion: 'Guardar corrección', accionClase: 'btn ancho',
+          error: h.tried ? (!med.ok ? med.balance : igual ? 'Es igual a lo registrado: elegí el medio correcto.' : !motivo ? 'Elegí el motivo.' : '') : '',
+          confirmar: () => {
+            if (!med.ok || igual || !motivo) { set({ h: Object.assign({}, h, { tried: true }) }); return; }
+            const nuevos = med.lista.filter((m) => m.imp > 0).concat(credFijo ? [{ m: 'Crédito', imp: credFijo }] : []);
+            avisar('Medio del pago ' + p.n + ' corregido. El pago y sus ítems no cambian.', Object.assign({
+              d: Object.assign({}, D, { pagos: pagos.map((x) => (x.id === p.id ? Object.assign({}, x, { medios: nuevos, corregido: true }) : x)) }), h: null
+            }, resetMed()));
+          }
+        }, mot);
+      }
+    }
+    if (h && h.tipo === 'dividir') {
+      const n = h.n || 2;
+      const cent = Math.round(sinPagar * 100);
+      const conCent = cent % 100 !== 0;
+      const unidad = conCent ? 1 : 100;
+      const base = Math.floor(cent / unidad / n) * unidad;
+      const resto = (cent - base * n) / unidad;
+      H = {
+        esDividir: true, titulo: 'Dividir el saldo', sub: 'Saldo pendiente: ' + fmt(sinPagar) + ', en partes iguales',
+        n, menos: () => { if (n > 2) set({ h: Object.assign({}, h, { n: n - 1 }) }); }, mas: () => { if (n < 20) set({ h: Object.assign({}, h, { n: n + 1 }) }); },
+        cuotas: Array.from({ length: n }, (_, i) => ({ n: i + 1, imp: fmt((base + (i < resto ? unidad : 0)) / 100) })),
+        accion: s.pide ? 'Quitar la marca "Pidió la cuenta"' : 'Marcar que pidió la cuenta',
+        accionClase: 'btn-gris ancho',
+        confirmar: () => avisar(s.pide ? 'Se quitó la marca.' : 'Marcada: el listado de mesas muestra "Pidió la cuenta".', { pide: !s.pide, h: null })
+      };
+    }
+
+    // ---------- Descuento sobre un ítem ----------
+    let DSC = null;
+    if (s.dsc) {
+      const ds = s.dsc;
+      const it = items.find((i) => i.id === ds.id);
+      const base = importe(it);
+      const val = parse(ds.valor);
+      let previa = null, err = '';
+      if (ds.tipo === '100') previa = base;
+      else if (val == null || val <= 0) err = ds.tipo === 'pct' ? 'Indicá el porcentaje.' : 'Indicá el importe.';
+      else if (ds.tipo === 'pct' && val > 100) err = 'No puede superar el 100 %.';
+      else { previa = ds.tipo === 'pct' ? r2(base * val / 100) : val; if (previa > base) { err = 'Supera el importe del ítem (' + fmt(base) + ').'; previa = null; } }
+      const motivo = motivoDe(ds);
+      if (!err && !motivo) err = 'Elegí un motivo.';
+      const upd = (p) => set({ dsc: Object.assign({}, ds, p) });
+      const aCuenta = !!it.pago;
+      DSC = {
+        nombre: nombreQ(it).toLowerCase(), base: 'Importe del ítem: ' + fmt(base),
+        aCuenta,
+        tipos: [['100', 'Invitar'], ['pct', '%'], ['imp', '$']].map(([k, n]) => ({ nombre: n, on: String(ds.tipo === k), elegir: () => upd({ tipo: k, valor: k === 'pct' ? '10' : '' }) })),
+        conValor: ds.tipo !== '100', esPct: ds.tipo === 'pct', esImp: ds.tipo === 'imp', clase: ds.tipo === 'pct' ? 'sufijo' : 'prefijo',
+        valor: ds.valor || '', onValor: (e) => upd({ valor: e.target.value }),
+        motivos: MOT_DESC.map((m) => ({ nombre: m, on: String(ds.motivo === m), elegir: () => upd({ motivo: m }) })),
+        esOtro: ds.motivo === 'Otro', otro: ds.otro || '', onOtro: (e) => upd({ otro: e.target.value }),
+        previa: previa != null ? '− ' + fmt(previa) + (aCuenta ? ' a cuenta' : '') : '—',
+        error: ds.tried ? err : '',
+        quitable: !!it.desc && !aCuenta,
+        quitar: () => avisar('Descuento quitado.', { d: Object.assign({}, D, { items: items.map((x) => (x.id === it.id ? Object.assign({}, x, { desc: null }) : x)) }), dsc: null, med: null }),
+        aplicar: () => {
+          if (err) { upd({ tried: true }); return; }
+          if (aCuenta && it.desc) { upd({ tried: true }); return; }
+          const d = { tipo: ds.tipo, valor: ds.tipo === '100' ? 100 : val, motivo, aCuenta, monto: previa };
+          const nd = Object.assign({}, D, { items: items.map((x) => (x.id === it.id ? Object.assign({}, x, { desc: d }) : x)) });
+          if (aCuenta) nd.cred = D.cred.concat([{ imp: previa, txt: 'descuento a cuenta' }]);
+          avisar(aCuenta ? fmt(previa) + ' quedaron como crédito de la cuenta.' : 'Descuento aplicado.', { d: nd, dsc: null, med: null });
+        }
+      };
+      if (aCuenta && it.desc) DSC.error = 'Este ítem ya tiene un descuento a cuenta: no se puede cambiar.';
+    }
+
+    // ---------- Menús ----------
+    let MI = null;
+    if (s.mi) {
+      const it = items.find((i) => i.id === s.mi);
+      MI = {
+        nombre: nombreQ(it), info: 'Cargado por ' + it.quien + ' a las ' + it.hora + ' · ' + estadoDe(it)[0] + (it.pago ? ' · pagado' : ''),
+        entregable: it.estado === 'listo' || (it.sector === 'barra' && it.estado === 'pendiente'),
+        entregar: () => { entregar(it)(); set({ mi: null }); },
+        descTxt: it.desc ? 'Cambiar el descuento' : 'Aplicar descuento',
+        descAyuda: it.pago ? 'Ya está pagado: el descuento queda como crédito de la cuenta.' : 'Reduce lo que falta pagar de este ítem.',
+        descuento: () => set({ mi: null, dsc: { id: it.id, tipo: it.desc ? it.desc.tipo : '100', valor: it.desc && it.desc.tipo !== '100' ? fmtN(it.desc.valor) : '', motivo: it.desc ? it.desc.motivo : '' } }),
+        anularAyuda: it.pago ? 'Está pagado: vas a elegir si se devuelve en efectivo o queda a cuenta.' : 'En cualquier estado, con motivo.',
+        anular: () => set({ mi: null, h: { tipo: 'anular', id: it.id } })
+      };
+    }
+    let MP = null;
+    if (s.mp) {
+      const p = pagos.find((x) => x.id === s.mp);
+      MP = {
+        titulo: 'Pago ' + p.n + ' · ' + fmt(p.importe), info: p.hora + ' · ' + p.quien,
+        corregir: () => set({ mp: null, h: { tipo: 'corregir', id: p.id }, med: [{ m: p.medios.filter((m) => m.m !== 'Crédito')[0] ? p.medios.filter((m) => m.m !== 'Crédito')[0].m : 'Efectivo', imp: null }], medRec: '' }),
+        anular: () => set({ mp: null, h: { tipo: 'anularPago', id: p.id } })
+      };
+    }
+
+    const filaItem = (it) => {
+      const [est, cls] = estadoDe(it);
+      return {
+        nombre: nombreQ(it), obs: it.obs || '', desc: it.desc ? descTxt(it.desc) : '',
+        importe: fmt(it.pago ? aPagar(it) : importe(it)),
+        impClase: 'imp' + (it.desc && !it.desc.aCuenta && !it.pago ? ' tachado' : ''),
+        estado: est, estClase: cls,
+        pagoTxt: it.pago ? 'Pago ' + (pagos.find((p) => p.id === it.pago) || {}).n : '',
+        entregable: it.estado === 'listo' || (it.sector === 'barra' && it.estado === 'pendiente'),
+        entregar: entregar(it),
+        aria: 'Opciones de ' + nombreQ(it),
+        menu: () => set({ mi: it.id })
+      };
+    };
+    const conVig = vig.length > 0;
+    const abrirPagar = () => {
+      const n = {};
+      const delPedido = sinPagarL.filter((i) => i.ped === ultimoPed);
+      // Si el último pedido ya está pagado, no se elige nada: "Todo lo sin pagar" queda a un toque.
+      delPedido.forEach((i) => { n[i.id] = i.qty; });
+      set(Object.assign({ h: { tipo: 'pagar', sel: n } }, resetMed()));
+    };
+    if (this.props.accion === 'pagar-pedido' && !this._abrio) { this._abrio = true; setTimeout(abrirPagar, 0); }
+
+    const fin = s.cerrada ? {
+      titulo: s.cerrada.sinConsumo ? 'Cuenta cerrada sin consumo' : 'Cuenta cerrada',
+      txt: s.cerrada.sinConsumo ? 'Queda anulada con el motivo "Cuenta sin consumo". Mesa 4 quedó libre.' : (s.cerrada.saldo > 0 ? 'Se cobraron ' + fmt(s.cerrada.saldo) + '. ' : 'No quedaba saldo. ') + 'Mesa 4 quedó libre.',
+      devolver: s.cerrada.devolver > 0 ? fmt(s.cerrada.devolver) : '',
+      vuelto: s.cerrada.vuelto > 0 ? fmt(s.cerrada.vuelto) : '',
+      pendientes: s.cerrada.pendientes ? 'Quedaron ' + s.cerrada.pendientes + ' ítems sin entregar: la cocina los sigue preparando y aparecen en "Para entregar" cuando estén listos.' : ''
+    } : null;
+
+    return {
+      abierta: !s.cerrada, cerrada: !!s.cerrada, fin, pide: !!s.pide,
+      actualizado: s.recien ? 'actualizado recién' : 'actualizado hace 1 min',
+      actualizar: () => set({ recien: true }),
+      t: { consumido: fmt(consumido), pagado: fmt(pagado), credito: fmt(credito), hayCredito: credito > 0, saldo: fmt(sinPagar), sinPagar: fmt(sinPagar) },
+      sinPagar: sinPagarL.map(filaItem), nadaSinPagar: !sinPagarL.length,
+      pagados: vig.filter((i) => i.pago).map(filaItem), hayPagados: vig.some((i) => i.pago),
+      pagos: pagos.map((p) => ({
+        titulo: 'Pago ' + p.n + ' · ' + p.hora + ' · ' + p.quien,
+        importe: fmt(p.importe),
+        medios: p.medios.map((m) => (m.m === 'Crédito' ? 'Crédito de la cuenta' : m.m) + ' ' + fmt(m.imp)).join(' + ') + (p.corregido ? ' · medio corregido' : ''),
+        items: (() => { const l = items.filter((i) => i.pago === p.id).map(nombreQ); return l.length ? l.join(', ') : ''; })(),
+        nota: p.anulado ? 'Anulado · ' + p.motivoAnul : '',
+        vigente: !p.anulado, clase: 'pago' + (p.anulado ? ' anulado' : ''),
+        aria: 'Opciones del pago ' + p.n, menu: () => set({ mp: p.id })
+      })),
+      sinPagos: !pagos.length,
+      devoluciones: D.devol.map((d) => ({ motivo: d.motivo, imp: fmt(d.imp) })),
+      anulados: items.filter((i) => i.anulado).map((i) => ({ nombre: nombreQ(i), motivo: i.motivoAnul })),
+      hayAnulados: items.some((i) => i.anulado),
+      verAnulados: !!s.verAnulados, anuladosTxt: (s.verAnulados ? 'Ocultar' : 'Ver') + ' anulados (' + items.filter((i) => i.anulado).length + ')',
+      toggleAnulados: () => set({ verAnulados: !s.verAnulados }),
+      noCobrar: !sinPagarL.length,
+      abrirPagar,
+      conConsumo: conVig || dineroSinDevolver > 0, sinConsumo: !conVig && dineroSinDevolver <= 0,
+      abrirCerrar: () => set(Object.assign({ h: { tipo: 'cerrar' } }, resetMed())),
+      cerrarSinConsumo: () => set({ cerrada: { saldo: 0, devolver: 0, vuelto: 0, pendientes: 0, sinConsumo: true } }),
+      abrirDividir: () => set({ h: { tipo: 'dividir', n: 2 } }),
+      h: H, med, mi: MI, mp: MP, dsc: DSC,
+      cerrarHoja: () => set({ h: null, mi: null, mp: null }),
+      cerrarHojaFondo: (e) => { if (e.target === e.currentTarget) set({ mi: null }); },
+      cerrarDsc: () => set({ dsc: null }),
+      aviso: s.aviso || null, cerrarAviso: () => set({ aviso: null })
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>

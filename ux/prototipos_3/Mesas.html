@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesas · Juan Griego (prototipo 2.0)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.cel { max-width: 480px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.cab { padding: 12px 16px 10px; background: var(--sup-1); border-bottom: 1px solid var(--borde); display: flex; flex-direction: column; gap: 10px; position: sticky; top: 0; z-index: 20; }
+.fila-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chip-usuario { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 8px; border-radius: 22px; border: 1px solid var(--borde-2); background: var(--sup-2); color: var(--texto); font-size: 14px; font-weight: 600; text-decoration: none; }
+.vivo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); }
+.vivo i { width: 8px; height: 8px; border-radius: 4px; background: #5ED3C3; }
+.cuerpo { padding: 14px 16px 32px; display: flex; flex-direction: column; gap: 14px; }
+.rotulo { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); font-weight: 700; }
+.grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mesa { min-height: 118px; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 3px; text-decoration: none; color: var(--texto); background: var(--sup-3); border: 2px solid var(--sup-3); text-align: left; font: inherit; cursor: pointer; }
+.mesa.listos { border-color: #5ED3C3; }
+.mesa.libre { background: transparent; border: 2px dashed #4A3F35; color: var(--texto-2); }
+.mesa .n { font-family: var(--titulo); font-weight: 700; font-size: 30px; line-height: 1; color: var(--texto); }
+.saldo { font-size: 15px; font-weight: 700; color: var(--acento); }
+.saldo.cero { color: var(--ok); font-size: 13px; }
+.badge { align-self: flex-start; padding: 2px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; }
+.badge.listo { background: #5ED3C3; color: #0E2522; }
+.badge.cred { background: var(--ok-fondo); color: var(--ok); border: 1px solid #2D6A62; }
+.badge.pide { background: #9DB8FF; color: #111A33; }
+.franja { border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.franja.barra { background: #2E2210; border: 2px solid #7A5A22; }
+.franja.entregar { background: var(--ok-fondo); border: 2px solid #2D6A62; }
+.franja-cab { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: var(--texto); font: inherit; cursor: pointer; text-align: left; min-height: 36px; }
+.franja-cab h2 { margin: 0; font-family: var(--titulo); font-size: 24px; line-height: 1; }
+.cuenta-n { min-width: 28px; height: 28px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+.barra .cuenta-n { background: #F2A93B; color: var(--acento-texto); }
+.entregar .cuenta-n { background: #5ED3C3; color: #0E2522; }
+.item-f { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: rgba(0,0,0,.28); }
+.item-f b { display: block; }
+.btn-f { min-height: 48px; padding: 0 14px; border-radius: 12px; border: 0; font-size: 15px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+.barra .btn-f { background: var(--acento); color: var(--acento-texto); }
+.entregar .btn-f { background: #5ED3C3; color: #0E2522; }
+.sub-barra { color: #F2D29A; font-size: 13px; }
+.sub-entregar { color: #9FDCD2; font-size: 13px; }
+.cta-barra { display: flex; flex-direction: column; gap: 8px; }
+.cbarra { min-height: 64px; padding: 10px 12px; border-radius: 14px; background: var(--sup-3); border: 2px solid var(--sup-3); color: var(--texto); text-decoration: none; display: flex; align-items: center; gap: 12px; }
+.cbarra.listos { border-color: #5ED3C3; }
+@media (min-width: 481px) { .cel { border-left: 1px solid var(--borde); border-right: 1px solid var(--borde); } }
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+<div class="cel">
+  <header class="cab">
+    <div class="fila-cab">
+      <div class="seg" role="tablist" aria-label="Listado">
+        <button type="button" role="tab" aria-pressed="{{ tMesas }}" aria-selected="{{ tMesas }}" onClick="{{ verMesas }}">Mesas</button>
+        <button type="button" role="tab" aria-pressed="{{ tBarra }}" aria-selected="{{ tBarra }}" onClick="{{ verBarra }}">Barra · {{ nBarra }}</button>
+      </div>
+      <a class="chip-usuario" href="../prototipos_2/MenuUsuario.html?perfil=sofi"><span class="avatar">S</span>Sofía · <span style="color: var(--acento)">Mozo</span></a>
+    </div>
+    <div class="fila-cab">
+      <span class="vivo"><i aria-hidden="true"></i>{{ actualizado }}</span>
+      <button type="button" class="btn-sec" style="min-height: 44px" onClick="{{ actualizar }}">↻ Actualizar</button>
+    </div>
+  </header>
+
+  <main class="cuerpo">
+    <sc-if value="{{ hayBarra }}">
+      <section class="franja barra" aria-labelledby="fb-t">
+        <button type="button" class="franja-cab" aria-expanded="{{ abiertaBarraTxt }}" onClick="{{ toggleBarra }}">
+          <span class="cuenta-n">{{ nFBarra }}</span>
+          <span class="crece"><h2 id="fb-t">Para preparar en barra</h2><span class="sub-barra">Bebidas que cargó otro mozo. Prepará y llevá.</span></span>
+          <span aria-hidden="true" style="font-size: 20px">{{ flechaBarra }}</span>
+        </button>
+        <sc-if value="{{ abiertaBarra }}">
+          <sc-for list="{{ fBarra }}" as="b">
+            <div class="item-f">
+              <span class="crece"><b>{{ b.donde }}: {{ b.nombre }}</b><span class="sub-barra">{{ b.meta }}</span></span>
+              <button type="button" class="btn-f" onClick="{{ b.entregar }}" aria-label="{{ b.aria }}">Entregada</button>
+            </div>
+          </sc-for>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ hayEntregar }}">
+      <section class="franja entregar" aria-labelledby="fe-t">
+        <button type="button" class="franja-cab" aria-expanded="{{ abiertaEntregarTxt }}" onClick="{{ toggleEntregar }}">
+          <span class="cuenta-n">{{ nFEntregar }}</span>
+          <span class="crece"><h2 id="fe-t">Para entregar</h2><span class="sub-entregar">Comida lista de cuentas ya cerradas.</span></span>
+          <span aria-hidden="true" style="font-size: 20px">{{ flechaEntregar }}</span>
+        </button>
+        <sc-if value="{{ abiertaEntregar }}">
+          <sc-for list="{{ fEntregar }}" as="e">
+            <div class="item-f">
+              <span class="crece"><b>{{ e.donde }} (cerrada): {{ e.nombre }}</b><span class="sub-entregar">Retirar en cocina<sc-if value="{{ e.obs }}"> · {{ e.obs }}</sc-if></span></span>
+              <button type="button" class="btn-f" onClick="{{ e.entregar }}" aria-label="{{ e.aria }}">Entregado</button>
+            </div>
+          </sc-for>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ tabMesas }}">
+      <sc-for list="{{ sectores }}" as="sec">
+        <section style="display: flex; flex-direction: column; gap: 10px" aria-label="{{ sec.nombre }}">
+          <h2 class="rotulo">{{ sec.nombre }}</h2>
+          <div class="grilla">
+            <sc-for list="{{ sec.mesas }}" as="m">
+              <sc-if value="{{ m.ocupada }}">
+                <a class="{{ m.clase }}" href="Cuenta.html" aria-label="{{ m.aria }}">
+                  <span class="n">{{ m.n }}</span>
+                  <span class="{{ m.saldoClase }}">{{ m.saldo }}</span>
+                  <span class="suave" style="font-size: 12px">{{ m.consumido }} · {{ m.tiempo }}</span>
+                  <sc-if value="{{ m.credito }}"><span class="badge cred">{{ m.credito }}</span></sc-if>
+                  <sc-if value="{{ m.listos }}"><span class="badge listo">{{ m.listos }}</span></sc-if>
+                  <sc-if value="{{ m.pide }}"><span class="badge pide">Pidió la cuenta</span></sc-if>
+                </a>
+              </sc-if>
+              <sc-if value="{{ m.libre }}">
+                <a class="mesa libre" href="Pedido.html"><span class="n">{{ m.n }}</span><span class="suave chico">Libre</span></a>
+              </sc-if>
+            </sc-for>
+          </div>
+        </section>
+      </sc-for>
+    </sc-if>
+
+    <sc-if value="{{ tabBarra }}">
+      <section class="cta-barra" aria-label="Cuentas de barra">
+        <sc-for list="{{ barra }}" as="c">
+          <a class="{{ c.clase }}" href="Cuenta.html">
+            <span class="crece" style="display: flex; flex-direction: column; gap: 3px">
+              <span style="font-weight: 700; font-size: 17px">{{ c.nombre }}</span>
+              <span class="suave" style="font-size: 12px">{{ c.consumido }} · {{ c.tiempo }}</span>
+              <span class="chips"><sc-if value="{{ c.credito }}"><span class="badge cred">{{ c.credito }}</span></sc-if><sc-if value="{{ c.listos }}"><span class="badge listo">{{ c.listos }}</span></sc-if></span>
+            </span>
+            <span class="{{ c.saldoClase }}">{{ c.saldo }}</span>
+          </a>
+        </sc-for>
+        <a class="btn-gris" href="Pedido.html" style="text-decoration: none; min-height: 52px">+ Nueva cuenta de barra</a>
+      </section>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{ aviso }}">
+    <div class="aviso-flotante" role="status"><span>{{ aviso }}</span><button type="button" onClick="{{ cerrarAviso }}">OK</button></div>
+  </sc-if>
+</div>
+</script>
+<script type="text/x-dc" data-dc-script data-props='{"franjas":{"editor":"enum","options":["las dos","solo barra","solo entregar","ninguna"],"default":"las dos"}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (p) => this.setState(p);
+    const fmt = (n) => '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    const modo = this.props.franjas || 'las dos';
+    const avisar = (txt, extra) => {
+      set(Object.assign({ aviso: txt }, extra || {}));
+      clearTimeout(this._t);
+      this._t = setTimeout(() => this.setState({ aviso: null }), 4000);
+    };
+    const MESAS = [
+      { n: 1 }, { n: 2, c: 12400, sal: 0, t: '50 min' }, { n: 3 },
+      { n: 4, c: 36300, sal: 25900, cred: 3000, t: '1 h 10', listos: 1 }, { n: 5, c: 6200, sal: 6200, t: '15 min' }, { n: 6 },
+      { n: 7, c: 24900, sal: 4500, t: '1 h 45', pide: true }, { n: 8 }, { n: 9, c: 9800, sal: 9800, t: '35 min', listos: 2 },
+      { n: 10 }, { n: 11 }, { n: 12 }
+    ];
+    const BARRA = [
+      { nombre: 'Lucas', c: 15600, sal: 0, t: '2 h 20' },
+      { nombre: 'Gorra roja', c: 9000, sal: 4800, t: '40 min', cred: 1500 },
+      { nombre: 'Banqueta 3', c: 5200, sal: 5200, t: '10 min', listos: 1 }
+    ];
+    const fb0 = [
+      { id: 'b1', donde: 'Mesa 4', nombre: '2 × Pinta IPA', meta: 'Cargó Martín · hace 1 min' },
+      { id: 'b2', donde: 'Gorra roja', nombre: '1 × Fernet con cola', meta: 'Cargó Martín · hace 3 min · poco hielo' },
+      { id: 'b3', donde: 'Mesa 9', nombre: '1 × Media pinta Honey', meta: 'Cargó Sofía · hace 4 min' }
+    ];
+    const fe0 = [
+      { id: 'e1', donde: 'Mesa 2', nombre: '1 × Hamburguesa Clásica', obs: 'sin cebolla' },
+      { id: 'e2', donde: 'Lucas', nombre: '1 × Papas fritas' }
+    ];
+    const fBarra = s.fb || (modo === 'las dos' || modo === 'solo barra' ? fb0 : []);
+    const fEnt = s.fe || (modo === 'las dos' || modo === 'solo entregar' ? fe0 : []);
+    const tab = s.tab || 'mesas';
+    const ambas = fBarra.length && fEnt.length;
+    // Con las dos franjas, la de entregar arranca plegada para no empujar el listado.
+    const abB = s.abB == null ? true : s.abB;
+    const abE = s.abE == null ? !ambas : s.abE;
+    const yaEntregada = 'b3';
+
+    const tile = (m) => {
+      const ocupada = m.c != null;
+      return {
+        n: m.n, ocupada, libre: !ocupada,
+        saldo: ocupada ? (m.sal ? 'Debe ' + fmt(m.sal) : 'Pagó todo') : '',
+        saldoClase: 'saldo' + (m.sal ? '' : ' cero'),
+        consumido: ocupada ? fmt(m.c) : '', tiempo: m.t,
+        credito: m.cred ? 'A favor ' + fmt(m.cred) : '',
+        listos: m.listos ? (m.listos === 1 ? '1 listo' : m.listos + ' listos') : '',
+        pide: !!m.pide,
+        clase: 'mesa' + (m.listos ? ' listos' : ''),
+        aria: ocupada ? 'Mesa ' + m.n + ', consumido ' + fmt(m.c) + ', ' + (m.sal ? 'debe ' + fmt(m.sal) : 'pagó todo') : ''
+      };
+    };
+
+    return {
+      tMesas: String(tab === 'mesas'), tBarra: String(tab === 'barra'), tabMesas: tab === 'mesas', tabBarra: tab === 'barra',
+      verMesas: () => set({ tab: 'mesas' }), verBarra: () => set({ tab: 'barra' }),
+      nBarra: BARRA.length,
+      actualizado: s.recien ? 'Actualizado recién · cada 30 s' : 'Hace 8 s · se actualiza solo cada 30 s',
+      actualizar: () => set({ recien: true }),
+      hayBarra: fBarra.length > 0, nFBarra: fBarra.length,
+      abiertaBarra: abB, abiertaBarraTxt: String(abB), flechaBarra: abB ? '▴' : '▾',
+      toggleBarra: () => set({ abB: !abB }),
+      fBarra: fBarra.map((b) => ({
+        donde: b.donde, nombre: b.nombre, meta: b.meta, aria: 'Marcar entregada ' + b.nombre + ' de ' + b.donde,
+        entregar: () => {
+          const resto = fBarra.filter((x) => x.id !== b.id);
+          if (b.id === yaEntregada && !s.vioConflicto) avisar('Martín ya la entregó hace un momento. No hace falta prepararla.', { fb: resto, vioConflicto: true });
+          else avisar(b.nombre.replace(/^\d+ × /, '') + ' entregada (' + b.donde + ').', { fb: resto });
+        }
+      })),
+      hayEntregar: fEnt.length > 0, nFEntregar: fEnt.length,
+      abiertaEntregar: abE, abiertaEntregarTxt: String(abE), flechaEntregar: abE ? '▴' : '▾',
+      toggleEntregar: () => set({ abE: !abE }),
+      fEntregar: fEnt.map((e) => ({
+        donde: e.donde, nombre: e.nombre, obs: e.obs || '', aria: 'Marcar entregado ' + e.nombre + ' de ' + e.donde,
+        entregar: () => avisar(e.nombre.replace(/^\d+ × /, '') + ' entregado (' + e.donde + ').', { fe: fEnt.filter((x) => x.id !== e.id) })
+      })),
+      sectores: [
+        { nombre: 'Interior', mesas: MESAS.filter((m) => m.n <= 6).map(tile) },
+        { nombre: 'Exterior', mesas: MESAS.filter((m) => m.n > 6).map(tile) }
+      ],
+      barra: BARRA.map((c) => ({
+        nombre: c.nombre, consumido: fmt(c.c), tiempo: c.t,
+        saldo: c.sal ? 'Debe ' + fmt(c.sal) : 'Pagó todo', saldoClase: 'saldo' + (c.sal ? '' : ' cero'),
+        credito: c.cred ? 'A favor ' + fmt(c.cred) : '', listos: c.listos ? c.listos + ' listo' : '',
+        clase: 'cbarra' + (c.listos ? ' listos' : '')
+      })),
+      aviso: s.aviso || null, cerrarAviso: () => set({ aviso: null })
+    };
+  }
+}
+</script>
+<script src="dc-runtime.js"></script>
+</body>
+</html>
