@@ -2,7 +2,7 @@ import { sql, type Kysely, type Transaction } from 'kysely';
 import type { CartaGerente, Disponibilidad, PresentacionCarta, ProductoCarta } from '../../../shared/api.js';
 import type { esquemaProducto } from '../../../shared/carta.js';
 import { ordenarProductos, ordenarProductosGerente } from '../../../shared/orden.js';
-import type { Rol } from '../../../shared/permisos.js';
+import { sectorDeRol, type Rol } from '../../../shared/permisos.js';
 import type { z } from 'zod';
 import { auditar, diferencias, type Autor } from '../../audit/auditoria.js';
 import type { BaseDatos } from '../../db/esquema.js';
@@ -63,12 +63,8 @@ export async function cartaGerente(db: Db): Promise<CartaGerente> {
   };
 }
 
-/** Sector que ve cada rol en Disponibilidad: Barman y Cocinero solo el suyo (CU-05 2a). */
-export function sectorDeRol(rol: Rol): 'BARRA' | 'COCINA' | null {
-  if (rol === 'BARMAN') return 'BARRA';
-  if (rol === 'COCINERO') return 'COCINA';
-  return null;
-}
+/** Sector que ve cada rol en Disponibilidad (01 §4.3): está en `src/shared/permisos.ts`. */
+export { sectorDeRol };
 
 /** Productos y presentaciones activos, de categorías activas, del sector del rol. */
 export async function disponibilidad(db: Db, rol: Rol): Promise<Disponibilidad> {

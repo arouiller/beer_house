@@ -1,22 +1,24 @@
-import { sql, type Kysely, type Transaction } from 'kysely';
-import type { CartaPedido, CuentaParaEntregar, DetalleCuenta, ItemCuenta, ListadoBarra, ListadoMesas } from '../../../shared/api.js';
+import { sql, type Kysely, type Selectable, type Transaction } from 'kysely';
+import type { BebidaParaPreparar, CartaPedido, CuentaParaEntregar, CuentaResumen, DetalleCuenta, ItemCuenta, ListadoSalon } from '../../../shared/api.js';
 import { presentacionPedible } from '../../../shared/carta.js';
 import { ordenarProductos } from '../../../shared/orden.js';
 import type { Rol } from '../../../shared/permisos.js';
+import { repartirDescuento } from '../../../shared/saldo.js';
 import { auditar, type Autor } from '../../audit/auditoria.js';
-import type { BaseDatos, EstadoItem } from '../../db/esquema.js';
+import type { BaseDatos, EstadoItem, ItemTabla } from '../../db/esquema.js';
 import { ErrorNegocio, esClaveDuplicada, noEncontrado } from '../../errores.js';
-import { sectorDeRol } from '../car/service.js';
 import { bloquearJornadaAbierta, datosConsulta } from '../caj/service.js';
-import { resumenCobro } from '../cob/service.js';
+import { filasDeCuenta, filasDeCuentas } from '../cob/filas.js';
 
 type Db = Kysely<BaseDatos>;
 type Trx = Transaction<BaseDatos>;
-type AutorRol = Autor & { usuarioId: number; rolActivo: Rol };
+export type AutorRol = Autor & { usuarioId: number; rolActivo: Rol };
 
 /**
- * Atención y cuentas (módulo ATE): CU-09 Abrir cuenta, CU-10 Cargar pedido,
- * CU-12 Entregar ítems, CU-13 Anular ítem y el detalle de cuenta (RF-ATE-06).
+ * Atención y cuentas (módulo ATE), versión 2.0.0: CU-09 Abrir cuenta, CU-10
+ * Cargar pedido con "Ya entregado", CU-12 Entregar (también desde la franja
+ * "Para preparar en barra"), CU-13 Anular ítem y el detalle de cuenta
+ * (RF-ATE-06), con sus importes derivados (DA-24).
  *
  * Toda operación que cambia datos sigue 05 §7.2: bloquea jornada → cuenta →
  * ítems, valida el estado vigente (no el que vio el cliente), escribe y
@@ -25,24 +27,35 @@ type AutorRol = Autor & { usuarioId: number; rolActivo: Rol };
 
 // ---------------------------------------------------------------- Ayudas
 
-const total = sql<number>`COALESCE(SUM(CASE WHEN item.estado <> 'ANULADO' THEN item.cantidad * item.precio_unitario_centavos ELSE 0 END), 0)`;
+const ZONA = 'America/Argentina/Buenos_Aires';
+export const hora = (d: Date) => new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+export const primerNombre = (n: string) => n.split(' ')[0] ?? n;
 
-/** "Pinta IPA" o "Hamburguesa clásica": la presentación solo si el producto tiene más de una. */
+/** "Pinta IPA" o "Hamburguesa clásica": la presentación solo si el producto tiene más de una (decisión 11). */
 export function nombreItem(producto: string, presentacion: string, conPresentacion: boolean): string {
-  return conPresentacion ? `${producto} · ${presentacion}` : producto;
+  return conPresentacion ? `${presentacion} ${producto}` : producto;
 }
 
 /** Productos que tienen más de una presentación (para nombrar los ítems). */
-async function productosConVariasPresentaciones(db: Db | Trx, presentacionIds: number[]): Promise<Set<number>> {
+export async function variasPresentaciones(db: Db | Trx, presentacionIds: number[]): Promise<Set<number>> {
   if (presentacionIds.length === 0) return new Set();
   const filas = await db
     .selectFrom('presentacion as p')
     .innerJoin('presentacion as todas', 'todas.producto_id', 'p.producto_id')
     .select(['p.id', sql<number>`COUNT(todas.id)`.as('n')])
-    .where('p.id', 'in', presentacionIds)
+    .where('p.id', 'in', [...new Set(presentacionIds)])
     .groupBy('p.id')
     .execute();
   return new Set(filas.filter((f) => Number(f.n) > 1).map((f) => f.id));
+}
+
+export function tituloCuenta(c: { tipo: 'MESA' | 'BARRA'; mesa: string | null; nombre_amistoso: string | null; mesa_id?: number | null }): string {
+  if (c.tipo === 'BARRA') return c.nombre_amistoso ?? 'Barra';
+  return c.mesa ? `Mesa ${c.mesa}` : 'Sin mesa';
+}
+
+export function textoEstado(e: EstadoItem): string {
+  return { PENDIENTE: 'pendiente', EN_PREPARACION: 'en preparación', LISTO: 'listo', ENTREGADO: 'entregado', ANULADO: 'anulado' }[e];
 }
 
 /** Bloquea una cuenta de la jornada abierta. */
@@ -52,15 +65,57 @@ export async function bloquearCuenta(trx: Trx, cuentaId: number, jornadaId: numb
   return c;
 }
 
-export function exigirAbierta(c: { estado: string }): void {
-  if (c.estado === 'COBRADA') throw new ErrorNegocio(409, 'CUENTA_YA_COBRADA', 'Esta cuenta ya está cobrada: no admite cambios.');
+/** RN-10: una cuenta Cerrada o Anulada no admite cambios de importes. */
+export async function exigirAbierta(trx: Trx, c: { estado: string; cerrada_por: number | null; cerrada_en: Date | null }): Promise<void> {
+  if (c.estado === 'CERRADA') {
+    const quien = c.cerrada_por ? await trx.selectFrom('usuario').select('nombre').where('id', '=', c.cerrada_por).executeTakeFirst() : undefined;
+    throw new ErrorNegocio(
+      409,
+      'CUENTA_CERRADA',
+      `${quien ? primerNombre(quien.nombre) : 'Otra persona'} cerró esta cuenta${c.cerrada_en ? ` a las ${hora(c.cerrada_en)}` : ''}: ya no admite cambios.`,
+    );
+  }
   if (c.estado === 'ANULADA') throw new ErrorNegocio(409, 'CUENTA_ANULADA', 'Esta cuenta está anulada: no admite cambios.');
 }
 
-async function paraEntregar(db: Db, jornadaId: number, tipo: 'MESA' | 'BARRA'): Promise<CuentaParaEntregar[]> {
+export async function subirVersion(trx: Trx, cuentaId: number): Promise<void> {
+  await trx.updateTable('cuenta').set({ version: sql`version + 1` }).where('id', '=', cuentaId).execute();
+}
+
+// ---------------------------------------------------------------- Listado de mesas y barra (RF-SAL-02, 05 §7.1)
+
+async function paraEntregar(db: Db, jornadaId: number): Promise<CuentaParaEntregar[]> {
   const filas = await db
     .selectFrom('item')
     .innerJoin('cuenta', 'cuenta.id', 'item.cuenta_id')
+    .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
+    .select(['item.id', 'item.cantidad', 'item.nombre_producto', 'item.nombre_presentacion', 'item.presentacion_id', 'item.observacion', 'cuenta.id as cuentaId', 'cuenta.tipo', 'cuenta.cerrada_en', 'cuenta.nombre_amistoso', 'mesa.nombre as mesa'])
+    .where('cuenta.jornada_id', '=', jornadaId)
+    .where('cuenta.estado', '=', 'CERRADA')
+    .where('item.sector', '=', 'COCINA')
+    .where('item.estado', '=', 'LISTO')
+    .orderBy('cuenta.cerrada_en')
+    .orderBy('item.id')
+    .execute();
+  const varias = await variasPresentaciones(db, filas.map((f) => f.presentacion_id));
+  const cuentas = new Map<number, CuentaParaEntregar>();
+  for (const f of filas) {
+    let c = cuentas.get(f.cuentaId);
+    if (!c) {
+      c = { cuentaId: f.cuentaId, titulo: tituloCuenta(f), cerradaEn: f.cerrada_en!.toISOString(), items: [] };
+      cuentas.set(f.cuentaId, c);
+    }
+    c.items.push({ id: f.id, cantidad: f.cantidad, nombre: nombreItem(f.nombre_producto, f.nombre_presentacion, varias.has(f.presentacion_id)), observacion: f.observacion });
+  }
+  return [...cuentas.values()];
+}
+
+async function paraPrepararBarra(db: Db, jornadaId: number): Promise<BebidaParaPreparar[]> {
+  const filas = await db
+    .selectFrom('item')
+    .innerJoin('cuenta', 'cuenta.id', 'item.cuenta_id')
+    .innerJoin('pedido', 'pedido.id', 'item.pedido_id')
+    .innerJoin('usuario', 'usuario.id', 'pedido.usuario_id')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
     .select([
       'item.id',
@@ -68,56 +123,68 @@ async function paraEntregar(db: Db, jornadaId: number, tipo: 'MESA' | 'BARRA'): 
       'item.nombre_producto',
       'item.nombre_presentacion',
       'item.presentacion_id',
-      'item.sector',
       'item.observacion',
+      'item.pendiente_en',
       'cuenta.id as cuentaId',
-      'cuenta.cobrada_en',
+      'cuenta.tipo',
+      'cuenta.estado',
       'cuenta.nombre_amistoso',
       'mesa.nombre as mesa',
+      'usuario.nombre as usuario',
     ])
     .where('cuenta.jornada_id', '=', jornadaId)
-    .where('cuenta.estado', '=', 'COBRADA')
-    .where('cuenta.tipo', '=', tipo)
-    .where('item.estado', '=', 'LISTO')
-    .orderBy('cuenta.cobrada_en')
+    .where('cuenta.estado', 'in', ['ABIERTA', 'CERRADA'])
+    .where('item.sector', '=', 'BARRA')
+    .where('item.estado', '=', 'PENDIENTE')
+    .orderBy('item.pendiente_en')
     .orderBy('item.id')
     .execute();
-  const varias = await productosConVariasPresentaciones(db, filas.map((f) => f.presentacion_id));
-  const cuentas = new Map<number, CuentaParaEntregar>();
-  for (const f of filas) {
-    let c = cuentas.get(f.cuentaId);
-    if (!c) {
-      c = { cuentaId: f.cuentaId, titulo: tipo === 'MESA' ? `Mesa ${f.mesa ?? '—'}` : (f.nombre_amistoso ?? 'Barra'), cobradaEn: f.cobrada_en!.toISOString(), items: [] };
-      cuentas.set(f.cuentaId, c);
-    }
-    c.items.push({ id: f.id, cantidad: f.cantidad, nombre: nombreItem(f.nombre_producto, f.nombre_presentacion, varias.has(f.presentacion_id)), sector: f.sector, observacion: f.observacion });
-  }
-  return [...cuentas.values()];
+  const varias = await variasPresentaciones(db, filas.map((f) => f.presentacion_id));
+  return filas.map((f) => ({
+    id: f.id,
+    cuentaId: f.cuentaId,
+    titulo: tituloCuenta(f),
+    cantidad: f.cantidad,
+    nombre: nombreItem(f.nombre_producto, f.nombre_presentacion, varias.has(f.presentacion_id)),
+    observacion: f.observacion,
+    pidio: primerNombre(f.usuario),
+    pendienteEn: f.pendiente_en.toISOString(),
+    cerrada: f.estado === 'CERRADA',
+  }));
 }
 
-// ---------------------------------------------------------------- Listados (RF-SAL-02, RF-SAL-03)
-
-export async function listadoMesas(db: Db): Promise<ListadoMesas> {
+/** Una sola consulta para la pantalla de inicio del Mozo: mesas, barra y las dos franjas (05 §7.1). */
+export async function listadoSalon(db: Db): Promise<ListadoSalon> {
   const base = await datosConsulta(db);
   const sectores = await db.selectFrom('sector_salon').select(['id', 'nombre']).where('activo', '=', 1).orderBy('orden').execute();
   const mesas = await db.selectFrom('mesa').select(['id', 'nombre', 'sector_id']).where('activa', '=', 1).orderBy('orden').execute();
-  const abiertas = base.jornada
-    ? await db
-        .selectFrom('cuenta')
-        .leftJoin('item', 'item.cuenta_id', 'cuenta.id')
-        .select([
-          'cuenta.id',
-          'cuenta.mesa_id',
-          'cuenta.abierta_en',
-          total.as('total'),
-          sql<number>`COALESCE(SUM(item.estado = 'LISTO'), 0)`.as('listos'),
-        ])
-        .where('cuenta.jornada_id', '=', base.jornada.id)
-        .where('cuenta.estado', '=', 'ABIERTA')
-        .where('cuenta.tipo', '=', 'MESA')
-        .groupBy(['cuenta.id', 'cuenta.mesa_id', 'cuenta.abierta_en'])
-        .execute()
-    : [];
+  if (!base.jornada) {
+    return { ...base, sectores: sectores.map((s) => ({ id: s.id, nombre: s.nombre, mesas: mesas.filter((m) => m.sector_id === s.id).map((m) => ({ id: m.id, nombre: m.nombre, cuenta: null })) })), sinMesa: [], barra: [], paraPrepararBarra: [], paraEntregar: [] };
+  }
+  const abiertas = await db
+    .selectFrom('cuenta')
+    .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
+    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.mesa_id', 'cuenta.nombre_amistoso', 'cuenta.abierta_en', 'cuenta.pidio_cuenta', 'mesa.nombre as mesa'])
+    .where('cuenta.jornada_id', '=', base.jornada.id)
+    .where('cuenta.estado', '=', 'ABIERTA')
+    .orderBy('cuenta.abierta_en')
+    .execute();
+  const filas = await filasDeCuentas(db, abiertas.map((c) => c.id));
+  const resumen = (c: (typeof abiertas)[number]): CuentaResumen => {
+    const f = filas.get(c.id)!;
+    const vigentes = f.items.filter((i) => i.estado !== 'ANULADO');
+    return {
+      id: c.id,
+      titulo: tituloCuenta(c),
+      abiertaEn: c.abierta_en.toISOString(),
+      consumidoCentavos: f.dinero.consumidoCentavos,
+      saldoCentavos: f.dinero.saldoCentavos,
+      creditoCentavos: f.dinero.creditoCentavos,
+      itemsListos: vigentes.filter((i) => i.sector === 'COCINA' && i.estado === 'LISTO').length,
+      items: vigentes.reduce((s, i) => s + i.cantidad, 0),
+      pidioCuenta: c.pidio_cuenta === 1,
+    };
+  };
   return {
     ...base,
     sectores: sectores.map((s) => ({
@@ -126,57 +193,22 @@ export async function listadoMesas(db: Db): Promise<ListadoMesas> {
       mesas: mesas
         .filter((m) => m.sector_id === s.id)
         .map((m) => {
-          const c = abiertas.find((a) => a.mesa_id === m.id);
-          return {
-            id: m.id,
-            nombre: m.nombre,
-            cuenta: c ? { id: c.id, totalCentavos: Number(c.total), abiertaEn: c.abierta_en.toISOString(), itemsListos: Number(c.listos) } : null,
-          };
+          const c = abiertas.find((a) => a.tipo === 'MESA' && a.mesa_id === m.id);
+          return { id: m.id, nombre: m.nombre, cuenta: c ? resumen(c) : null };
         }),
     })),
-    paraEntregar: base.jornada ? await paraEntregar(db, base.jornada.id, 'MESA') : [],
-  };
-}
-
-export async function listadoBarra(db: Db): Promise<ListadoBarra> {
-  const base = await datosConsulta(db);
-  const cuentas = base.jornada
-    ? await db
-        .selectFrom('cuenta')
-        .leftJoin('item', 'item.cuenta_id', 'cuenta.id')
-        .select([
-          'cuenta.id',
-          'cuenta.nombre_amistoso',
-          'cuenta.abierta_en',
-          total.as('total'),
-          sql<number>`COALESCE(SUM(CASE WHEN item.estado <> 'ANULADO' THEN item.cantidad ELSE 0 END), 0)`.as('items'),
-          sql<number>`COALESCE(SUM(item.estado = 'LISTO'), 0)`.as('listos'),
-        ])
-        .where('cuenta.jornada_id', '=', base.jornada.id)
-        .where('cuenta.estado', '=', 'ABIERTA')
-        .where('cuenta.tipo', '=', 'BARRA')
-        .groupBy(['cuenta.id', 'cuenta.nombre_amistoso', 'cuenta.abierta_en'])
-        .orderBy('cuenta.abierta_en')
-        .execute()
-    : [];
-  return {
-    ...base,
-    cuentas: cuentas.map((c) => ({
-      id: c.id,
-      nombre: c.nombre_amistoso ?? '',
-      totalCentavos: Number(c.total),
-      abiertaEn: c.abierta_en.toISOString(),
-      items: Number(c.items),
-      itemsListos: Number(c.listos),
-    })),
-    paraEntregar: base.jornada ? await paraEntregar(db, base.jornada.id, 'BARRA') : [],
+    sinMesa: abiertas.filter((a) => a.tipo === 'MESA' && a.mesa_id === null).map(resumen),
+    barra: abiertas.filter((a) => a.tipo === 'BARRA').map(resumen),
+    paraPrepararBarra: await paraPrepararBarra(db, base.jornada.id),
+    paraEntregar: await paraEntregar(db, base.jornada.id),
   };
 }
 
 // ---------------------------------------------------------------- CU-09 Abrir cuenta
 
-const nombreRepetido = () =>
-  new ErrorNegocio(409, 'NOMBRE_REPETIDO', 'Ya hay una cuenta de barra abierta con ese nombre. Elegí otro.', { campo: 'nombre' });
+const nombreRepetido = () => new ErrorNegocio(409, 'NOMBRE_REPETIDO', 'Ya hay una cuenta de barra abierta con ese nombre. Elegí otro.', { campo: 'nombre' });
+
+const cuentaNueva = { estado: 'ABIERTA' as const, cerrada_en: null, cerrada_por: null, rol_cierre: null, anulada_en: null, anulada_por: null, motivo_anulacion: null };
 
 export async function abrirCuentaMesa(db: Db, autor: AutorRol, mesaId: number): Promise<number> {
   try {
@@ -186,7 +218,7 @@ export async function abrirCuentaMesa(db: Db, autor: AutorRol, mesaId: number): 
       if (!mesa || mesa.activa !== 1) throw noEncontrado('la mesa');
       const r = await trx
         .insertInto('cuenta')
-        .values({ jornada_id: j.id, tipo: 'MESA', mesa_id: mesaId, nombre_amistoso: null, estado: 'ABIERTA', abierta_en: new Date(), abierta_por: autor.usuarioId, cobrada_en: null, cobrada_por: null, rol_cobro: null, anulada_en: null, anulada_por: null, motivo_anulacion: null })
+        .values({ ...cuentaNueva, jornada_id: j.id, tipo: 'MESA', mesa_id: mesaId, nombre_amistoso: null, abierta_en: new Date(), abierta_por: autor.usuarioId })
         .executeTakeFirstOrThrow();
       const id = Number(r.insertId);
       await auditar(trx, autor, { operacion: 'APERTURA_CUENTA', entidad: 'cuenta', entidadId: id, despues: { tipo: 'MESA', mesa: mesa.nombre } });
@@ -199,14 +231,14 @@ export async function abrirCuentaMesa(db: Db, autor: AutorRol, mesaId: number): 
         .selectFrom('cuenta')
         .innerJoin('usuario', 'usuario.id', 'cuenta.abierta_por')
         .innerJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
-        .select(['cuenta.id', 'usuario.nombre', 'mesa.nombre as mesa', 'cuenta.abierta_en'])
+        .select(['cuenta.id', 'usuario.nombre', 'mesa.nombre as mesa'])
         .where('cuenta.mesa_id', '=', mesaId)
         .where('cuenta.estado', '=', 'ABIERTA')
         .executeTakeFirst();
       throw new ErrorNegocio(
         409,
         'MESA_OCUPADA',
-        otra ? `La mesa ${otra.mesa} ya está ocupada: ${otra.nombre.split(' ')[0]} abrió una cuenta recién.` : 'La mesa ya está ocupada.',
+        otra ? `La mesa ${otra.mesa} ya está ocupada: ${primerNombre(otra.nombre)} abrió una cuenta recién.` : 'La mesa ya está ocupada.',
         { cuentaId: otra?.id ?? null },
       );
     }
@@ -220,7 +252,7 @@ export async function abrirCuentaBarra(db: Db, autor: AutorRol, nombre: string):
       const j = await bloquearJornadaAbierta(trx);
       const r = await trx
         .insertInto('cuenta')
-        .values({ jornada_id: j.id, tipo: 'BARRA', mesa_id: null, nombre_amistoso: nombre, estado: 'ABIERTA', abierta_en: new Date(), abierta_por: autor.usuarioId, cobrada_en: null, cobrada_por: null, rol_cobro: null, anulada_en: null, anulada_por: null, motivo_anulacion: null })
+        .values({ ...cuentaNueva, jornada_id: j.id, tipo: 'BARRA', mesa_id: null, nombre_amistoso: nombre, abierta_en: new Date(), abierta_por: autor.usuarioId })
         .executeTakeFirstOrThrow();
       const id = Number(r.insertId);
       await auditar(trx, autor, { operacion: 'APERTURA_CUENTA', entidad: 'cuenta', entidadId: id, despues: { tipo: 'BARRA', nombre } });
@@ -238,7 +270,7 @@ export async function renombrarCuentaBarra(db: Db, autor: AutorRol, cuentaId: nu
     await db.transaction().execute(async (trx) => {
       const j = await bloquearJornadaAbierta(trx);
       const c = await bloquearCuenta(trx, cuentaId, j.id);
-      exigirAbierta(c);
+      await exigirAbierta(trx, c);
       if (c.tipo !== 'BARRA') throw new ErrorNegocio(422, 'NO_ES_BARRA', 'Solo las cuentas de barra tienen nombre.');
       if (c.nombre_amistoso === nombre) return;
       await trx.updateTable('cuenta').set({ nombre_amistoso: nombre }).where('id', '=', cuentaId).execute();
@@ -256,18 +288,22 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
   const base = await datosConsulta(db);
   const c = await db
     .selectFrom('cuenta')
-    .innerJoin('usuario', 'usuario.id', 'cuenta.abierta_por')
+    .innerJoin('usuario as abre', 'abre.id', 'cuenta.abierta_por')
+    .leftJoin('usuario as cierra', 'cierra.id', 'cuenta.cerrada_por')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
     .leftJoin('sector_salon', 'sector_salon.id', 'mesa.sector_id')
     .select([
       'cuenta.id',
       'cuenta.tipo',
+      'cuenta.mesa_id',
       'cuenta.nombre_amistoso',
       'cuenta.estado',
       'cuenta.version',
+      'cuenta.pidio_cuenta',
       'cuenta.abierta_en',
-      'cuenta.jornada_id',
-      'usuario.nombre as abiertaPor',
+      'cuenta.cerrada_en',
+      'abre.nombre as abiertaPor',
+      'cierra.nombre as cerradaPor',
       'mesa.nombre as mesa',
       'sector_salon.nombre as sector',
     ])
@@ -275,6 +311,7 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
     .executeTakeFirst();
   if (!c) throw noEncontrado('la cuenta');
 
+  const f = await filasDeCuenta(db, cuentaId);
   const pedidos = await db
     .selectFrom('pedido')
     .innerJoin('usuario', 'usuario.id', 'pedido.usuario_id')
@@ -282,43 +319,100 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
     .where('pedido.cuenta_id', '=', cuentaId)
     .orderBy('pedido.id')
     .execute();
-  const items = await db.selectFrom('item').selectAll().where('cuenta_id', '=', cuentaId).orderBy('id').execute();
-  const varias = await productosConVariasPresentaciones(db, items.map((i) => i.presentacion_id));
-  const aItem = (i: (typeof items)[number]): ItemCuenta => ({
-    id: i.id,
-    cantidad: i.cantidad,
-    nombreProducto: i.nombre_producto,
-    nombrePresentacion: i.nombre_presentacion,
-    conPresentacion: varias.has(i.presentacion_id),
-    precioUnitarioCentavos: i.precio_unitario_centavos,
-    sector: i.sector,
-    observacion: i.observacion,
-    estado: i.estado,
-  });
+  const varias = await variasPresentaciones(db, f.items.map((i) => i.presentacion_id));
+  const nombre = (i: Selectable<ItemTabla>) => nombreItem(i.nombre_producto, i.nombre_presentacion, varias.has(i.presentacion_id));
+  const usuarios = new Map(
+    (await db.selectFrom('usuario').select(['id', 'nombre']).execute()).map((u) => [u.id, primerNombre(u.nombre)] as const),
+  );
+  const numeroPago = new Map(f.pagos.map((p) => [p.id, p.numero]));
 
+  const items: ItemCuenta[] = f.items
+    .filter((i) => i.estado !== 'ANULADO')
+    .map((i) => {
+      const d = f.dinero.items.get(i.id)!;
+      const desc = f.descuentos.find((x) => x.item_id === i.id);
+      return {
+        id: i.id,
+        pedidoId: i.pedido_id,
+        cantidad: i.cantidad,
+        nombre: nombre(i),
+        precioUnitarioCentavos: i.precio_unitario_centavos,
+        sector: i.sector,
+        observacion: i.observacion,
+        estado: i.estado,
+        importeCentavos: d.importeCentavos,
+        aPagarCentavos: d.aPagarCentavos,
+        descuento: desc ? { id: desc.id, tipo: desc.tipo, valor: desc.valor, importeCentavos: desc.importe_centavos, aCuenta: desc.a_cuenta === 1, motivo: desc.motivo } : null,
+        pago: d.pagoId ? { id: d.pagoId, numero: numeroPago.get(d.pagoId)! } : null,
+      };
+    });
+
+  const nombresMedio = new Map((await db.selectFrom('medio_pago').select(['id', 'nombre']).execute()).map((m) => [m.id, m.nombre] as const));
   return {
     ...base,
     cuenta: {
       id: c.id,
       tipo: c.tipo,
-      titulo: c.tipo === 'MESA' ? `Mesa ${c.mesa ?? '—'}` : (c.nombre_amistoso ?? 'Barra'),
+      titulo: tituloCuenta(c),
       sector: c.tipo === 'MESA' ? c.sector : 'Barra',
       nombreAmistoso: c.nombre_amistoso,
       estado: c.estado,
       version: c.version,
+      pidioCuenta: c.pidio_cuenta === 1,
       abiertaEn: c.abierta_en.toISOString(),
       abiertaPor: c.abiertaPor,
-      totalCentavos: items.filter((i) => i.estado !== 'ANULADO').reduce((s, i) => s + i.cantidad * i.precio_unitario_centavos, 0),
+      cerradaEn: c.cerrada_en?.toISOString() ?? null,
+      cerradaPor: c.cerradaPor,
     },
-    pedidos: pedidos.map((p, n) => ({
-      id: p.id,
-      numero: n + 1,
-      confirmadoEn: p.confirmado_en.toISOString(),
-      usuario: p.nombre,
-      // Lo anulado no se muestra en la cuenta: no suma (RF-ATE-07) y queda en la auditoría.
-      items: items.filter((i) => i.pedido_id === p.id && i.estado !== 'ANULADO').map(aItem),
-    })),
-    cobro: c.estado === 'COBRADA' ? await resumenCobro(db, cuentaId) : null,
+    dinero: {
+      totalBrutoCentavos: f.dinero.totalBrutoCentavos,
+      subtotalCentavos: f.dinero.subtotalCentavos,
+      descuentoCuentaCentavos: f.dinero.descuentoCuentaCentavos,
+      consumidoCentavos: f.dinero.consumidoCentavos,
+      pagadoCentavos: f.dinero.pagadoCentavos,
+      creditoCentavos: f.dinero.creditoCentavos,
+      sinPagarCentavos: f.dinero.sinPagarCentavos,
+      saldoCentavos: f.dinero.saldoCentavos,
+      dineroSinDevolverCentavos: f.dinero.dineroSinDevolverCentavos,
+    },
+    pedidos: pedidos.map((p, n) => ({ id: p.id, numero: n + 1, confirmadoEn: p.confirmado_en.toISOString(), usuario: p.nombre })),
+    items,
+    anulados: f.items
+      .filter((i) => i.estado === 'ANULADO')
+      .map((i) => ({
+        id: i.id,
+        cantidad: i.cantidad,
+        nombre: nombre(i),
+        motivo: i.motivo_anulacion ?? '',
+        anuladoEn: i.anulado_en!.toISOString(),
+        usuario: usuarios.get(i.anulado_por ?? 0) ?? '',
+        estadoAlAnular: i.estado_al_anular,
+      })),
+    pagos: f.pagos
+      .filter((p) => p.anulado === 0)
+      .map((p) => ({
+        id: p.id,
+        numero: p.numero,
+        tipo: p.tipo,
+        importeCentavos: p.importe_centavos,
+        en: p.en.toISOString(),
+        usuario: usuarios.get(p.usuario_id) ?? '',
+        medios: p.medios
+          .filter((m) => m.anulado === 0)
+          .map((m) => ({
+            id: m.id,
+            tipo: m.tipo,
+            medioPagoId: m.medio_pago_id,
+            nombre: m.tipo === 'CREDITO' ? 'Crédito de la cuenta' : (nombresMedio.get(m.medio_pago_id!) ?? ''),
+            importeCentavos: m.importe_centavos,
+            recibidoCentavos: m.recibido_centavos,
+          })),
+        items: p.items.map((x) => {
+          const i = f.items.find((y) => y.id === x.item_id)!;
+          return { id: i.id, cantidad: i.cantidad, nombre: nombre(i), importeCentavos: x.importe_centavos };
+        }),
+      })),
+    devoluciones: f.devoluciones.map((d) => ({ id: d.id, origen: d.origen, importeCentavos: d.importe_centavos, en: d.en.toISOString(), usuario: usuarios.get(d.usuario_id) ?? '', motivo: d.motivo })),
   };
 }
 
@@ -368,20 +462,18 @@ export type ItemPedido = { presentacionId: number; cantidad: number; observacion
 
 /**
  * Confirma un pedido (CU-10, 05 §7.3). Es idempotente: si la clave ya se
- * registró (la respuesta anterior no llegó por la conexión), devuelve el mismo
- * pedido sin duplicarlo en barra y cocina. Congela precio, volumen y nombres
- * (RN-06, RN-13). Si un producto pasó a no disponible mientras se armaba el
- * borrador, rechaza todo el pedido con la lista de lo que hay que quitar (5a).
+ * registró, devuelve el mismo pedido sin duplicarlo. Congela precio, volumen
+ * y nombres (RN-06, RN-13). Las bebidas nacen Entregadas si se confirmó con
+ * "Ya entregado", o Pendientes en la franja "Para preparar en barra" (P-20).
  */
 export async function confirmarPedido(
   db: Db,
   autor: AutorRol,
   cuentaId: number,
-  clave: string,
-  items: ItemPedido[],
+  datos: { clave: string; yaEntregado: boolean; items: ItemPedido[] },
 ): Promise<{ pedidoId: number; nuevo: boolean }> {
   const existente = async () => {
-    const p = await db.selectFrom('pedido').select(['id', 'cuenta_id']).where('clave_idempotencia', '=', clave).executeTakeFirst();
+    const p = await db.selectFrom('pedido').select(['id', 'cuenta_id']).where('clave_idempotencia', '=', datos.clave).executeTakeFirst();
     if (p && p.cuenta_id !== cuentaId) throw new ErrorNegocio(409, 'CLAVE_USADA', 'Este pedido ya se confirmó en otra cuenta.');
     return p;
   };
@@ -392,9 +484,9 @@ export async function confirmarPedido(
     return await db.transaction().execute(async (trx) => {
       const j = await bloquearJornadaAbierta(trx);
       const c = await bloquearCuenta(trx, cuentaId, j.id);
-      exigirAbierta(c);
+      await exigirAbierta(trx, c);
 
-      const ids = [...new Set(items.map((i) => i.presentacionId))];
+      const ids = [...new Set(datos.items.map((i) => i.presentacionId))];
       const filas = await trx
         .selectFrom('presentacion')
         .innerJoin('producto', 'producto.id', 'presentacion.producto_id')
@@ -434,14 +526,15 @@ export async function confirmarPedido(
       const ahora = new Date();
       const r = await trx
         .insertInto('pedido')
-        .values({ cuenta_id: cuentaId, usuario_id: autor.usuarioId, rol_activo: autor.rolActivo, confirmado_en: ahora, clave_idempotencia: clave })
+        .values({ cuenta_id: cuentaId, usuario_id: autor.usuarioId, rol_activo: autor.rolActivo, confirmado_en: ahora, clave_idempotencia: datos.clave, ya_entregado: datos.yaEntregado ? 1 : 0 })
         .executeTakeFirstOrThrow();
       const pedidoId = Number(r.insertId);
       await trx
         .insertInto('item')
         .values(
-          items.map((i) => {
+          datos.items.map((i) => {
             const f = filas.find((x) => x.id === i.presentacionId)!;
+            const servida = f.sector === 'BARRA' && datos.yaEntregado;
             return {
               pedido_id: pedidoId,
               cuenta_id: cuentaId,
@@ -453,26 +546,25 @@ export async function confirmarPedido(
               nombre_presentacion: f.presentacion,
               sector: f.sector,
               observacion: i.observacion,
-              estado: 'PENDIENTE' as const,
+              estado: servida ? ('ENTREGADO' as const) : ('PENDIENTE' as const),
               pendiente_en: ahora,
-              preparacion_en: null,
-              listo_en: null,
-              entregado_en: null,
-              anulado_en: null,
-              anulado_por: null,
-              motivo_anulacion: null,
-              aviso_anulacion_descartado_en: null,
-              item_origen_id: null,
+              entregado_en: servida ? ahora : null,
+              entregado_por: servida ? autor.usuarioId : null,
             };
           }),
         )
         .execute();
+      // Un pedido nuevo cambia el saldo (decisión 12) y apaga "Pidió la cuenta".
       await trx.updateTable('cuenta').set({ version: sql`version + 1`, pidio_cuenta: 0 }).where('id', '=', cuentaId).execute();
       await auditar(trx, autor, {
         operacion: 'PEDIDO',
         entidad: 'pedido',
         entidadId: pedidoId,
-        despues: { cuenta_id: cuentaId, items: items.map((i) => ({ presentacion_id: i.presentacionId, cantidad: i.cantidad, observacion: i.observacion })) },
+        despues: {
+          cuenta_id: cuentaId,
+          ya_entregado: datos.yaEntregado,
+          items: datos.items.map((i) => ({ presentacion_id: i.presentacionId, cantidad: i.cantidad, observacion: i.observacion })),
+        },
       });
       return { pedidoId, nuevo: true };
     });
@@ -488,46 +580,75 @@ export async function confirmarPedido(
 
 // ---------------------------------------------------------------- Ítems
 
-async function bloquearItem(trx: Trx, itemId: number) {
-  const it = await trx.selectFrom('item').selectAll().where('id', '=', itemId).forUpdate().executeTakeFirst();
-  if (!it) throw noEncontrado('el ítem');
-  return it;
-}
-
-export function textoEstado(e: EstadoItem): string {
-  return { PENDIENTE: 'pendiente', EN_PREPARACION: 'en preparación', LISTO: 'listo', ENTREGADO: 'entregado', ANULADO: 'anulado' }[e];
+/**
+ * Separación de un ítem (05 §6.3): para pagar o anular *k* de sus *n*
+ * unidades, el ítem queda con *n − k* y se crea una fila hermana con *k*,
+ * mismos datos congelados, estado y horas. Si tiene descuento, se reparte en
+ * proporción a la cantidad (QA-37). Devuelve la hermana, que es la que se
+ * paga o se anula. El ítem tiene que estar bloqueado y sin pagar.
+ */
+export async function separarItem(trx: Trx, it: Selectable<ItemTabla>, k: number): Promise<Selectable<ItemTabla>> {
+  const n = it.cantidad;
+  const { id: _id, ...resto } = it;
+  await trx.updateTable('item').set({ cantidad: n - k }).where('id', '=', it.id).execute();
+  const r = await trx
+    .insertInto('item')
+    .values({ ...resto, cantidad: k, item_origen_id: it.id, item_raiz_id: it.item_raiz_id ?? it.id })
+    .executeTakeFirstOrThrow();
+  const hermanaId = Number(r.insertId);
+  const desc = await trx.selectFrom('descuento').selectAll().where('item_id', '=', it.id).where('anulado', '=', 0).forUpdate().executeTakeFirst();
+  if (desc) {
+    const parte = repartirDescuento({ tipo: desc.tipo, valor: desc.valor, importeCentavos: desc.importe_centavos }, it.precio_unitario_centavos, n, k);
+    await trx.updateTable('descuento').set({ importe_centavos: parte.restoCentavos }).where('id', '=', desc.id).execute();
+    const { id: _d, item_vigente: _iv, cuenta_vigente: _cv, ...datos } = desc;
+    await trx
+      .insertInto('descuento')
+      .values({ ...datos, item_id: hermanaId, importe_centavos: parte.separadaCentavos })
+      .execute();
+  }
+  return (await trx.selectFrom('item').selectAll().where('id', '=', hermanaId).executeTakeFirstOrThrow());
 }
 
 /**
- * CU-12: marca ítems como entregados. Un ítem Listo lo entrega cualquiera de
- * los roles que entregan. Uno que todavía no está Listo lo puede entregar
- * directamente solo quien lo prepara (el barman que sirve la pinta en la
- * barra, 03 §3) o el gerente. En una cuenta cobrada se puede (DV-01).
+ * CU-12: marca ítems como entregados.
+ * - Una bebida Pendiente de la franja "Para preparar en barra" la entrega
+ *   cualquier mozo. Si otro ya la entregó, `ITEM_YA_ENTREGADO` con quién y
+ *   cuándo (05 §7.2).
+ * - Un ítem de cocina se entrega cuando está Listo. Solo el gerente lo
+ *   entrega directo (decisión 13).
+ * En una cuenta cerrada se puede (DV-01).
  */
 export async function entregarItems(db: Db, autor: AutorRol, itemIds: number[]): Promise<number> {
   return db.transaction().execute(async (trx) => {
     const j = await bloquearJornadaAbierta(trx);
-    const items = await trx.selectFrom('item').selectAll().where('id', 'in', itemIds).orderBy('id').execute();
-    if (items.length !== itemIds.length) throw noEncontrado('alguno de los ítems');
-    const cuentas = [...new Set(items.map((i) => i.cuenta_id))].sort((a, b) => a - b);
-    for (const cuentaId of cuentas) {
+    const previos = await trx.selectFrom('item').select(['id', 'cuenta_id']).where('id', 'in', itemIds).execute();
+    if (previos.length !== itemIds.length) throw noEncontrado('alguno de los ítems');
+    for (const cuentaId of [...new Set(previos.map((i) => i.cuenta_id))].sort((a, b) => a - b)) {
       const c = await bloquearCuenta(trx, cuentaId, j.id);
       if (c.estado === 'ANULADA') throw new ErrorNegocio(409, 'CUENTA_ANULADA', 'Esta cuenta está anulada.');
     }
-    const vigentes = await trx.selectFrom('item').selectAll().where('id', 'in', itemIds).orderBy('id').forUpdate().execute();
-    const sectorPropio = sectorDeRol(autor.rolActivo);
+    const items = await trx.selectFrom('item').selectAll().where('id', 'in', itemIds).orderBy('id').forUpdate().execute();
     let entregados = 0;
-    for (const it of vigentes) {
-      if (it.estado === 'ENTREGADO') continue;
+    const ahora = new Date();
+    for (const it of items) {
       if (it.estado === 'ANULADO') throw new ErrorNegocio(409, 'ITEM_ANULADO', `${it.nombre_producto} se anuló: ya no hay que entregarlo.`);
-      const puedeDirecto = autor.rolActivo === 'GERENTE' || sectorPropio === it.sector;
-      if (it.estado !== 'LISTO' && !puedeDirecto) {
+      if (it.estado === 'ENTREGADO') {
+        if (itemIds.length === 1) {
+          const quien = it.entregado_por ? await trx.selectFrom('usuario').select('nombre').where('id', '=', it.entregado_por).executeTakeFirst() : undefined;
+          throw new ErrorNegocio(
+            409,
+            'ITEM_YA_ENTREGADO',
+            `${quien ? primerNombre(quien.nombre) : 'Otra persona'} ya la entregó${it.entregado_en ? ` a las ${hora(it.entregado_en)}` : ''}. No hace falta prepararla.`,
+          );
+        }
+        continue;
+      }
+      if (it.sector === 'COCINA' && it.estado !== 'LISTO' && autor.rolActivo !== 'GERENTE') {
         throw new ErrorNegocio(409, 'ITEM_NO_LISTO', `${it.nombre_producto} todavía está ${textoEstado(it.estado)}: se entrega cuando esté listo.`);
       }
-      const ahora = new Date();
       await trx
         .updateTable('item')
-        .set({ estado: 'ENTREGADO', entregado_en: ahora, ...(it.listo_en ? {} : { listo_en: ahora }) })
+        .set({ estado: 'ENTREGADO', entregado_en: ahora, entregado_por: autor.usuarioId, ...(it.sector === 'COCINA' && !it.listo_en ? { listo_en: ahora } : {}) })
         .where('id', '=', it.id)
         .execute();
       await auditar(trx, autor, { operacion: 'ENTREGA_ITEM', entidad: 'item', entidadId: it.id, antes: { estado: it.estado }, despues: { estado: 'ENTREGADO' } });
@@ -537,17 +658,21 @@ export async function entregarItems(db: Db, autor: AutorRol, itemIds: number[]):
   });
 }
 
-/** Los ítems listos de una cuenta ("Entregar todos" del detalle de cuenta). */
+/** Los ítems de cocina listos de una cuenta ("Entregar todos" del detalle de cuenta). */
 export async function itemsListosDeCuenta(db: Db, cuentaId: number): Promise<number[]> {
   const r = await db.selectFrom('item').select('id').where('cuenta_id', '=', cuentaId).where('estado', '=', 'LISTO').execute();
   return r.map((x) => x.id);
 }
 
 /**
- * CU-13: anula un ítem Pendiente o En preparación, con motivo (RN-08). Con
- * cantidad mayor que 1 se puede anular una parte (1b): el ítem queda con la
- * diferencia y se crea una fila hermana Anulada (05 §6.3). La anulación de
- * ítems Listos o Entregados (gerente, CU-13 1a) está fuera de esta versión.
+ * CU-13: anula un ítem, en cualquier estado (P-21), con motivo (RN-08). Con
+ * cantidad mayor que 1 se puede anular una parte (1b): se separa y se anula
+ * la hermana, con su parte del descuento (QA-37). El aviso a la cocina sale
+ * de `estado_al_anular` (QA-39). El descuento sin pagar de lo anulado se
+ * anula con él.
+ *
+ * Etapa A de la 2.0.0: un ítem pagado todavía no se anula (CU-13 3a llega
+ * con la etapa B).
  */
 export async function anularItem(db: Db, autor: AutorRol, itemId: number, cantidad: number, motivo: string): Promise<void> {
   await db.transaction().execute(async (trx) => {
@@ -555,33 +680,34 @@ export async function anularItem(db: Db, autor: AutorRol, itemId: number, cantid
     const previo = await trx.selectFrom('item').select('cuenta_id').where('id', '=', itemId).executeTakeFirst();
     if (!previo) throw noEncontrado('el ítem');
     const c = await bloquearCuenta(trx, previo.cuenta_id, j.id);
-    exigirAbierta(c);
-    const it = await bloquearItem(trx, itemId);
+    await exigirAbierta(trx, c);
+    const f = await filasDeCuenta(trx, c.id, { bloquear: true });
+    const it = f.items.find((i) => i.id === itemId)!;
     if (it.estado === 'ANULADO') throw new ErrorNegocio(409, 'ITEM_ANULADO', 'Este ítem ya está anulado.');
-    if (it.estado === 'LISTO' || it.estado === 'ENTREGADO') {
-      throw new ErrorNegocio(409, 'ITEM_YA_PREPARADO', `Ya está ${textoEstado(it.estado)}: solo el gerente puede anularlo, y eso llega en una versión posterior.`);
+    if (f.dinero.items.get(it.id)?.pagoId) {
+      throw new ErrorNegocio(409, 'ITEM_PAGADO', 'Este ítem ya está pagado. Anular un ítem pagado, con devolución o a cuenta, llega con la etapa B de la 2.0.0.');
     }
     if (cantidad > it.cantidad) throw new ErrorNegocio(422, 'CANTIDAD_INVALIDA', `Se pueden anular hasta ${it.cantidad}.`);
 
+    const anulado = cantidad === it.cantidad ? it : await separarItem(trx, it, cantidad);
     const ahora = new Date();
-    const anulacion = { estado: 'ANULADO' as const, anulado_en: ahora, anulado_por: autor.usuarioId, motivo_anulacion: motivo };
-    let anuladoId = it.id;
-    if (cantidad === it.cantidad) {
-      await trx.updateTable('item').set(anulacion).where('id', '=', it.id).execute();
-    } else {
-      await trx.updateTable('item').set({ cantidad: it.cantidad - cantidad }).where('id', '=', it.id).execute();
-      const { id: _id, ...resto } = it;
-      const r = await trx
-        .insertInto('item')
-        .values({ ...resto, cantidad, ...anulacion, aviso_anulacion_descartado_en: null, item_origen_id: it.id })
-        .executeTakeFirstOrThrow();
-      anuladoId = Number(r.insertId);
-    }
-    await trx.updateTable('cuenta').set({ version: sql`version + 1` }).where('id', '=', c.id).execute();
+    await trx
+      .updateTable('item')
+      .set({ estado: 'ANULADO', anulado_en: ahora, anulado_por: autor.usuarioId, motivo_anulacion: motivo, estado_al_anular: it.estado })
+      .where('id', '=', anulado.id)
+      .execute();
+    await trx
+      .updateTable('descuento')
+      .set({ anulado: 1, anulado_en: ahora, anulado_por: autor.usuarioId, motivo_anulacion: 'Ítem anulado' })
+      .where('item_id', '=', anulado.id)
+      .where('anulado', '=', 0)
+      .where('a_cuenta', '=', 0)
+      .execute();
+    await subirVersion(trx, c.id);
     await auditar(trx, autor, {
       operacion: 'ANULACION_ITEM',
       entidad: 'item',
-      entidadId: anuladoId,
+      entidadId: anulado.id,
       antes: { estado: it.estado, cantidad: it.cantidad },
       despues: { estado: 'ANULADO', cantidad_anulada: cantidad },
       motivo,

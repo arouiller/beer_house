@@ -84,9 +84,10 @@ export type UsuarioListado = {
   debeCambiarContrasena: boolean;
 };
 
-// ---------------------------------------------------------------- Operación de la noche (etapa 3)
+// ---------------------------------------------------------------- Operación de la noche (2.0.0)
 
 export type EstadoItem = 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO' | 'ENTREGADO' | 'ANULADO';
+export type EstadoCuenta = 'ABIERTA' | 'CERRADA' | 'ANULADA';
 
 /** Datos comunes de las consultas de las pantallas de operación (05 §7.1). */
 export type ConsultaOperacion = {
@@ -98,40 +99,97 @@ export type ConsultaOperacion = {
   jornada: { id: number; fecha: string } | null;
 };
 
-/** Ítem listo de una cuenta ya cobrada: franja "Para entregar" (RF-COM-11, P-18). */
-export type ItemParaEntregar = { id: number; cantidad: number; nombre: string; sector: 'BARRA' | 'COCINA'; observacion: string | null };
-export type CuentaParaEntregar = { cuentaId: number; titulo: string; cobradaEn: string; items: ItemParaEntregar[] };
+/** Lo que una cuenta abierta muestra en el listado (prototipos 3, Mesas). */
+export type CuentaResumen = {
+  id: number;
+  titulo: string;
+  abiertaEn: string;
+  consumidoCentavos: number;
+  saldoCentavos: number;
+  creditoCentavos: number;
+  /** Ítems de cocina listos para entregar. */
+  itemsListos: number;
+  /** Unidades vigentes. */
+  items: number;
+  pidioCuenta: boolean;
+};
 
-/** GET /api/mesas: listado de mesas por sector (RF-SAL-02). */
-export type ListadoMesas = ConsultaOperacion & {
-  sectores: {
-    id: number;
-    nombre: string;
-    mesas: { id: number; nombre: string; cuenta: { id: number; totalCentavos: number; abiertaEn: string; itemsListos: number } | null }[];
-  }[];
+/** Bebida pendiente de la franja "Para preparar en barra" (RF-COM-12, P-20). */
+export type BebidaParaPreparar = {
+  id: number;
+  cuentaId: number;
+  titulo: string;
+  cantidad: number;
+  nombre: string;
+  observacion: string | null;
+  pidio: string;
+  pendienteEn: string;
+  /** La cuenta ya se cerró: igual se prepara y se entrega (DV-01). */
+  cerrada: boolean;
+};
+
+/** Ítem listo de una cuenta ya cerrada: franja "Para entregar" (RF-COM-11, P-18). */
+export type ItemParaEntregar = { id: number; cantidad: number; nombre: string; observacion: string | null };
+export type CuentaParaEntregar = { cuentaId: number; titulo: string; cerradaEn: string; items: ItemParaEntregar[] };
+
+/** GET /api/salon: mesas y barra en una sola consulta, con las dos franjas (RF-SAL-02, 05 §7.1). */
+export type ListadoSalon = ConsultaOperacion & {
+  sectores: { id: number; nombre: string; mesas: { id: number; nombre: string; cuenta: CuentaResumen | null }[] }[];
+  /** Cuentas de mesa reabiertas cuya mesa estaba ocupada (CU-17, DV-09). */
+  sinMesa: CuentaResumen[];
+  barra: CuentaResumen[];
+  paraPrepararBarra: BebidaParaPreparar[];
   paraEntregar: CuentaParaEntregar[];
 };
 
-/** GET /api/cuentas-barra: cuentas de barra abiertas (RF-SAL-03). */
-export type ListadoBarra = ConsultaOperacion & {
-  cuentas: { id: number; nombre: string; totalCentavos: number; abiertaEn: string; items: number; itemsListos: number }[];
-  paraEntregar: CuentaParaEntregar[];
-};
+export type DescuentoItem = { id: number; tipo: 'PORCENTAJE' | 'IMPORTE'; valor: number; importeCentavos: number; aCuenta: boolean; motivo: string };
 
 export type ItemCuenta = {
   id: number;
+  pedidoId: number;
   cantidad: number;
-  nombreProducto: string;
-  nombrePresentacion: string;
-  /** El producto tenía más de una presentación al pedirse: se muestra su nombre. */
-  conPresentacion: boolean;
+  nombre: string;
   precioUnitarioCentavos: number;
   sector: 'BARRA' | 'COCINA';
   observacion: string | null;
   estado: EstadoItem;
+  importeCentavos: number;
+  /** Lo que falta pagar de este ítem: importe − descuento (no a cuenta). */
+  aPagarCentavos: number;
+  descuento: DescuentoItem | null;
+  /** Pago que lo cubre, con su número en la cuenta ("Pago 2"), o null si está sin pagar. */
+  pago: { id: number; numero: number } | null;
 };
 
-/** GET /api/cuentas/:id: detalle de cuenta (RF-ATE-06). */
+export type ItemAnulado = { id: number; cantidad: number; nombre: string; motivo: string; anuladoEn: string; usuario: string; estadoAlAnular: EstadoItem | null };
+
+export type PagoCuenta = {
+  id: number;
+  numero: number;
+  tipo: 'A_CUENTA' | 'CIERRE';
+  importeCentavos: number;
+  en: string;
+  usuario: string;
+  medios: { id: number; tipo: 'MEDIO' | 'CREDITO'; medioPagoId: number | null; nombre: string; importeCentavos: number; recibidoCentavos: number | null }[];
+  items: { id: number; cantidad: number; nombre: string; importeCentavos: number }[];
+};
+
+export type DevolucionCuenta = { id: number; origen: 'ANULACION_ITEM' | 'CREDITO_CIERRE' | 'EXCESO_DESCUENTO'; importeCentavos: number; en: string; usuario: string; motivo: string };
+
+/** Importes de una cuenta (RF-ATE-06), calculados con `src/shared/saldo.ts` (DA-24). */
+export type DineroCuentaApi = {
+  totalBrutoCentavos: number;
+  subtotalCentavos: number;
+  descuentoCuentaCentavos: number;
+  consumidoCentavos: number;
+  pagadoCentavos: number;
+  creditoCentavos: number;
+  sinPagarCentavos: number;
+  saldoCentavos: number;
+  dineroSinDevolverCentavos: number;
+};
+
+/** GET /api/cuentas/:id: detalle de cuenta (RF-ATE-06, prototipos 3, Cuenta). */
 export type DetalleCuenta = ConsultaOperacion & {
   cuenta: {
     id: number;
@@ -139,62 +197,22 @@ export type DetalleCuenta = ConsultaOperacion & {
     titulo: string;
     sector: string | null;
     nombreAmistoso: string | null;
-    estado: 'ABIERTA' | 'COBRADA' | 'ANULADA';
+    estado: EstadoCuenta;
+    /** Versión que manda el cierre (CU-22 6b). */
     version: number;
+    pidioCuenta: boolean;
     abiertaEn: string;
     abiertaPor: string;
-    totalCentavos: number;
+    cerradaEn: string | null;
+    cerradaPor: string | null;
   };
-  pedidos: { id: number; numero: number; confirmadoEn: string; usuario: string; items: ItemCuenta[] }[];
-  /** Cuenta cobrada: lo que se cobró (CU-16). */
-  cobro: ResumenCobro | null;
-};
-
-// ---------------------------------------------------------------- Cobro y caja (etapa 4)
-
-export type MedioPago = { id: number; nombre: string; esEfectivo: boolean };
-
-/** Descuento de cortesía (RF-COB-10): porcentaje en centésimos de punto (10000 = 100 %) o importe en centavos. */
-export type DescuentoCobro = { tipo: 'PORCENTAJE' | 'IMPORTE'; valor: number; motivo: string };
-
-/** POST /api/cuentas/:id/cobro (CU-16). Descuentos y pagos se confirman juntos, en un solo acto. */
-export type PedidoCobro = {
-  /** Versión de la cuenta que vio quien cobra: si cambió, el cobro se rechaza (CU-16 5b). */
-  version: number;
-  /** Ya confirmó que cobra con ítems sin entregar (RN-09). */
-  confirmaSinEntregar: boolean;
-  descuentosItem: (DescuentoCobro & { itemId: number })[];
-  descuentoCuenta: DescuentoCobro | null;
-  pagos: { medioPagoId: number; importeCentavos: number; recibidoCentavos: number | null }[];
-};
-
-export type ResumenCobro = {
-  titulo: string;
-  cobradaEn: string;
-  cobradaPor: string;
-  totalBrutoCentavos: number;
-  descuentosCentavos: number;
-  totalCentavos: number;
-  pagos: { medio: string; importeCentavos: number }[];
-  vueltoCentavos: number;
-};
-
-export type MovimientoCaja = { id: number; tipo: 'RETIRO' | 'GASTO'; importeCentavos: number; motivo: string; en: string; usuario: string; anulado: boolean; motivoAnulacion: string | null };
-
-/** GET /api/jornada/arqueo: lo esperado por medio para cerrar la jornada (CU-18). */
-export type DatosArqueo = {
-  jornada: { id: number; fecha: string };
-  medios: { medioPagoId: number; nombre: string; esEfectivo: boolean; esperadoCentavos: number }[];
-  /** Detalle del efectivo esperado: inicial + cobros en efectivo − movimientos. */
-  efectivo: { inicialCentavos: number; cobradoCentavos: number; movimientosCentavos: number };
-  cuentasAbiertas: { id: number; titulo: string; totalCentavos: number }[];
-};
-
-export type ResultadoCierre = {
-  fecha: string;
-  detalle: { medio: string; esperadoCentavos: number; contadoCentavos: number; diferenciaCentavos: number }[];
-  diferenciaTotalCentavos: number;
-  observacion: string | null;
+  dinero: DineroCuentaApi;
+  pedidos: { id: number; numero: number; confirmadoEn: string; usuario: string }[];
+  /** Ítems vigentes, en orden de pedido. */
+  items: ItemCuenta[];
+  anulados: ItemAnulado[];
+  pagos: PagoCuenta[];
+  devoluciones: DevolucionCuenta[];
 };
 
 /** GET /api/carta/pedido: la carta para tomar pedidos (CU-10). */
@@ -214,24 +232,71 @@ export type CartaPedido = {
   }[];
 };
 
-export type ItemComanda = { id: number; cantidad: number; nombre: string; observacion: string | null; estado: 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO' };
+/** Respuesta de POST /api/cuentas/:id/pedidos. */
+export type PedidoConfirmado = { pedidoId: number; repetido: boolean };
 
-/** GET /api/comandas/:sector (CU-11, RF-COM-02). */
-export type Comandas = ConsultaOperacion & {
-  sector: 'BARRA' | 'COCINA';
+/** Una línea de la comanda de cocina: las partes de un ítem en el mismo estado (QA-39). */
+export type LineaComanda = { ids: number[]; cantidad: number; nombre: string; observacion: string | null; estado: 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO' };
+
+/** GET /api/comandas/cocina (CU-11, RF-COM-02). Desde la 2.0.0 no hay comanda de barra (P-20). */
+export type ComandaCocina = ConsultaOperacion & {
   pedidos: {
     id: number;
     destino: string;
     numero: number;
     usuario: string;
     confirmadoEn: string;
-    /** La cuenta ya se cobró: se sigue preparando y entregando (DV-01). */
-    cobrada: boolean;
-    items: ItemComanda[];
+    /** La cuenta ya se cerró: se sigue preparando y entregando (DV-01). */
+    cerrada: boolean;
+    lineas: LineaComanda[];
   }[];
-  /** Ítems anulados del sector sin descartar el aviso (RF-COM-07). */
-  avisos: { id: number; texto: string; anuladoEn: string }[];
+  /** Ítems anulados sin descartar el aviso, salvo los que ya estaban entregados (RF-COM-07, QA-39). */
+  avisos: { id: number; destino: string; cantidad: number; nombre: string; motivo: string; usuario: string; anuladoEn: string; estadoPrevio: EstadoItem }[];
 };
+
+// ---------------------------------------------------------------- Pagos, cierre y caja (2.0.0)
+
+export type MedioPago = { id: number; nombre: string; esEfectivo: boolean };
+
+/** Medio de un pago: un medio de caja, o el crédito de la cuenta (RF-COB-02). */
+export type MedioEnviado = { tipo: 'MEDIO' | 'CREDITO'; medioPagoId: number | null; importeCentavos: number; recibidoCentavos: number | null };
+
+/** POST /api/cuentas/:id/pagos: pago a cuenta por ítems (CU-16). */
+export type PedidoPago = {
+  /** Idempotencia: si se corta la conexión, el reintento no duplica el pago. */
+  clave: string;
+  /** Cada ítem con las unidades que se pagan y lo que el usuario vio que faltaba pagar del ítem entero. */
+  items: { itemId: number; cantidad: number; aPagarVistoCentavos: number }[];
+  medios: MedioEnviado[];
+};
+
+export type PagoRegistrado = { pagoId: number; numero: number; importeCentavos: number; vueltoCentavos: number; repetido: boolean };
+
+/** POST /api/items/:id/descuento (RF-COB-10 a). */
+export type PedidoDescuentoItem = { tipo: 'PORCENTAJE' | 'IMPORTE'; valor: number; motivo: string };
+
+/** POST /api/cuentas/:id/cierre (CU-22). */
+export type PedidoCierre = {
+  clave: string;
+  version: number;
+  confirmaSinEntregar: boolean;
+  descuentoCuenta: { tipo: 'PORCENTAJE' | 'IMPORTE'; valor: number; motivo: string } | null;
+  medios: MedioEnviado[];
+};
+
+export type CierreRegistrado = {
+  titulo: string;
+  consumidoCentavos: number;
+  cobradoCentavos: number;
+  medios: { nombre: string; importeCentavos: number }[];
+  vueltoCentavos: number;
+  devueltoCentavos: number;
+  /** Ítems que siguen en la cocina o en la franja de barra (DV-01). */
+  sinEntregar: number;
+  repetido: boolean;
+};
+
+export type MovimientoCaja = { id: number; tipo: 'RETIRO' | 'GASTO'; importeCentavos: number; motivo: string; en: string; usuario: string; anulado: boolean; motivoAnulacion: string | null };
 
 /** GET /api/jornada: panel de la jornada (CU-08, RF-CAJ-03). */
 export type PanelJornada = ConsultaOperacion & {
@@ -240,10 +305,27 @@ export type PanelJornada = ConsultaOperacion & {
     abiertaEn: string;
     abiertaPor: string;
     efectivoEsperadoCentavos: number;
+    /** Pagos con medios de caja, de cuentas abiertas y cerradas. El crédito no es un medio de caja. */
     cobradoPorMedio: { medioPagoId: number; nombre: string; totalCentavos: number }[];
-    cuentasCobradas: number;
-    cuentasAbiertas: { id: number; titulo: string; tipo: 'MESA' | 'BARRA'; abiertaEn: string; totalCentavos: number }[];
-    /** Retiros y gastos de la jornada (CU-20), también los anulados. */
+    devueltoCentavos: number;
+    cuentasCerradas: number;
+    cuentasAbiertas: { id: number; titulo: string; tipo: 'MESA' | 'BARRA'; abiertaEn: string; consumidoCentavos: number; saldoCentavos: number }[];
     movimientos: MovimientoCaja[];
   } | null;
+};
+
+/** GET /api/jornada/arqueo: lo esperado por medio para cerrar la jornada (CU-18). */
+export type DatosArqueo = {
+  jornada: { id: number; fecha: string };
+  medios: { medioPagoId: number; nombre: string; esEfectivo: boolean; esperadoCentavos: number }[];
+  /** Efectivo esperado: inicial + cobrado en efectivo − devoluciones − movimientos. */
+  efectivo: { inicialCentavos: number; cobradoCentavos: number; devolucionesCentavos: number; movimientosCentavos: number };
+  cuentasAbiertas: { id: number; titulo: string; totalCentavos: number }[];
+};
+
+export type ResultadoCierre = {
+  fecha: string;
+  detalle: { medio: string; esperadoCentavos: number; contadoCentavos: number; diferenciaCentavos: number }[];
+  diferenciaTotalCentavos: number;
+  observacion: string | null;
 };

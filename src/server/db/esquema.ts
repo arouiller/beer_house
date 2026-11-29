@@ -1,7 +1,7 @@
 import type { ColumnType, Generated, GeneratedAlways } from 'kysely';
 
 /**
- * Tipos de las tablas, para Kysely (migraciones 0001 y 0002). Los TINYINT(1)
+ * Tipos de las tablas, para Kysely (migraciones 0001 a 0003). Los TINYINT(1)
  * llegan como 0 o 1. Las columnas generadas de 05 §6.2 no se escriben.
  */
 
@@ -38,6 +38,8 @@ export interface RolTabla {
   codigo: string;
   nombre: string;
   orden: number;
+  /** 2.0.0: BARMAN queda inactivo (P-19). */
+  activo: Generated<Bool>;
 }
 
 export interface UsuarioTabla {
@@ -172,14 +174,14 @@ export interface CuentaTabla {
   tipo: 'MESA' | 'BARRA';
   mesa_id: number | null;
   nombre_amistoso: string | null;
-  estado: 'ABIERTA' | 'COBRADA' | 'ANULADA';
+  estado: 'ABIERTA' | 'CERRADA' | 'ANULADA';
   version: Generated<number>;
   pidio_cuenta: Generated<Bool>;
   abierta_en: Date;
   abierta_por: number;
-  cobrada_en: Date | null;
-  cobrada_por: number | null;
-  rol_cobro: string | null;
+  cerrada_en: Date | null;
+  cerrada_por: number | null;
+  rol_cierre: string | null;
   anulada_en: Date | null;
   anulada_por: number | null;
   motivo_anulacion: string | null;
@@ -194,6 +196,7 @@ export interface PedidoTabla {
   rol_activo: string;
   confirmado_en: Date;
   clave_idempotencia: string;
+  ya_entregado: Generated<Bool>;
 }
 
 export type EstadoItem = 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO' | 'ENTREGADO' | 'ANULADO';
@@ -212,14 +215,18 @@ export interface ItemTabla {
   observacion: string | null;
   estado: EstadoItem;
   pendiente_en: Date;
-  preparacion_en: Date | null;
-  listo_en: Date | null;
-  entregado_en: Date | null;
-  anulado_en: Date | null;
-  anulado_por: number | null;
-  motivo_anulacion: string | null;
-  aviso_anulacion_descartado_en: Date | null;
-  item_origen_id: number | null;
+  preparacion_en: Generated<Date | null>;
+  listo_en: Generated<Date | null>;
+  entregado_en: Generated<Date | null>;
+  entregado_por: Generated<number | null>;
+  anulado_en: Generated<Date | null>;
+  anulado_por: Generated<number | null>;
+  motivo_anulacion: Generated<string | null>;
+  destino_anulacion: Generated<'DEVOLUCION' | 'CREDITO' | null>;
+  estado_al_anular: Generated<EstadoItem | null>;
+  aviso_anulacion_descartado_en: Generated<Date | null>;
+  item_origen_id: Generated<number | null>;
+  item_raiz_id: Generated<number | null>;
 }
 
 export interface DescuentoTabla {
@@ -229,31 +236,75 @@ export interface DescuentoTabla {
   tipo: 'PORCENTAJE' | 'IMPORTE';
   valor: number;
   importe_centavos: number;
+  a_cuenta: Generated<Bool>;
   motivo: string;
   usuario_id: number;
   rol_activo: string;
   en: Date;
   anulado: Generated<Bool>;
-  anulado_en: Date | null;
-  anulado_por: number | null;
-  motivo_anulacion: string | null;
+  anulado_en: Generated<Date | null>;
+  anulado_por: Generated<number | null>;
+  motivo_anulacion: Generated<string | null>;
   item_vigente: GeneratedAlways<number | null>;
   cuenta_vigente: GeneratedAlways<number | null>;
 }
 
+/** Acto de pago (05 §6.3): a cuenta, con la cuenta abierta, o el cobro del saldo al cerrarla. */
 export interface PagoTabla {
   id: Generated<number>;
   cuenta_id: number;
-  medio_pago_id: number;
+  tipo: 'A_CUENTA' | 'CIERRE';
   importe_centavos: number;
-  recibido_centavos: number | null;
+  clave_idempotencia: string | null;
   usuario_id: number;
   rol_activo: string;
   en: Date;
   anulado: Generated<Bool>;
-  anulado_en: Date | null;
-  anulado_por: number | null;
-  motivo_anulacion: string | null;
+  anulado_en: Generated<Date | null>;
+  anulado_por: Generated<number | null>;
+  motivo_anulacion: Generated<string | null>;
+  cierre_vigente: GeneratedAlways<number | null>;
+}
+
+export interface PagoMedioTabla {
+  id: Generated<number>;
+  pago_id: number;
+  tipo: 'MEDIO' | 'CREDITO';
+  medio_pago_id: number | null;
+  importe_centavos: number;
+  recibido_centavos: number | null;
+  anulado: Generated<Bool>;
+  anulado_en: Generated<Date | null>;
+  anulado_por: Generated<number | null>;
+  motivo_anulacion: Generated<string | null>;
+  medio_vigente: GeneratedAlways<number | null>;
+}
+
+export interface PagoItemTabla {
+  pago_id: number;
+  item_id: number;
+  importe_centavos: number;
+  anulado: Generated<Bool>;
+  item_vigente: GeneratedAlways<number | null>;
+}
+
+export type OrigenDevolucion = 'ANULACION_ITEM' | 'CREDITO_CIERRE' | 'EXCESO_DESCUENTO';
+
+export interface DevolucionTabla {
+  id: Generated<number>;
+  cuenta_id: number;
+  jornada_id: number;
+  importe_centavos: number;
+  origen: OrigenDevolucion;
+  item_id: number | null;
+  motivo: string;
+  usuario_id: number;
+  rol_activo: string;
+  en: Date;
+  anulado: Generated<Bool>;
+  anulado_en: Generated<Date | null>;
+  anulado_por: Generated<number | null>;
+  motivo_anulacion: Generated<string | null>;
 }
 
 export interface MovimientoCajaTabla {
@@ -304,6 +355,9 @@ export interface BaseDatos {
   item: ItemTabla;
   descuento: DescuentoTabla;
   pago: PagoTabla;
+  pago_medio: PagoMedioTabla;
+  pago_item: PagoItemTabla;
+  devolucion: DevolucionTabla;
   movimiento_caja: MovimientoCajaTabla;
   arqueo_detalle: ArqueoDetalleTabla;
 }

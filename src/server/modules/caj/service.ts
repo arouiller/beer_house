@@ -5,6 +5,7 @@ import type { Rol } from '../../../shared/permisos.js';
 import { auditar, type Autor } from '../../audit/auditoria.js';
 import type { BaseDatos } from '../../db/esquema.js';
 import { ErrorNegocio, esClaveDuplicada, noEncontrado } from '../../errores.js';
+import { filasDeCuentas } from '../cob/filas.js';
 
 type Db = Kysely<BaseDatos>;
 type Trx = Transaction<BaseDatos>;
@@ -94,30 +95,22 @@ export async function panelJornada(db: Db): Promise<PanelJornada> {
 
   const caja = await cajaDeJornada(db, jornadaId, j.efectivo_inicial_centavos);
 
-  const cobradas = await db
+  const cerradas = await db
     .selectFrom('cuenta')
     .select(sql<number>`COUNT(*)`.as('n'))
     .where('jornada_id', '=', jornadaId)
-    .where('estado', '=', 'COBRADA')
+    .where('estado', '=', 'CERRADA')
     .executeTakeFirstOrThrow();
 
   const abiertas = await db
     .selectFrom('cuenta')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
-    .leftJoin('item', (j) => j.onRef('item.cuenta_id', '=', 'cuenta.id').on('item.estado', '!=', 'ANULADO'))
-    .select([
-      'cuenta.id',
-      'cuenta.tipo',
-      'cuenta.nombre_amistoso',
-      'cuenta.abierta_en',
-      'mesa.nombre as mesa',
-      sql<number>`COALESCE(SUM(item.cantidad * item.precio_unitario_centavos), 0)`.as('total'),
-    ])
+    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.nombre_amistoso', 'cuenta.abierta_en', 'mesa.nombre as mesa'])
     .where('cuenta.jornada_id', '=', jornadaId)
     .where('cuenta.estado', '=', 'ABIERTA')
-    .groupBy(['cuenta.id', 'cuenta.tipo', 'cuenta.nombre_amistoso', 'cuenta.abierta_en', 'mesa.nombre'])
     .orderBy('cuenta.abierta_en')
     .execute();
+  const filas = await filasDeCuentas(db, abiertas.map((c) => c.id));
 
   return {
     ...base,
@@ -127,13 +120,15 @@ export async function panelJornada(db: Db): Promise<PanelJornada> {
       abiertaPor: j.nombre,
       efectivoEsperadoCentavos: caja.efectivoEsperado,
       cobradoPorMedio: caja.medios.map((m) => ({ medioPagoId: m.id, nombre: m.nombre, totalCentavos: m.cobrado })),
-      cuentasCobradas: Number(cobradas.n),
+      devueltoCentavos: caja.devoluciones,
+      cuentasCerradas: Number(cerradas.n),
       cuentasAbiertas: abiertas.map((c) => ({
         id: c.id,
         tipo: c.tipo,
-        titulo: c.tipo === 'MESA' ? `Mesa ${c.mesa ?? '—'}` : `${c.nombre_amistoso} (barra)`,
+        titulo: tituloCuentaCaja(c),
         abiertaEn: c.abierta_en.toISOString(),
-        totalCentavos: Number(c.total),
+        consumidoCentavos: filas.get(c.id)!.dinero.consumidoCentavos,
+        saldoCentavos: filas.get(c.id)!.dinero.saldoCentavos,
       })),
       movimientos: await movimientosDe(db, jornadaId),
     },
@@ -143,24 +138,33 @@ export async function panelJornada(db: Db): Promise<PanelJornada> {
 // ---------------------------------------------------------------- Caja de la jornada
 
 /**
- * Lo cobrado por medio de pago (pagos no anulados de cuentas cobradas, RN-18)
- * y el efectivo esperado: inicial + cobros en efectivo − retiros y gastos no
- * anulados (CU-18 paso 3, RF-CAJ-07).
+ * Caja de la jornada (05 §7.6, 04 §3): lo cobrado por medio sale de los
+ * `pago_medio` MEDIO vigentes de pagos vigentes, de cuentas abiertas y
+ * cerradas. El crédito de la cuenta no es un medio de caja. Efectivo esperado
+ * = inicial + cobrado en efectivo − devoluciones − retiros y gastos.
  */
 async function cajaDeJornada(db: Db | Trx, jornadaId: number, inicial: number) {
   const medios = await db.selectFrom('medio_pago').select(['id', 'nombre', 'es_efectivo']).where('activo', '=', 1).orderBy('orden').execute();
-  const pagos = await db
-    .selectFrom('pago')
+  const cobrado = await db
+    .selectFrom('pago_medio')
+    .innerJoin('pago', 'pago.id', 'pago_medio.pago_id')
     .innerJoin('cuenta', 'cuenta.id', 'pago.cuenta_id')
-    .select(['pago.medio_pago_id', sql<number>`SUM(pago.importe_centavos)`.as('total')])
+    .select(['pago_medio.medio_pago_id', sql<number>`SUM(pago_medio.importe_centavos)`.as('total')])
     .where('cuenta.jornada_id', '=', jornadaId)
-    .where('cuenta.estado', '=', 'COBRADA')
     .where('pago.anulado', '=', 0)
-    .groupBy('pago.medio_pago_id')
+    .where('pago_medio.anulado', '=', 0)
+    .where('pago_medio.tipo', '=', 'MEDIO')
+    .groupBy('pago_medio.medio_pago_id')
     .execute();
-  const cobradoDe = (id: number) => Number(pagos.find((p) => p.medio_pago_id === id)?.total ?? 0);
+  const cobradoDe = (id: number) => Number(cobrado.find((p) => p.medio_pago_id === id)?.total ?? 0);
   const mov = await db
     .selectFrom('movimiento_caja')
+    .select(sql<number>`COALESCE(SUM(importe_centavos), 0)`.as('total'))
+    .where('jornada_id', '=', jornadaId)
+    .where('anulado', '=', 0)
+    .executeTakeFirstOrThrow();
+  const dev = await db
+    .selectFrom('devolucion')
     .select(sql<number>`COALESCE(SUM(importe_centavos), 0)`.as('total'))
     .where('jornada_id', '=', jornadaId)
     .where('anulado', '=', 0)
@@ -168,7 +172,12 @@ async function cajaDeJornada(db: Db | Trx, jornadaId: number, inicial: number) {
   const lista = medios.map((m) => ({ id: m.id, nombre: m.nombre, esEfectivo: m.es_efectivo === 1, cobrado: cobradoDe(m.id) }));
   const cobradoEfectivo = lista.filter((m) => m.esEfectivo).reduce((s, m) => s + m.cobrado, 0);
   const movimientos = Number(mov.total);
-  return { medios: lista, cobradoEfectivo, movimientos, efectivoEsperado: inicial + cobradoEfectivo - movimientos };
+  const devoluciones = Number(dev.total);
+  return { medios: lista, cobradoEfectivo, movimientos, devoluciones, efectivoEsperado: inicial + cobradoEfectivo - devoluciones - movimientos };
+}
+
+function tituloCuentaCaja(c: { tipo: 'MESA' | 'BARRA'; mesa: string | null; nombre_amistoso: string | null }): string {
+  return c.tipo === 'MESA' ? (c.mesa ? `Mesa ${c.mesa}` : 'Sin mesa') : `${c.nombre_amistoso} (barra)`;
 }
 
 async function movimientosDe(db: Db, jornadaId: number): Promise<MovimientoCaja[]> {
@@ -265,23 +274,22 @@ export async function anularMovimiento(db: Db, autor: AutorRol, movimientoId: nu
 // ---------------------------------------------------------------- CU-18 Cerrar jornada con arqueo
 
 async function cuentasAbiertas(db: Db | Trx, jornadaId: number) {
-  const filas = await db
+  const abiertas = await db
     .selectFrom('cuenta')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
-    .leftJoin('item', (j) => j.onRef('item.cuenta_id', '=', 'cuenta.id').on('item.estado', '!=', 'ANULADO'))
-    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.nombre_amistoso', 'mesa.nombre as mesa', sql<number>`COALESCE(SUM(item.cantidad * item.precio_unitario_centavos), 0)`.as('total')])
+    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.nombre_amistoso', 'mesa.nombre as mesa'])
     .where('cuenta.jornada_id', '=', jornadaId)
     .where('cuenta.estado', '=', 'ABIERTA')
-    .groupBy(['cuenta.id', 'cuenta.tipo', 'cuenta.nombre_amistoso', 'mesa.nombre'])
     .orderBy('cuenta.abierta_en')
     .execute();
-  return filas.map((c) => ({ id: c.id, titulo: c.tipo === 'MESA' ? `Mesa ${c.mesa ?? '—'}` : `${c.nombre_amistoso} (barra)`, totalCentavos: Number(c.total) }));
+  const filas = await filasDeCuentas(db, abiertas.map((c) => c.id));
+  return abiertas.map((c) => ({ id: c.id, titulo: tituloCuentaCaja(c), totalCentavos: filas.get(c.id)!.dinero.saldoCentavos }));
 }
 
 async function arqueo(db: Db | Trx, jornadaId: number): Promise<DatosArqueo> {
   const j = await db.selectFrom('jornada').select(['id', 'fecha', 'efectivo_inicial_centavos']).where('id', '=', jornadaId).executeTakeFirstOrThrow();
   const caja = await cajaDeJornada(db, jornadaId, j.efectivo_inicial_centavos);
-  // El inicial y los movimientos van al primer medio en efectivo (en la carga inicial hay uno solo).
+  // El inicial, las devoluciones y los movimientos van al primer medio en efectivo (decisión 22).
   const primerEfectivo = caja.medios.find((m) => m.esEfectivo)?.id;
   return {
     jornada: { id: j.id, fecha: fechaTexto(j.fecha) },
@@ -289,9 +297,9 @@ async function arqueo(db: Db | Trx, jornadaId: number): Promise<DatosArqueo> {
       medioPagoId: m.id,
       nombre: m.nombre,
       esEfectivo: m.esEfectivo,
-      esperadoCentavos: m.id === primerEfectivo ? m.cobrado + j.efectivo_inicial_centavos - caja.movimientos : m.cobrado,
+      esperadoCentavos: m.id === primerEfectivo ? m.cobrado + j.efectivo_inicial_centavos - caja.devoluciones - caja.movimientos : m.cobrado,
     })),
-    efectivo: { inicialCentavos: j.efectivo_inicial_centavos, cobradoCentavos: caja.cobradoEfectivo, movimientosCentavos: caja.movimientos },
+    efectivo: { inicialCentavos: j.efectivo_inicial_centavos, cobradoCentavos: caja.cobradoEfectivo, devolucionesCentavos: caja.devoluciones, movimientosCentavos: caja.movimientos },
     cuentasAbiertas: await cuentasAbiertas(db, jornadaId),
   };
 }
@@ -322,7 +330,7 @@ export async function cerrarJornada(
       throw new ErrorNegocio(
         409,
         'HAY_CUENTAS_ABIERTAS',
-        `Hay ${n === 1 ? '1 cuenta abierta' : `${n} cuentas abiertas`}: ${a.cuentasAbiertas.map((c) => c.titulo).join(', ')}. Cobralas antes de cerrar.`,
+        `Hay ${n === 1 ? '1 cuenta abierta' : `${n} cuentas abiertas`}: ${a.cuentasAbiertas.map((c) => c.titulo).join(', ')}. Cerralas antes de cerrar la jornada.`,
         { cuentas: a.cuentasAbiertas },
       );
     }

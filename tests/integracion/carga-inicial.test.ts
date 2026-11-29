@@ -25,7 +25,8 @@ describe('carga inicial (RF-ACC-10, 04 §5, 05 DA-18)', () => {
     const roles = await db.selectFrom('usuario_rol').select('rol').execute();
     expect(roles.map((x) => x.rol)).toEqual(['GERENTE']);
 
-    expect((await db.selectFrom('rol').select('codigo').orderBy('orden').execute()).map((x) => x.codigo)).toEqual(['GERENTE', 'MOZO', 'BARMAN', 'COCINERO']);
+    // El rol Barman sigue en la tabla, inactivo (P-19, migración 0003).
+    expect((await db.selectFrom('rol').select(['codigo', 'activo']).orderBy('orden').execute()).map((x) => `${x.codigo}:${x.activo}`)).toEqual(['GERENTE:1', 'MOZO:1', 'BARMAN:0', 'COCINERO:1']);
     const medios = await db.selectFrom('medio_pago').select(['nombre', 'es_efectivo']).orderBy('orden').execute();
     expect(medios.map((m) => m.nombre)).toEqual(['Efectivo', 'Débito', 'QR', 'Mercado Pago', 'Transferencia']);
     expect(medios.filter((m) => m.es_efectivo === 1).map((m) => m.nombre)).toEqual(['Efectivo']);
@@ -85,7 +86,7 @@ describe('carga inicial (RF-ACC-10, 04 §5, 05 DA-18)', () => {
     const { configBasePrueba } = await import('../ayudas/db.js');
     db = crearDb(configBasePrueba());
     const r = await prepararBase(db, 'testing');
-    expect(r.migracionesAplicadas).toEqual(['0001_base', '0002_modelo']);
+    expect(r.migracionesAplicadas).toEqual(['0001_base', '0002_modelo', '0003_operatoria']);
     expect(r.cargaInicial).toBe('CARGADA');
     expect((await db.selectFrom('ambiente').select('nombre').executeTakeFirstOrThrow()).nombre).toBe('testing');
     expect(await db.selectFrom('categoria').select('id').execute()).toHaveLength(0);

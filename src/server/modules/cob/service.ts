@@ -1,26 +1,24 @@
-import type { Kysely, Transaction } from 'kysely';
-import type { MedioPago, PedidoCobro, ResumenCobro } from '../../../shared/api.js';
-import { calcularTotales, type Descuento } from '../../../shared/cobro.js';
+import type { Kysely, Selectable, Transaction } from 'kysely';
+import type { CierreRegistrado, MedioEnviado, MedioPago, PagoRegistrado, PedidoCierre, PedidoDescuentoItem, PedidoPago } from '../../../shared/api.js';
+import { importeDescuento } from '../../../shared/cobro.js';
 import { formatearImporte } from '../../../shared/importes.js';
-import type { Rol } from '../../../shared/permisos.js';
-import { auditar, type Autor } from '../../audit/auditoria.js';
-import type { BaseDatos } from '../../db/esquema.js';
-import { ErrorNegocio, esClaveDuplicada } from '../../errores.js';
-import { bloquearCuenta } from '../ate/service.js';
+import { calcularCierre, calcularDinero } from '../../../shared/saldo.js';
+import { auditar } from '../../audit/auditoria.js';
+import type { BaseDatos, ItemTabla } from '../../db/esquema.js';
+import { ErrorNegocio, esClaveDuplicada, noEncontrado } from '../../errores.js';
+import { bloquearCuenta, exigirAbierta, hora, nombreItem, primerNombre, separarItem, subirVersion, tituloCuenta, type AutorRol } from '../ate/service.js';
 import { bloquearJornadaAbierta } from '../caj/service.js';
+import { aFilasCuenta, filasDeCuenta, type FilasDeCuenta } from './filas.js';
 
 type Db = Kysely<BaseDatos>;
 type Trx = Transaction<BaseDatos>;
-type AutorRol = Autor & { usuarioId: number; rolActivo: Rol };
 
 /**
- * Cobro (módulo COB): CU-16 Cobrar cuenta, con descuentos de cortesía
- * (RF-COB-10, RN-16) y uno o varios medios de pago (RF-COB-03).
- *
- * Los descuentos se arman en la pantalla de cobro y se confirman junto con los
- * pagos, en una sola transacción: hasta confirmar se pueden cambiar o quitar
- * (CU-16 2b), y nunca queda un descuento sin su cobro. El servidor recalcula
- * todo con `src/shared/cobro.ts`, igual que la pantalla (05 §7.6).
+ * Pagos (módulo COB), versión 2.0.0 (05 §7.6): una cuenta se paga por ítem,
+ * en uno o más pagos a cuenta (CU-16), y se cierra aparte (CU-22). Cada
+ * operación es un solo request y una sola transacción que bloquea la jornada
+ * y la cuenta, calcula con `src/shared/saldo.ts` (DA-24) y, al final,
+ * verifica que el crédito no quede negativo. Todas suben `cuenta.version`.
  */
 
 export async function mediosPago(db: Db): Promise<MedioPago[]> {
@@ -28,194 +26,360 @@ export async function mediosPago(db: Db): Promise<MedioPago[]> {
   return filas.map((m) => ({ id: m.id, nombre: m.nombre, esEfectivo: m.es_efectivo === 1 }));
 }
 
-function titulo(c: { tipo: 'MESA' | 'BARRA'; mesa: string | null; nombre_amistoso: string | null }): string {
-  return c.tipo === 'MESA' ? `Mesa ${c.mesa ?? '—'}` : (c.nombre_amistoso ?? 'Barra');
+/** Cuenta abierta, bloqueada en el orden de 05 §7.2, con sus filas de dinero. */
+async function cuentaParaOperar(trx: Trx, cuentaId: number) {
+  const j = await bloquearJornadaAbierta(trx);
+  const c = await bloquearCuenta(trx, cuentaId, j.id);
+  await exigirAbierta(trx, c);
+  return { j, c, f: await filasDeCuenta(trx, cuentaId, { bloquear: true }) };
 }
 
-/** Lo que se cobró de una cuenta cobrada: pagos y descuentos no anulados (RN-18). */
-export async function resumenCobro(db: Db | Trx, cuentaId: number): Promise<ResumenCobro | null> {
-  const c = await db
-    .selectFrom('cuenta')
-    .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
-    .leftJoin('usuario', 'usuario.id', 'cuenta.cobrada_por')
-    .select(['cuenta.tipo', 'cuenta.estado', 'cuenta.nombre_amistoso', 'cuenta.cobrada_en', 'mesa.nombre as mesa', 'usuario.nombre as cobradaPor'])
-    .where('cuenta.id', '=', cuentaId)
-    .executeTakeFirst();
-  if (!c || c.estado !== 'COBRADA' || !c.cobrada_en) return null;
-  const pagos = await db
-    .selectFrom('pago')
-    .innerJoin('medio_pago', 'medio_pago.id', 'pago.medio_pago_id')
-    .select(['medio_pago.nombre', 'pago.importe_centavos', 'pago.recibido_centavos'])
-    .where('pago.cuenta_id', '=', cuentaId)
-    .where('pago.anulado', '=', 0)
-    .orderBy('pago.id')
+/** Al final de toda operación con dinero: el crédito nunca queda negativo (DA-24). */
+async function verificarCredito(trx: Trx, cuentaId: number): Promise<FilasDeCuenta> {
+  const f = await filasDeCuenta(trx, cuentaId);
+  if (f.dinero.creditoCentavos < 0) throw new Error(`La cuenta ${cuentaId} quedaría con crédito negativo: se revierte.`);
+  return f;
+}
+
+type MedioValidado = { tipo: 'MEDIO' | 'CREDITO'; medio_pago_id: number | null; nombre: string; importe_centavos: number; recibido_centavos: number | null };
+
+/**
+ * Los medios de un pago (RF-COB-02 a 04): suman el importe, cada uno una
+ * vez, el crédito no supera el disponible y lo recibido va solo en efectivo.
+ */
+async function validarMedios(trx: Trx, medios: MedioEnviado[], importe: number, creditoDisponible: number): Promise<{ filas: MedioValidado[]; vuelto: number }> {
+  const activos = await trx.selectFrom('medio_pago').select(['id', 'nombre', 'es_efectivo']).where('activo', '=', 1).execute();
+  const vistos = new Set<number>();
+  const filas: MedioValidado[] = [];
+  for (const m of medios) {
+    if (m.tipo === 'CREDITO') {
+      if (vistos.has(0)) throw new ErrorNegocio(400, 'MEDIO_REPETIDO', 'Cada medio va una sola vez en un pago.');
+      vistos.add(0);
+      filas.push({ tipo: 'CREDITO', medio_pago_id: null, nombre: 'Crédito de la cuenta', importe_centavos: m.importeCentavos, recibido_centavos: null });
+      continue;
+    }
+    const medio = activos.find((x) => x.id === m.medioPagoId);
+    if (!medio) throw new ErrorNegocio(400, 'MEDIO_INVALIDO', 'Ese medio de pago no está disponible.');
+    if (vistos.has(medio.id)) throw new ErrorNegocio(400, 'MEDIO_REPETIDO', 'Cada medio va una sola vez en un pago.');
+    vistos.add(medio.id);
+    if (m.recibidoCentavos != null) {
+      if (medio.es_efectivo !== 1) throw new ErrorNegocio(400, 'RECIBIDO_INVALIDO', 'Lo recibido se indica solo para el efectivo.');
+      if (m.recibidoCentavos < m.importeCentavos) throw new ErrorNegocio(400, 'RECIBIDO_INSUFICIENTE', 'Lo recibido es menos que el importe en efectivo.');
+    }
+    filas.push({ tipo: 'MEDIO', medio_pago_id: medio.id, nombre: medio.nombre, importe_centavos: m.importeCentavos, recibido_centavos: m.recibidoCentavos });
+  }
+  const suma = filas.reduce((s, m) => s + m.importe_centavos, 0);
+  if (suma !== importe) {
+    throw new ErrorNegocio(400, 'PAGOS_NO_SUMAN', `Los medios suman ${formatearImporte(suma)} y hay que cobrar ${formatearImporte(importe)}.`, { importeCentavos: importe });
+  }
+  const credito = filas.filter((m) => m.tipo === 'CREDITO').reduce((s, m) => s + m.importe_centavos, 0);
+  if (credito > creditoDisponible) {
+    throw new ErrorNegocio(409, 'CREDITO_INSUFICIENTE', `La cuenta tiene ${formatearImporte(creditoDisponible)} de crédito: no se puede usar más.`, { creditoCentavos: creditoDisponible });
+  }
+  return { filas, vuelto: filas.reduce((s, m) => s + (m.recibido_centavos != null ? m.recibido_centavos - m.importe_centavos : 0), 0) };
+}
+
+async function insertarMedios(trx: Trx, pagoId: number, filas: MedioValidado[]): Promise<void> {
+  if (filas.length === 0) return;
+  await trx
+    .insertInto('pago_medio')
+    .values(filas.map((m) => ({ pago_id: pagoId, tipo: m.tipo, medio_pago_id: m.medio_pago_id, importe_centavos: m.importe_centavos, recibido_centavos: m.recibido_centavos })))
     .execute();
-  const descuentos = await db.selectFrom('descuento').select('importe_centavos').where('cuenta_id', '=', cuentaId).where('anulado', '=', 0).execute();
-  const bruto = await db
-    .selectFrom('item')
-    .select(['cantidad', 'precio_unitario_centavos'])
-    .where('cuenta_id', '=', cuentaId)
-    .where('estado', '!=', 'ANULADO')
-    .execute();
-  const totalBruto = bruto.reduce((s, i) => s + i.cantidad * i.precio_unitario_centavos, 0);
-  const desc = descuentos.reduce((s, d) => s + d.importe_centavos, 0);
-  return {
-    titulo: titulo(c),
-    cobradaEn: c.cobrada_en.toISOString(),
-    cobradaPor: c.cobradaPor ?? '',
-    totalBrutoCentavos: totalBruto,
-    descuentosCentavos: desc,
-    totalCentavos: totalBruto - desc,
-    pagos: pagos.map((p) => ({ medio: p.nombre, importeCentavos: p.importe_centavos })),
-    vueltoCentavos: pagos.reduce((s, p) => s + (p.recibido_centavos != null ? p.recibido_centavos - p.importe_centavos : 0), 0),
-  };
 }
 
-function aDescuento(d: { tipo: 'PORCENTAJE' | 'IMPORTE'; valor: number }): Descuento {
-  return { tipo: d.tipo, valor: d.valor };
+const nombreDe = (i: Selectable<ItemTabla>) => nombreItem(i.nombre_producto, i.nombre_presentacion, false);
+
+// ---------------------------------------------------------------- Descuento por ítem (RF-COB-10 a)
+
+/**
+ * Se registra en el momento, con la cuenta abierta. Sobre un ítem sin pagar,
+ * reduce lo que falta pagar. Sobre uno ya pagado, queda a cuenta y su importe
+ * pasa al crédito. Como máximo uno por ítem (RN-16).
+ */
+export async function aplicarDescuentoItem(db: Db, autor: AutorRol, itemId: number, d: PedidoDescuentoItem): Promise<void> {
+  try {
+    await db.transaction().execute(async (trx) => {
+      const previo = await trx.selectFrom('item').select('cuenta_id').where('id', '=', itemId).executeTakeFirst();
+      if (!previo) throw noEncontrado('el ítem');
+      const { c, f } = await cuentaParaOperar(trx, previo.cuenta_id);
+      const it = f.items.find((i) => i.id === itemId)!;
+      if (it.estado === 'ANULADO') throw new ErrorNegocio(409, 'ITEM_ANULADO', 'Este ítem está anulado.');
+      if (f.descuentos.some((x) => x.item_id === itemId)) throw new ErrorNegocio(409, 'DESCUENTO_EXISTENTE', 'Este ítem ya tiene un descuento. Cada ítem admite uno solo.');
+      const dinero = f.dinero.items.get(itemId)!;
+      const aCuenta = dinero.pagoId !== null;
+      const r = importeDescuento(dinero.importeCentavos, { tipo: d.tipo, valor: d.valor });
+      if (r.superaBase) throw new ErrorNegocio(422, 'DESCUENTO_SUPERA_BASE', `El descuento supera el importe del ítem (${formatearImporte(dinero.importeCentavos)}).`);
+      await trx
+        .insertInto('descuento')
+        .values({ cuenta_id: c.id, item_id: itemId, tipo: d.tipo, valor: d.valor, importe_centavos: r.importeCentavos, a_cuenta: aCuenta ? 1 : 0, motivo: d.motivo, usuario_id: autor.usuarioId, rol_activo: autor.rolActivo, en: new Date() })
+        .execute();
+      await subirVersion(trx, c.id);
+      await auditar(trx, autor, {
+        operacion: 'DESCUENTO_ITEM',
+        entidad: 'item',
+        entidadId: itemId,
+        despues: { tipo: d.tipo, valor: d.valor, importe_centavos: r.importeCentavos, a_cuenta: aCuenta },
+        motivo: d.motivo,
+      });
+      await verificarCredito(trx, c.id);
+    });
+  } catch (e) {
+    if (esClaveDuplicada(e, 'descuento_item_vigente')) throw new ErrorNegocio(409, 'DESCUENTO_EXISTENTE', 'Este ítem ya tiene un descuento. Cada ítem admite uno solo.');
+    throw e;
+  }
 }
 
-/** CU-16: cobra la cuenta, con sus descuentos y pagos, en un solo acto. */
-export async function cobrarCuenta(db: Db, autor: AutorRol, cuentaId: number, p: PedidoCobro): Promise<ResumenCobro> {
+/** Quitar el descuento de un ítem que sigue sin pagar (RF-COB-10 a). El de uno pagado, a cuenta, ya no se quita. */
+export async function quitarDescuentoItem(db: Db, autor: AutorRol, itemId: number): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    const previo = await trx.selectFrom('item').select('cuenta_id').where('id', '=', itemId).executeTakeFirst();
+    if (!previo) throw noEncontrado('el ítem');
+    const { c, f } = await cuentaParaOperar(trx, previo.cuenta_id);
+    const desc = f.descuentos.find((x) => x.item_id === itemId);
+    if (!desc) throw new ErrorNegocio(409, 'SIN_DESCUENTO', 'Este ítem ya no tiene descuento.');
+    if (desc.a_cuenta === 1 || f.dinero.items.get(itemId)?.pagoId) throw new ErrorNegocio(409, 'DESCUENTO_PAGADO', 'El ítem ya está pagado: su descuento no se quita.');
+    await trx.updateTable('descuento').set({ anulado: 1, anulado_en: new Date(), anulado_por: autor.usuarioId, motivo_anulacion: 'Quitado antes de pagar' }).where('id', '=', desc.id).execute();
+    await subirVersion(trx, c.id);
+    await auditar(trx, autor, { operacion: 'QUITA_DESCUENTO_ITEM', entidad: 'item', entidadId: itemId, antes: { importe_centavos: desc.importe_centavos }, despues: null });
+  });
+}
+
+// ---------------------------------------------------------------- CU-16 Registrar un pago a cuenta
+
+async function pagoRepetido(db: Db | Trx, clave: string, cuentaId: number): Promise<PagoRegistrado | null> {
+  const p = await db.selectFrom('pago').select(['id', 'cuenta_id', 'importe_centavos']).where('clave_idempotencia', '=', clave).executeTakeFirst();
+  if (!p) return null;
+  if (p.cuenta_id !== cuentaId) throw new ErrorNegocio(409, 'CLAVE_USADA', 'Este pago ya se registró en otra cuenta.');
+  const f = await filasDeCuenta(db, cuentaId);
+  const pago = f.pagos.find((x) => x.id === p.id)!;
+  const vuelto = pago.medios.reduce((s, m) => s + (m.recibido_centavos != null ? m.recibido_centavos - m.importe_centavos : 0), 0);
+  return { pagoId: p.id, numero: pago.numero, importeCentavos: p.importe_centavos, vueltoCentavos: vuelto, repetido: true };
+}
+
+/**
+ * CU-16 (05 §7.6): paga ítems elegidos, enteros o en parte, con uno o más
+ * medios y el crédito de la cuenta. No compara la versión de la cuenta, porque
+ * otro mozo puede estar cargando un pedido en la misma mesa: compara sus
+ * propios ítems (05 §7.2). Es idempotente por la clave (DV-12).
+ */
+export async function registrarPago(db: Db, autor: AutorRol, cuentaId: number, p: PedidoPago): Promise<PagoRegistrado> {
+  const previo = await pagoRepetido(db, p.clave, cuentaId);
+  if (previo) return previo;
+  try {
+    return await db.transaction().execute(async (trx) => {
+      const { c, f } = await cuentaParaOperar(trx, cuentaId);
+      if (new Set(p.items.map((i) => i.itemId)).size !== p.items.length) throw new ErrorNegocio(400, 'ITEM_REPETIDO', 'Cada ítem va una sola vez en un pago.');
+
+      // 7a: cada ítem tiene que seguir sin pagar, no anulado y con el importe que vio el usuario.
+      const cambios: string[] = [];
+      for (const pedido of p.items) {
+        const it = f.items.find((i) => i.id === pedido.itemId);
+        const d = it ? f.dinero.items.get(it.id) : undefined;
+        if (!it || !d) {
+          cambios.push('Un ítem ya no está en la cuenta');
+          continue;
+        }
+        if (it.estado === 'ANULADO') cambios.push(`${it.cantidad} × ${nombreDe(it)} se anuló`);
+        else if (d.pagoId) {
+          const otro = f.pagos.find((x) => x.id === d.pagoId)!;
+          const quien = await trx.selectFrom('usuario').select('nombre').where('id', '=', otro.usuario_id).executeTakeFirst();
+          cambios.push(`${quien ? primerNombre(quien.nombre) : 'Otra persona'} ya cobró ${it.cantidad} × ${nombreDe(it)} a las ${hora(otro.en)}`);
+        } else if (d.aPagarCentavos !== pedido.aPagarVistoCentavos) cambios.push(`${nombreDe(it)} cambió de importe: ahora debe ${formatearImporte(d.aPagarCentavos)}`);
+        else if (pedido.cantidad > it.cantidad) cambios.push(`De ${nombreDe(it)} quedan ${it.cantidad} sin pagar`);
+      }
+      if (cambios.length > 0) {
+        throw new ErrorNegocio(409, 'PAGO_CAMBIO', `${cambios.join('. ')}. No se registró el pago: elegí otra vez.`, {
+          sinPagar: f.items.filter((i) => i.estado !== 'ANULADO' && !f.dinero.items.get(i.id)?.pagoId).map((i) => i.id),
+        });
+      }
+
+      // Separa lo que se paga en parte (05 §6.3) y calcula lo que se paga por cada ítem.
+      const pagados: { item: Selectable<ItemTabla>; importe: number }[] = [];
+      for (const pedido of p.items) {
+        const it = f.items.find((i) => i.id === pedido.itemId)!;
+        const parte = pedido.cantidad < it.cantidad ? await separarItem(trx, it, pedido.cantidad) : it;
+        const desc = await trx.selectFrom('descuento').select('importe_centavos').where('item_id', '=', parte.id).where('anulado', '=', 0).where('a_cuenta', '=', 0).executeTakeFirst();
+        pagados.push({ item: parte, importe: parte.cantidad * parte.precio_unitario_centavos - (desc?.importe_centavos ?? 0) });
+      }
+      const importe = pagados.reduce((s, x) => s + x.importe, 0);
+      // DV-08: lo invitado al 100 % no se paga a cuenta; lo cubre el cierre.
+      if (importe <= 0) throw new ErrorNegocio(422, 'PAGO_SIN_IMPORTE', 'Lo elegido no tiene nada para cobrar: lo invitado se cubre al cerrar la cuenta.');
+
+      const { filas: medios, vuelto } = await validarMedios(trx, p.medios, importe, f.dinero.creditoCentavos);
+      const r = await trx
+        .insertInto('pago')
+        .values({ cuenta_id: c.id, tipo: 'A_CUENTA', importe_centavos: importe, clave_idempotencia: p.clave, usuario_id: autor.usuarioId, rol_activo: autor.rolActivo, en: new Date() })
+        .executeTakeFirstOrThrow();
+      const pagoId = Number(r.insertId);
+      await trx
+        .insertInto('pago_item')
+        .values(pagados.map((x) => ({ pago_id: pagoId, item_id: x.item.id, importe_centavos: x.importe })))
+        .execute();
+      await insertarMedios(trx, pagoId, medios);
+      await subirVersion(trx, c.id);
+      await auditar(trx, autor, {
+        operacion: 'PAGO',
+        entidad: 'pago',
+        entidadId: pagoId,
+        despues: {
+          cuenta_id: c.id,
+          importe_centavos: importe,
+          items: pagados.map((x) => ({ item_id: x.item.id, cantidad: x.item.cantidad, importe_centavos: x.importe })),
+          medios: medios.map((m) => ({ medio: m.nombre, importe_centavos: m.importe_centavos })),
+        },
+      });
+      const despues = await verificarCredito(trx, c.id);
+      return { pagoId, numero: despues.pagos.find((x) => x.id === pagoId)!.numero, importeCentavos: importe, vueltoCentavos: vuelto, repetido: false };
+    });
+  } catch (e) {
+    if (esClaveDuplicada(e, 'pago_clave')) {
+      const repetido = await pagoRepetido(db, p.clave, cuentaId);
+      if (repetido) return repetido;
+    }
+    // Última barrera: dos pagos del mismo ítem a la vez (05 §6.2).
+    if (esClaveDuplicada(e, 'pago_item_vigente')) throw new ErrorNegocio(409, 'PAGO_CAMBIO', 'Otra persona pagó alguno de esos ítems recién. No se registró el pago: elegí otra vez.');
+    throw e;
+  }
+}
+
+// ---------------------------------------------------------------- CU-22 Cerrar cuenta
+
+/**
+ * CU-22 (05 §7.6): descuento sobre la cuenta, cobro del saldo con un pago de
+ * CIERRE que cubre los ítems sin pagar, devolución en efectivo del crédito sin
+ * usar y del exceso del descuento, y la cuenta pasa a Cerrada. Compara la
+ * versión que vio el usuario (6b). Ninguna cuenta queda con crédito (RN-21).
+ */
+export async function cerrarCuenta(db: Db, autor: AutorRol, cuentaId: number, p: PedidoCierre): Promise<CierreRegistrado> {
   try {
     return await db.transaction().execute(async (trx) => {
       const j = await bloquearJornadaAbierta(trx);
       const c = await bloquearCuenta(trx, cuentaId, j.id);
-
-      // 5a: otro ya la cobró (RNF-08, FA-DESACT).
-      if (c.estado === 'COBRADA') {
-        const quien = c.cobrada_por ? await trx.selectFrom('usuario').select('nombre').where('id', '=', c.cobrada_por).executeTakeFirst() : undefined;
-        const hora = c.cobrada_en
-          ? new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', hour12: false }).format(c.cobrada_en)
-          : '';
-        throw new ErrorNegocio(409, 'CUENTA_YA_COBRADA', `${quien?.nombre.split(' ')[0] ?? 'Otra persona'} la cobró a las ${hora}. No se registró ningún pago tuyo.`);
-      }
-      if (c.estado === 'ANULADA') throw new ErrorNegocio(409, 'CUENTA_ANULADA', 'Esta cuenta está anulada: no se cobra.');
-
-      const items = await trx
-        .selectFrom('item')
-        .select(['id', 'cantidad', 'precio_unitario_centavos', 'estado'])
-        .where('cuenta_id', '=', cuentaId)
-        .where('estado', '!=', 'ANULADO')
-        .forUpdate()
-        .execute();
-      const totalActual = items.reduce((s, i) => s + i.cantidad * i.precio_unitario_centavos, 0);
-
-      // 5b: la cuenta cambió (pedidos o anulaciones) después de abrir la pantalla de cobro.
+      await exigirAbierta(trx, c);
+      const f = await filasDeCuenta(trx, cuentaId, { bloquear: true });
       if (c.version !== p.version) {
         throw new ErrorNegocio(
           409,
           'CUENTA_CAMBIO',
-          `Mientras cobrabas, la cuenta cambió: el total bruto ahora es ${formatearImporte(totalActual)}. Revisala y confirmá de nuevo.`,
-          { totalCentavos: totalActual, version: c.version },
+          `Mientras cerrabas, la cuenta cambió: ahora debe ${formatearImporte(f.dinero.saldoCentavos)}. Revisala y confirmá de nuevo.`,
+          { saldoCentavos: f.dinero.saldoCentavos, version: c.version },
         );
       }
-      // 1a: sin ítems no se cobra.
-      if (items.length === 0) throw new ErrorNegocio(409, 'CUENTA_VACIA', 'La cuenta no tiene nada para cobrar. Cerrala como cuenta sin consumo.');
-      // 2a, RN-09: lo que no se entregó se cobra solo con confirmación explícita.
-      const sinEntregar = items.filter((i) => i.estado !== 'ENTREGADO').length;
+      const vigentes = f.items.filter((i) => i.estado !== 'ANULADO');
+      if (vigentes.length === 0 && f.dinero.dineroSinDevolverCentavos === 0) {
+        throw new ErrorNegocio(409, 'CUENTA_VACIA', 'La cuenta no tiene consumo: cerrala como cuenta sin consumo.');
+      }
+      const sinEntregar = vigentes.filter((i) => i.estado !== 'ENTREGADO').length;
       if (sinEntregar > 0 && !p.confirmaSinEntregar) {
         throw new ErrorNegocio(409, 'HAY_SIN_ENTREGAR', `Hay ${sinEntregar === 1 ? '1 ítem' : `${sinEntregar} ítems`} sin entregar. Confirmá que se cobran como consumidos.`);
       }
 
-      // Descuentos (RN-16): como máximo uno por ítem, de ítems de esta cuenta.
-      const ids = new Set(items.map((i) => i.id));
-      const porItem = new Map<number, Descuento>();
-      for (const d of p.descuentosItem) {
-        if (!ids.has(d.itemId)) throw new ErrorNegocio(409, 'CUENTA_CAMBIO', 'Un ítem con descuento ya no está en la cuenta. Revisala y confirmá de nuevo.', { totalCentavos: totalActual, version: c.version });
-        if (porItem.has(d.itemId)) throw new ErrorNegocio(400, 'DESCUENTO_REPETIDO', 'Cada ítem admite un solo descuento.');
-        porItem.set(d.itemId, aDescuento(d));
+      const creditoUsado = p.medios.filter((m) => m.tipo === 'CREDITO').reduce((s, m) => s + m.importeCentavos, 0);
+      const cierre = calcularCierre(f.dinero, p.descuentoCuenta ? { tipo: p.descuentoCuenta.tipo, valor: p.descuentoCuenta.valor } : null, creditoUsado);
+      if (cierre.descuentoSuperaBase) {
+        throw new ErrorNegocio(422, 'DESCUENTO_SUPERA_BASE', `El descuento supera lo consumido (${formatearImporte(f.dinero.subtotalCentavos)}).`);
       }
-      const t = calcularTotales(
-        items.map((i) => ({ id: i.id, cantidad: i.cantidad, precioUnitarioCentavos: i.precio_unitario_centavos })),
-        porItem,
-        p.descuentoCuenta ? aDescuento(p.descuentoCuenta) : null,
-      );
-      if (t.hayDescuentoInvalido) throw new ErrorNegocio(400, 'DESCUENTO_SUPERA_BASE', 'Un descuento supera su base. Cambialo o quitalo para poder cobrar.');
-
-      // Pagos (RF-COB-03, 04): suman el total a cobrar; lo recibido, solo en efectivo y no menos que el importe.
-      const medios = await trx.selectFrom('medio_pago').select(['id', 'nombre', 'es_efectivo']).where('activo', '=', 1).execute();
-      for (const pg of p.pagos) {
-        const m = medios.find((x) => x.id === pg.medioPagoId);
-        if (!m) throw new ErrorNegocio(400, 'MEDIO_INVALIDO', 'Ese medio de pago no está disponible.');
-        if (pg.recibidoCentavos != null) {
-          if (m.es_efectivo !== 1) throw new ErrorNegocio(400, 'RECIBIDO_INVALIDO', 'Lo recibido se indica solo para el efectivo.');
-          if (pg.recibidoCentavos < pg.importeCentavos) throw new ErrorNegocio(400, 'RECIBIDO_INSUFICIENTE', 'Lo recibido es menos que el importe en efectivo.');
-        }
-      }
-      const suma = p.pagos.reduce((s, pg) => s + pg.importeCentavos, 0);
-      if (suma !== t.totalACobrarCentavos) {
-        throw new ErrorNegocio(
-          400,
-          'PAGOS_NO_SUMAN',
-          `Los pagos suman ${formatearImporte(suma)} y el total a cobrar es ${formatearImporte(t.totalACobrarCentavos)}.`,
-          { totalCentavos: t.totalACobrarCentavos },
-        );
-      }
+      const { filas: medios, vuelto } = await validarMedios(trx, p.medios, cierre.saldoCentavos, f.dinero.creditoCentavos);
 
       const ahora = new Date();
-      const comun = { cuenta_id: cuentaId, usuario_id: autor.usuarioId, rol_activo: autor.rolActivo, en: ahora, anulado_en: null, anulado_por: null, motivo_anulacion: null };
-      for (const d of p.descuentosItem) {
-        const importe = t.descuentosPorItem.find((x) => x.itemId === d.itemId)!.importeCentavos;
-        await trx.insertInto('descuento').values({ ...comun, item_id: d.itemId, tipo: d.tipo, valor: d.valor, importe_centavos: importe, motivo: d.motivo }).execute();
+      const comun = { usuario_id: autor.usuarioId, rol_activo: autor.rolActivo, en: ahora };
+      if (p.descuentoCuenta && cierre.descuentoCuentaCentavos > 0) {
+        await trx
+          .insertInto('descuento')
+          .values({ ...comun, cuenta_id: c.id, item_id: null, tipo: p.descuentoCuenta.tipo, valor: p.descuentoCuenta.valor, importe_centavos: cierre.descuentoCuentaCentavos, motivo: p.descuentoCuenta.motivo })
+          .execute();
       }
-      if (p.descuentoCuenta && t.descuentoCuenta) {
-        const d = p.descuentoCuenta;
-        await trx.insertInto('descuento').values({ ...comun, item_id: null, tipo: d.tipo, valor: d.valor, importe_centavos: t.descuentoCuenta.importeCentavos, motivo: d.motivo }).execute();
+      // El pago de CIERRE cubre los ítems sin pagar, aunque el saldo sea $ 0 (05 §7.6).
+      const sinPagar = vigentes.filter((i) => !f.dinero.items.get(i.id)!.pagoId);
+      if (sinPagar.length > 0) {
+        const r = await trx
+          .insertInto('pago')
+          .values({ ...comun, cuenta_id: c.id, tipo: 'CIERRE', importe_centavos: cierre.saldoCentavos, clave_idempotencia: p.clave })
+          .executeTakeFirstOrThrow();
+        const pagoId = Number(r.insertId);
+        await trx
+          .insertInto('pago_item')
+          .values(sinPagar.map((i) => ({ pago_id: pagoId, item_id: i.id, importe_centavos: f.dinero.items.get(i.id)!.aPagarCentavos })))
+          .execute();
+        await insertarMedios(trx, pagoId, medios);
+      } else if (medios.length > 0) {
+        throw new ErrorNegocio(400, 'PAGOS_NO_SUMAN', 'No queda nada por cobrar.');
       }
-      for (const pg of p.pagos) {
-        await trx.insertInto('pago').values({ ...comun, medio_pago_id: pg.medioPagoId, importe_centavos: pg.importeCentavos, recibido_centavos: pg.recibidoCentavos }).execute();
+      const devoluciones = [
+        { origen: 'CREDITO_CIERRE' as const, importe: cierre.creditoSinUsarCentavos, motivo: 'Crédito sin usar al cerrar la cuenta' },
+        { origen: 'EXCESO_DESCUENTO' as const, importe: cierre.excesoDescuentoCentavos, motivo: 'Descuento sobre la cuenta mayor que lo que faltaba pagar' },
+      ].filter((d) => d.importe > 0);
+      for (const d of devoluciones) {
+        await trx
+          .insertInto('devolucion')
+          .values({ ...comun, cuenta_id: c.id, jornada_id: j.id, importe_centavos: d.importe, origen: d.origen, item_id: null, motivo: d.motivo })
+          .execute();
+      }
+
+      // Control final: la cuenta cerrada no queda con crédito ni con ítems sin pagar (RN-21).
+      const despues = await filasDeCuenta(trx, c.id);
+      const control = calcularDinero(aFilasCuenta(despues));
+      if (control.creditoCentavos !== 0 || control.sinPagarCentavos !== 0) {
+        throw new Error(`Cierre de la cuenta ${c.id} inconsistente: crédito ${control.creditoCentavos}, sin pagar ${control.sinPagarCentavos}. Se revierte.`);
       }
       await trx
         .updateTable('cuenta')
-        .set({ estado: 'COBRADA', cobrada_en: ahora, cobrada_por: autor.usuarioId, rol_cobro: autor.rolActivo, version: c.version + 1 })
-        .where('id', '=', cuentaId)
+        .set({ estado: 'CERRADA', cerrada_en: ahora, cerrada_por: autor.usuarioId, rol_cierre: autor.rolActivo, version: c.version + 1, pidio_cuenta: 0 })
+        .where('id', '=', c.id)
         .execute();
       await auditar(trx, autor, {
-        operacion: 'COBRO_CUENTA',
+        operacion: 'CIERRE_CUENTA',
         entidad: 'cuenta',
-        entidadId: cuentaId,
+        entidadId: c.id,
         antes: { estado: 'ABIERTA' },
         despues: {
-          estado: 'COBRADA',
-          total_bruto_centavos: t.totalBrutoCentavos,
-          descuentos_item: p.descuentosItem.map((d) => ({ item_id: d.itemId, tipo: d.tipo, valor: d.valor, motivo: d.motivo })),
-          descuento_cuenta: p.descuentoCuenta,
-          total_centavos: t.totalACobrarCentavos,
-          pagos: p.pagos.map((pg) => ({ medio: medios.find((m) => m.id === pg.medioPagoId)!.nombre, importe_centavos: pg.importeCentavos })),
+          estado: 'CERRADA',
+          consumido_centavos: control.consumidoCentavos,
+          descuento_cuenta: p.descuentoCuenta ? { ...p.descuentoCuenta, importe_centavos: cierre.descuentoCuentaCentavos } : null,
+          cobrado_centavos: cierre.saldoCentavos,
+          medios: medios.map((m) => ({ medio: m.nombre, importe_centavos: m.importe_centavos })),
+          devoluciones: devoluciones.map((d) => ({ origen: d.origen, importe_centavos: d.importe })),
           sin_entregar: sinEntregar,
         },
       });
-      return (await resumenCobro(trx, cuentaId))!;
+      const mesa = c.mesa_id ? await trx.selectFrom('mesa').select('nombre').where('id', '=', c.mesa_id).executeTakeFirst() : undefined;
+      return {
+        titulo: tituloCuenta({ tipo: c.tipo, mesa: mesa?.nombre ?? null, nombre_amistoso: c.nombre_amistoso }),
+        consumidoCentavos: control.consumidoCentavos,
+        cobradoCentavos: cierre.saldoCentavos,
+        medios: medios.map((m) => ({ nombre: m.nombre, importeCentavos: m.importe_centavos })),
+        vueltoCentavos: vuelto,
+        devueltoCentavos: cierre.devolverCentavos,
+        sinEntregar,
+        repetido: false,
+      };
     });
   } catch (e) {
-    // Un descuento vigente repetido (índices de 05 §6.2): otro cobro simultáneo de la misma cuenta.
-    if (esClaveDuplicada(e, 'descuento_item_vigente') || esClaveDuplicada(e, 'descuento_cuenta_vigente')) {
-      throw new ErrorNegocio(409, 'CUENTA_YA_COBRADA', 'Otra persona cobró esta cuenta al mismo tiempo. No se registró ningún pago tuyo.');
+    // Última barrera del cierre doble (05 §6.2) y del reintento con la misma clave.
+    if (esClaveDuplicada(e, 'pago_cierre_vigente') || esClaveDuplicada(e, 'pago_clave')) {
+      throw new ErrorNegocio(409, 'CUENTA_CERRADA', 'Otra persona cerró esta cuenta recién: ya no admite cambios.');
     }
     throw e;
   }
 }
 
 /**
- * Cuenta abierta sin nada para cobrar (abierta por error, o con todo
- * anulado): se cierra como anulada, con el motivo "Cuenta sin consumo", para
- * liberar la mesa y poder cerrar la jornada (RN-04). Es la parte mínima de
- * CU-17 que necesita el recorrido (consulta DV-07).
+ * Cuenta sin ítems vigentes ni dinero cobrado sin devolver (una mesa abierta
+ * por error, o con todo anulado): queda Anulada con el motivo "Cuenta sin
+ * consumo" (CU-22 1a, DV-07).
  */
-export async function cerrarCuentaVacia(db: Db, autor: AutorRol, cuentaId: number): Promise<void> {
+export async function cerrarSinConsumo(db: Db, autor: AutorRol, cuentaId: number): Promise<void> {
   await db.transaction().execute(async (trx) => {
-    const j = await bloquearJornadaAbierta(trx);
-    const c = await bloquearCuenta(trx, cuentaId, j.id);
-    if (c.estado !== 'ABIERTA') throw new ErrorNegocio(409, c.estado === 'COBRADA' ? 'CUENTA_YA_COBRADA' : 'CUENTA_ANULADA', 'Esta cuenta ya no está abierta.');
-    const vivos = await trx.selectFrom('item').select('id').where('cuenta_id', '=', cuentaId).where('estado', '!=', 'ANULADO').forUpdate().execute();
-    if (vivos.length > 0) throw new ErrorNegocio(409, 'CUENTA_CON_ITEMS', 'La cuenta tiene ítems: se cobra, no se cierra sin consumo.');
-    const ahora = new Date();
+    const { c, f } = await cuentaParaOperar(trx, cuentaId);
+    if (f.items.some((i) => i.estado !== 'ANULADO')) throw new ErrorNegocio(409, 'CUENTA_CON_ITEMS', 'La cuenta tiene ítems: se cierra con "Cerrar cuenta".');
+    if (f.dinero.dineroSinDevolverCentavos > 0) {
+      throw new ErrorNegocio(409, 'CUENTA_CON_DINERO', `La cuenta tiene ${formatearImporte(f.dinero.dineroSinDevolverCentavos)} cobrados sin devolver: se cierra con "Cerrar cuenta", que los devuelve.`);
+    }
     await trx
       .updateTable('cuenta')
-      .set({ estado: 'ANULADA', anulada_en: ahora, anulada_por: autor.usuarioId, motivo_anulacion: 'Cuenta sin consumo', version: c.version + 1 })
-      .where('id', '=', cuentaId)
+      .set({ estado: 'ANULADA', anulada_en: new Date(), anulada_por: autor.usuarioId, motivo_anulacion: 'Cuenta sin consumo', version: c.version + 1 })
+      .where('id', '=', c.id)
       .execute();
-    await auditar(trx, autor, { operacion: 'CIERRE_CUENTA_SIN_CONSUMO', entidad: 'cuenta', entidadId: cuentaId, antes: { estado: 'ABIERTA' }, despues: { estado: 'ANULADA' }, motivo: 'Cuenta sin consumo' });
+    await auditar(trx, autor, { operacion: 'CIERRE_CUENTA_SIN_CONSUMO', entidad: 'cuenta', entidadId: c.id, antes: { estado: 'ABIERTA' }, despues: { estado: 'ANULADA' }, motivo: 'Cuenta sin consumo' });
   });
 }

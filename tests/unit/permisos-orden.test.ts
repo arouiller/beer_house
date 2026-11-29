@@ -15,13 +15,16 @@ describe('matriz de permisos (01 §4.3)', () => {
     }
   });
 
-  it('el Mozo no abre cuentas de barra y el Barman no abre cuentas de mesa', () => {
-    expect(puede('MOZO', 'ABRIR_CUENTA_BARRA')).toBe(false);
-    expect(puede('BARMAN', 'ABRIR_CUENTA_MESA')).toBe(false);
+  it('2.0.0: no hay Barman; el Mozo atiende mesas y barra, entrega desde la franja y anula en cualquier estado (P-19 a P-21)', () => {
+    expect(ROLES).toEqual(['GERENTE', 'MOZO', 'COCINERO']);
+    for (const op of ['ABRIR_CUENTA_MESA', 'ABRIR_CUENTA_BARRA', 'ENTREGAR_DESDE_FRANJA', 'ANULAR_ITEM', 'COBRAR', 'ANULAR_PAGO', 'CERRAR_SIN_CONSUMO'] as const) {
+      expect(ROLES.filter((r) => puede(r, op))).toEqual(['GERENTE', 'MOZO']);
+    }
   });
 
-  it('solo el Gerente anula ítems ya preparados (RN-08)', () => {
-    expect(ROLES.filter((r) => puede(r, 'ANULAR_ITEM_PREPARADO'))).toEqual(['GERENTE']);
+  it('solo el Gerente anula y reabre cuentas (CU-17)', () => {
+    expect(ROLES.filter((r) => puede(r, 'ANULAR_CUENTA'))).toEqual(['GERENTE']);
+    expect(ROLES.filter((r) => puede(r, 'REABRIR_CUENTA'))).toEqual(['GERENTE']);
   });
 
   it('sin rol activo no se puede nada', () => {

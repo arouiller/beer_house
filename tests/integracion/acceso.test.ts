@@ -137,13 +137,13 @@ describe('CU-03: gestionar usuarios', () => {
 
 describe('CU-01 y CU-02: roles', () => {
   it('con varios roles elige uno, y solo puede lo que permite el rol activo (RF-ACC-05)', async () => {
-    const { n } = await usuarioListo('sofi', ['MOZO', 'BARMAN']);
+    const { n } = await usuarioListo('sofi', ['MOZO', 'COCINERO']);
     const estado = await n.get('/api/sesion');
     expect(estado.json.rolActivo).toBeNull();
     expect((await n.get('/api/usuarios')).json.codigo).toBe('ROL_NO_ELEGIDO');
 
     expect((await n.post('/api/sesion/rol', { rol: 'GERENTE' })).json.codigo).toBe('ROL_NO_ASIGNADO');
-    expect((await n.post('/api/sesion/rol', { rol: 'BARMAN' })).json.rolActivo).toBe('BARMAN');
+    expect((await n.post('/api/sesion/rol', { rol: 'COCINERO' })).json.rolActivo).toBe('COCINERO');
     expect((await n.get('/api/usuarios')).json.codigo).toBe('SIN_PERMISO');
 
     // Cambia de rol sin cerrar sesión, y queda auditado.
@@ -153,9 +153,9 @@ describe('CU-01 y CU-02: roles', () => {
   });
 
   it('si el gerente le quita el rol activo, tiene que volver a elegir', async () => {
-    const { id, n } = await usuarioListo('joaco', ['MOZO', 'BARMAN', 'COCINERO']);
-    await n.post('/api/sesion/rol', { rol: 'BARMAN' });
-    await gerente.put(`/api/usuarios/${id}`, { nombre: 'joaco', nombreUsuario: 'joaco', roles: ['MOZO', 'COCINERO'] });
+    const { id, n } = await usuarioListo('joaco', ['GERENTE', 'MOZO', 'COCINERO']);
+    await n.post('/api/sesion/rol', { rol: 'COCINERO' });
+    await gerente.put(`/api/usuarios/${id}`, { nombre: 'joaco', nombreUsuario: 'joaco', roles: ['GERENTE', 'MOZO'] });
     expect((await n.get('/api/sesion')).json.rolActivo).toBeNull();
   });
 

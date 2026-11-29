@@ -75,7 +75,7 @@ describe('CU-04: categorías', () => {
   });
 
   it('solo el gerente gestiona la carta', async () => {
-    await gerente.post('/api/usuarios', { nombre: 'Barman', nombreUsuario: 'joaco', roles: ['BARMAN'], contrasenaTemporal: 'temporal-123' });
+    await gerente.post('/api/usuarios', { nombre: 'Mozo', nombreUsuario: 'joaco', roles: ['MOZO'], contrasenaTemporal: 'temporal-123' });
     const b = new Navegador(app.url);
     await b.ingresar('joaco', 'temporal-123');
     await b.post('/api/sesion/contrasena', { nueva: 'joaco-propia' });
@@ -180,7 +180,7 @@ describe('CU-04: productos y presentaciones', () => {
 });
 
 describe('CU-05: disponibilidad con dos marcas (DV-02)', () => {
-  it('el barman ve y cambia solo lo de la barra (2a)', async () => {
+  it('el mozo ve y cambia solo lo de la barra (2a, P-19)', async () => {
     const b = new Navegador(app.url);
     await b.ingresar('joaco', 'joaco-propia');
     const d = (await b.get('/api/disponibilidad')).json;
@@ -194,7 +194,7 @@ describe('CU-05: disponibilidad con dos marcas (DV-02)', () => {
 
     expect((await b.put(`/api/disponibilidad/productos/${ipa}`, { disponible: false })).status).toBe(204);
     const a = await app.db.selectFrom('auditoria').selectAll().where('operacion', '=', 'CAMBIO_DISPONIBILIDAD').orderBy('id', 'desc').executeTakeFirstOrThrow();
-    expect(a.rol_activo).toBe('BARMAN');
+    expect(a.rol_activo).toBe('MOZO');
     // "Deshacer" es la operación inversa, también auditada.
     expect((await b.put(`/api/disponibilidad/productos/${ipa}`, { disponible: true })).status).toBe(204);
     expect(await app.db.selectFrom('auditoria').select('id').where('operacion', '=', 'CAMBIO_DISPONIBILIDAD').execute()).toHaveLength(2);

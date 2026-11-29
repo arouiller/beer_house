@@ -96,7 +96,7 @@ describe('diagnóstico (DA-19)', () => {
     expect(d.build.commit).toBe('abc123');
     expect(d.base.conectada).toBe(true);
     expect(d.base.marca_ambiente.nombre).toBe('testing');
-    expect(d.base.migraciones.map((m: { nombre: string }) => m.nombre)).toEqual(['0001_base', '0002_modelo']);
+    expect(d.base.migraciones.map((m: { nombre: string }) => m.nombre)).toEqual(['0001_base', '0002_modelo', '0003_operatoria']);
     expect(d.base.zona_horaria_sesion).toBe('+00:00');
     expect(typeof d.proceso.memoria_mb.rss).toBe('number');
   });
