@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import type { DetalleCuenta, EstadoSesion, ItemCuenta } from '../../../shared/api.js';
+import type { DetalleCuenta, EstadoSesion, ItemCuenta, PagoCuenta } from '../../../shared/api.js';
 import { formatearImporte } from '../../../shared/importes.js';
 import { puede } from '../../../shared/permisos.js';
 import { repartirDescuento } from '../../../shared/saldo.js';
@@ -25,6 +25,7 @@ import { EditorMedios, useMedios } from '../../componentes/EditorMedios.js';
 import { aDescuentoApi, etiquetaDescuento, HojaDescuento } from '../../componentes/HojaDescuento.js';
 import { Actualizacion, AvisoConflicto } from '../../componentes/Operacion.js';
 import { hora } from '../../formato.js';
+import { DialogoAnularCuenta, DialogoReabrir, HojaDividir, HojaMover, HojaPago } from './CorreccionesCuenta.js';
 
 const ESTADO: Record<ItemCuenta['estado'], string> = {
   PENDIENTE: 'Pendiente',
@@ -37,13 +38,23 @@ const ESTADO: Record<ItemCuenta['estado'], string> = {
 export const estadoItem = (i: ItemCuenta) => (i.sector === 'BARRA' && i.estado === 'PENDIENTE' ? 'Para preparar en barra' : ESTADO[i.estado]);
 const linea = (i: { cantidad: number; nombre: string }) => `${i.cantidad} × ${i.nombre}`;
 
-/** Lo que se paga de *k* unidades de un ítem sin pagar, con su parte del descuento (QA-37), igual que el servidor. */
-function aPagarParte(i: ItemCuenta, k: number): number {
-  const d = i.descuento && !i.descuento.aCuenta ? i.descuento : null;
+/** *k* unidades de un ítem menos su parte del descuento (QA-37), igual que el servidor. */
+function menosDescuento(i: ItemCuenta, k: number, d: ItemCuenta['descuento']): number {
   if (!d) return k * i.precioUnitarioCentavos;
-  if (k === i.cantidad) return i.aPagarCentavos;
+  if (k === i.cantidad) return i.importeCentavos - d.importeCentavos;
   return k * i.precioUnitarioCentavos - repartirDescuento({ tipo: d.tipo, valor: d.valor, importeCentavos: d.importeCentavos }, i.precioUnitarioCentavos, i.cantidad, k).separadaCentavos;
 }
+
+/** Lo que se paga de *k* unidades de un ítem sin pagar. */
+const aPagarParte = (i: ItemCuenta, k: number) => menosDescuento(i, k, i.descuento && !i.descuento.aCuenta ? i.descuento : null);
+
+/**
+ * Lo que vuelve al cliente al anular *k* unidades de un ítem pagado (QA-36):
+ * lo que pagó por ellas menos el descuento que ya se le dejó a cuenta. Con un
+ * descuento antes de pagar, pagó el precio con descuento. El servidor responde
+ * el importe exacto.
+ */
+const aDevolverParte = (i: ItemCuenta, k: number) => menosDescuento(i, k, i.descuento);
 
 /**
  * Detalle de cuenta (RF-ATE-06, CU-15, prototipos 3, Cuenta): los importes de
@@ -69,6 +80,8 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
   const [renombrando, setRenombrando] = useState(false);
   const [verAnulados, setVerAnulados] = useState(false);
   const [cerrandoVacia, setCerrandoVacia] = useState(false);
+  const [pagoMenu, setPagoMenu] = useState<PagoCuenta | null>(null);
+  const [hoja, setHoja] = useState<'acciones' | 'dividir' | 'mover' | 'anular' | 'reabrir' | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const d = consulta.data;
   const rol = sesion.rolActivo!;
@@ -183,11 +196,18 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
               </span>
             )}
           </div>
-          {abierta && c.tipo === 'BARRA' && puede(rol, 'ABRIR_CUENTA_BARRA') && (
-            <button type="button" className="btn-gris" onClick={() => setRenombrando(true)}>
-              Cambiar nombre
-            </button>
-          )}
+          <div style={{ display: 'flex', gap: 8 }}>
+            {abierta && d.dinero.saldoCentavos > 0 && (
+              <button type="button" className="btn-gris" onClick={() => setHoja('dividir')}>
+                Dividir
+              </button>
+            )}
+            {abierta && (
+              <button type="button" className="btn-menu" aria-label="Acciones de la cuenta" onClick={() => setHoja('acciones')}>
+                ⋯
+              </button>
+            )}
+          </div>
         </div>
         <Actualizacion actualizadoEn={consulta.dataUpdatedAt} automatica={false} intervalo={undefined} falla={consulta.isError} cargando={consulta.isFetching} onActualizar={() => void actualizar()} />
       </header>
@@ -197,6 +217,11 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
           <p className="nota acento" style={{ margin: 0 }}>
             {c.estado === 'CERRADA' ? `Cerrada a las ${hora(c.cerradaEn!)} por ${(c.cerradaPor ?? '').split(' ')[0]}: no admite cambios.` : 'Esta cuenta está anulada.'} Lo que falte entregar sigue en la cocina y en "Para entregar".
           </p>
+        )}
+        {c.estado === 'CERRADA' && puede(rol, 'REABRIR_CUENTA') && (
+          <button type="button" className="btn-sec" style={{ alignSelf: 'flex-start' }} onClick={() => setHoja('reabrir')}>
+            Reabrir la cuenta…
+          </button>
         )}
 
         <section className="importes" aria-label="Importes de la cuenta">
@@ -268,7 +293,14 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
                 <b>
                   {p.tipo === 'CIERRE' ? 'Cobro al cerrar' : `Pago ${p.numero}`} · {hora(p.en)} · {p.usuario}
                 </b>
-                <b>{formatearImporte(p.importeCentavos)}</b>
+                <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <b>{formatearImporte(p.importeCentavos)}</b>
+                  {abierta && p.tipo === 'A_CUENTA' && puede(rol, 'ANULAR_PAGO') && (
+                    <button type="button" className="btn-menu" aria-label={`Opciones del pago ${p.numero}`} onClick={() => setPagoMenu(p)}>
+                      ⋯
+                    </button>
+                  )}
+                </span>
               </span>
               <span className="suave chico">{p.medios.length ? p.medios.map((m) => `${m.nombre} ${formatearImporte(m.importeCentavos)}`).join(' + ') : 'Sin cobro: estaba todo descontado'}</span>
               <span className="suave chico">{p.items.map(linea).join(', ')}</span>
@@ -359,21 +391,18 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
               </button>
             )}
             {menu.descuento && !menu.descuento.aCuenta && !menu.pago && <QuitarDescuento item={menu} onListo={() => setMenu(null)} onError={setError} />}
-            {puede(rol, 'ANULAR_ITEM') &&
-              (menu.pago ? (
-                <span className="bloqueado">🔒 Está pagado: anular un ítem pagado, con devolución o a cuenta, llega con la etapa B de la 2.0.0.</span>
-              ) : (
-                <button
-                  type="button"
-                  className="btn-peligro"
-                  onClick={() => {
-                    setAnulando(menu);
-                    setMenu(null);
-                  }}
-                >
-                  Anular…
-                </button>
-              ))}
+            {puede(rol, 'ANULAR_ITEM') && (
+              <button
+                type="button"
+                className="btn-peligro"
+                onClick={() => {
+                  setAnulando(menu);
+                  setMenu(null);
+                }}
+              >
+                Anular…
+              </button>
+            )}
             <button type="button" className="btn-gris" onClick={() => setMenu(null)}>
               Volver
             </button>
@@ -417,6 +446,48 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
           </div>
         </div>
       )}
+      {hoja === 'acciones' && (
+        <div className="hoja-velo" onClick={() => setHoja(null)}>
+          <section className="hoja" role="dialog" aria-modal="true" aria-labelledby="ac-t" onClick={(e) => e.stopPropagation()}>
+            <h2 className="titulo" id="ac-t" style={{ fontSize: 26 }}>
+              {c.titulo}
+            </h2>
+            {c.tipo === 'BARRA' && puede(rol, 'ABRIR_CUENTA_BARRA') && (
+              <button
+                type="button"
+                className="btn-sec"
+                onClick={() => {
+                  setHoja(null);
+                  setRenombrando(true);
+                }}
+              >
+                Cambiar nombre
+              </button>
+            )}
+            {c.tipo === 'MESA' && puede(rol, 'MOVER_CUENTA') && (
+              <button type="button" className="btn-sec" onClick={() => setHoja('mover')}>
+                {c.titulo === 'Sin mesa' ? 'Asignar a una mesa' : 'Mover de mesa'}
+              </button>
+            )}
+            <button type="button" className="btn-sec" onClick={() => setHoja('dividir')}>
+              {c.pidioCuenta ? 'Dividir · quitar "Pidió la cuenta"' : 'Dividir · pidió la cuenta'}
+            </button>
+            {puede(rol, 'ANULAR_CUENTA') && (
+              <button type="button" className="btn-peligro" onClick={() => setHoja('anular')}>
+                Anular la cuenta…
+              </button>
+            )}
+            <button type="button" className="btn-gris" onClick={() => setHoja(null)}>
+              Volver
+            </button>
+          </section>
+        </div>
+      )}
+      {hoja === 'dividir' && <HojaDividir d={d} onCerrar={() => setHoja(null)} onError={setError} />}
+      {hoja === 'mover' && <HojaMover d={d} onCerrar={() => setHoja(null)} onError={setError} />}
+      {hoja === 'anular' && <DialogoAnularCuenta d={d} onListo={() => navegar(volverA)} onCerrar={() => setHoja(null)} onError={setError} />}
+      {hoja === 'reabrir' && <DialogoReabrir cuenta={c} onListo={() => setHoja(null)} onCerrar={() => setHoja(null)} onError={setError} />}
+      {pagoMenu && <HojaPago d={d} pago={pagoMenu} onCerrar={() => setPagoMenu(null)} onError={setError} />}
       {error && <AvisoConflicto error={error} onCerrar={() => setError(null)} />}
     </div>
   );
@@ -612,7 +683,11 @@ function HojaPagar({ d, pedidoId, onCerrar, onError }: { d: DetalleCuenta; pedid
 
 const MOTIVOS = ['Error de carga', 'Cambió de idea', 'Producto agotado', 'Mal tirada'];
 
-/** CU-13: anular un ítem sin pagar, en cualquier estado (P-21), con motivo y una parte de la cantidad (1b). */
+/**
+ * CU-13: anular un ítem en cualquier estado (P-21), con motivo y una parte de
+ * la cantidad (1b). Si está pagado (3a, RF-COB-13), se elige si lo pagado se
+ * devuelve en efectivo o queda a cuenta.
+ */
 function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar: () => void; onError: (e: Error) => void }) {
   const anular = useAnular();
   const avisar = useAviso();
@@ -620,6 +695,9 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
   const [motivo, setMotivo] = useState<string>(MOTIVOS[0]!);
   const [otro, setOtro] = useState('');
   const [falta, setFalta] = useState(false);
+  const [destino, setDestino] = useState<'DEVOLUCION' | 'CREDITO' | null>(null);
+  const pagado = !!item.pago;
+  const monto = pagado ? aDevolverParte(item, cantidad) : 0;
   const texto = motivo === 'Otro' ? otro.trim() : motivo;
   const efecto =
     item.sector === 'BARRA'
@@ -632,13 +710,19 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
 
   const confirmar = (e: FormEvent) => {
     e.preventDefault();
-    if (!texto) return setFalta(true);
+    if (!texto || (pagado && !destino)) return setFalta(true);
     anular.mutate(
-      { itemId: item.id, cantidad, motivo: texto },
+      { itemId: item.id, cantidad, motivo: texto, destino: pagado ? destino : null },
       {
-        onSuccess: () => {
+        onSuccess: (r) => {
           onCerrar();
-          avisar(`Anulado: ${cantidad} × ${item.nombre}.`);
+          avisar(
+            r.devueltoCentavos > 0
+              ? `Anulado: ${cantidad} × ${item.nombre}. Devolvé ${formatearImporte(r.devueltoCentavos)} en efectivo.`
+              : r.acreditadoCentavos > 0
+                ? `Anulado: ${cantidad} × ${item.nombre}. Quedaron ${formatearImporte(r.acreditadoCentavos)} a favor del cliente.`
+                : `Anulado: ${cantidad} × ${item.nombre}.`,
+          );
         },
         onError: (err) => {
           onCerrar();
@@ -686,13 +770,31 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
             {efecto}
           </p>
         )}
-        {item.descuento && (
+        {item.descuento && !pagado && (
           <p className="suave chico" style={{ margin: 0 }}>
             Su descuento se anula con el ítem.
           </p>
         )}
+        {pagado && (
+          <div className="campo" role="radiogroup" aria-label="Qué se hace con lo pagado">
+            <span>Ya está pagado: {formatearImporte(monto)}</span>
+            <button type="button" role="radio" aria-checked={destino === 'DEVOLUCION'} className={`elegible${destino === 'DEVOLUCION' ? ' elegido' : ''}`} style={{ flexDirection: 'column', alignItems: 'flex-start' }} onClick={() => setDestino('DEVOLUCION')}>
+              <b>Devolver en efectivo</b>
+              <span className="suave chico">Sale de la caja ahora.</span>
+            </button>
+            <button type="button" role="radio" aria-checked={destino === 'CREDITO'} className={`elegible${destino === 'CREDITO' ? ' elegido' : ''}`} style={{ flexDirection: 'column', alignItems: 'flex-start' }} onClick={() => setDestino('CREDITO')}>
+              <b>Dejar a cuenta</b>
+              <span className="suave chico">Queda como crédito para lo próximo que pida. Lo que no use se le devuelve al cerrar.</span>
+            </button>
+            {item.descuento?.aCuenta && (
+              <span className="suave chico">Es lo que pagó menos el descuento que ya se le dejó a cuenta, para que recupere exactamente lo que pagó.</span>
+            )}
+            {falta && texto && !destino && <span className="error-msj">Elegí si se devuelve en efectivo o queda a cuenta.</span>}
+          </div>
+        )}
         <button type="submit" className="btn-peligro lleno" disabled={anular.isPending}>
           Anular {cantidad === 1 ? '1 unidad' : `${cantidad} unidades`}
+          {pagado && destino === 'DEVOLUCION' ? ` y devolver ${formatearImporte(monto)}` : pagado && destino === 'CREDITO' ? ` y dejar ${formatearImporte(monto)} a cuenta` : ''}
         </button>
         <button type="button" className="btn-gris" onClick={onCerrar}>
           Volver

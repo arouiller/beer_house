@@ -10,6 +10,7 @@
 | 1.3.0   | 2026-11-29 | Claude (desarrollador) | Pedido del dueño: una cerveza tirada nueva trae precargadas la Pinta y la 1/2 pinta (decisión 32). |
 | 1.4.0   | 2026-11-29 | Claude (desarrollador) | Pedido del dueño: vaciar los datos de prueba desde Administración, solo fuera de producción (decisión 33). |
 | 1.5.0   | 2026-11-29 | Claude (desarrollador) | Pedidos del dueño: código QR de la carta (decisión 34) y PIN numérico con bloqueo (decisión 35). Detalle para el analista y el arquitecto en [pedidos del dueño durante la 2.0.0](pedidos_dueno_2_0_desarrollador.md). |
+| 1.6.0   | 2026-12-03 | Claude (desarrollador) | Etapa B terminada y publicada en testing, con la migración `0005` (DV-12). Ajustes del arquitecto: clave del cierre en la cuenta y contador de ingresos fallidos atómico. VP-02 medido. Decisiones 36 a 43 (§6.2). Lo que sigue: mesas con nombre y valores en 0. |
 
 ---
 
@@ -27,7 +28,9 @@ Seguimiento del [pedido de la versión 2.0.0](pedido_version_2_0_beer_house.md) 
 | Etapa | Estado | Qué se puede probar en testing |
 |-------|--------|--------------------------------|
 | A. Núcleo | **Terminada**, publicada en testing para que la valide el dueño | Pasos 1 a 7, 14, 16, 17, 18 y 20. |
-| B. Resto | Pendiente | — |
+| B. Resto | **Terminada**, publicada en testing para que la valide el dueño | Pasos 8 a 13, 15 y 19, y la prueba completa de los 20 pasos. |
+| Mesas con nombre (P-25) | Pendiente, siguiente | — |
+| Valores en 0 (pedido del dueño) | Pendiente | — |
 
 ## 3. Etapa A: núcleo (bloques 1 a 5)
 
@@ -176,3 +179,41 @@ Siguen la numeración del [avance de la versión funcional](avance_version_funci
 | 33 | **Pedido del dueño:** en Administración → **Datos de prueba**, el gerente vacía la carta y toda la operación del sitio, escribiendo VACIAR para confirmar. Se borran las categorías, los productos, las presentaciones, las jornadas, las cuentas, los pedidos, los pagos, los descuentos, las devoluciones, los movimientos de caja, los arqueos y su auditoría. Se conservan los usuarios, las mesas y sectores, los medios de pago y la configuración. Queda auditado. **No existe en producción:** la opción no aparece, y el servidor la rechaza aunque se la pida a mano, también si la base tiene la marca de producción. | Para empezar de cero una prueba en testing sin entrar al panel de Hostinger. Vaciar la base entera (06 PRO-14) también borraría los usuarios. | 05 DA-20 (producción nunca recibe datos de prueba); para el arquitecto |
 | 34 | **Pedido del dueño:** Administración → **Código QR**. Muestra el QR de la carta y lo descarga en PNG (1024 px) y en SVG. La dirección sale de `PUBLIC_BASE_URL` + `/carta` y el gerente no la escribe (DA-17). Si la dirección es provisoria (dominio temporal de Hostinger, `localhost` o sin HTTPS), avisa que no se imprima para las mesas. Usa la biblioteca `qrcode` (05 §7.4). | RF-QR-03 estaba fuera del pedido de la 2.0.0 (§3). Lo sumó el dueño. | Pedido 2.0.0 §2 y §3 (arquitecto) |
 | 35 | **Pedido del dueño:** el ingreso es con **PIN de solo números, de al menos 4**, para todos, también el gerente. Tiene **bloqueo** después de 10 intentos fallidos seguidos: el Mozo o el Cocinero queda bloqueado hasta que el gerente le restablece el PIN; quien tiene el rol Gerente espera 30 minutos (DV-13). El PIN temporal sugerido son 4 números que no sean obvios (ni 0000 ni 1234). Quien tiene una contraseña con letras, de antes, entra una vez con ella y elige su PIN. Usa la migración `0004`, que solo agrega columnas a `usuario`. | Cambia RNF-09 y RN-20. El dueño aceptó el riesgo después de que se lo expliqué. | 01, 02, 05 §8 (analista y arquitecto; consultas DV-13 y DV-14) |
+
+## 6. Etapa B: lo construido
+
+### 6.1 Pruebas
+
+- **Integración de las correcciones**, contra MariaDB:
+  - anular un ítem pagado con devolución en efectivo (QA-36) y a cuenta, también una parte de un ítem con descuento (QA-37);
+  - anular un pago, también dos personas a la vez (`PAGO_YA_ANULADO`), y el rechazo cuando un ítem se anuló después o tiene un descuento a cuenta (QA-38);
+  - corregir el medio de un pago: medios iguales, medios que no suman, y otra persona que corrige con los medios viejos (`PAGO_CAMBIO`);
+  - anular una cuenta (solo el gerente, y no con dinero cobrado sin devolver, RN-24);
+  - reabrir: vuelven los pagos a cuenta y el crédito, se anula solo el cierre, se cierra de nuevo; si la mesa ya tiene otra cuenta, la reabierta queda sin mesa;
+  - el reintento del cierre con la misma clave responde el cierre ya registrado (DV-12);
+  - mover de mesa, con dos mozos que eligen la misma mesa a la vez (`MESA_OCUPADA`);
+  - "Pidió la cuenta", que un pedido nuevo apaga;
+  - el reporte de anulaciones y la lista de cuentas cerradas del panel;
+  - dos ingresos fallidos a la vez cuentan dos (pedido del arquitecto).
+- **Recorrido automático en tamaño de celular** con los pasos 8 a 13, 15 y 19. Con los de la etapa A, la prueba automática cubre los 20 pasos: 28 pruebas de punta a punta y 219 de integración y unitarias, todas pasan.
+
+### 6.2 Decisiones técnicas
+
+| # | Decisión | Por qué | Afecta a |
+|---|----------|---------|----------|
+| 36 | **DV-12:** la clave del cierre se guarda en `cuenta.clave_cierre`, con índice único, y la reapertura la vacía. Es la migración nueva **`0005_clave_cierre`**; `0003` no se tocó. El pago de cierre ya no guarda clave. Un reintento con la misma clave responde el mismo resultado, marcado como repetido. | Pedido del arquitecto: con la clave en el pago, reabrir y volver a cerrar podía chocar con la clave anulada. | 05 §6.3 (arquitecto) |
+| 37 | **Mesas con nombre** va a usar la migración **`0006`**, no la `0005` que dice la respuesta del arquitecto, porque la `0005` quedó para DV-12. | Las migraciones aplicadas no se renumeran. | 05 DA-29 (arquitecto) |
+| 38 | MariaDB 11.8 trae `innodb_snapshot_isolation` activado: si una transacción lee algo sin bloquear antes de bloquear la cuenta, y otra la cambió en el medio, falla con "Record has changed since last read". Anular y corregir un pago buscan la cuenta del pago **antes** de abrir la transacción; adentro, lo primero es bloquear la jornada y la cuenta. | Lo encontró la prueba de dos anulaciones a la vez del mismo pago (daba un error 500). | 05 §7.2 (arquitecto) |
+| 39 | El contador de ingresos fallidos sube en la base con una sola sentencia (`intentos_fallidos = intentos_fallidos + 1`). | Pedido del arquitecto. | 05 §8 |
+| 40 | El panel de la jornada lista las **cuentas cerradas**. Tocando una se abre su detalle, y ahí el gerente la reabre. | 02 CU-17 no decía desde dónde se llega a una cuenta cerrada. | Para el diseñador |
+| 41 | En la cuenta, **Dividir** está arriba, junto al título, y el menú ⋯ de la cuenta reúne Cambiar nombre, Mover de mesa, Dividir y Anular la cuenta (este último solo para el gerente). Cada pago a cuenta tiene su menú ⋯ con Corregir el medio y Anular el pago. | Como en prototipos 3. El menú de la cuenta va a cambiar con mesas con nombre (Poner alias, Asignar a una mesa). | Para el diseñador |
+| 42 | El reporte suma un tipo, **Cuenta reabierta**, con su recuadro: se anuló el cierre de una cuenta, con lo que se había cobrado. En el reporte, los ítems anulados con su cuenta van en la fila de la cuenta y no uno por uno; las devoluciones de un ítem anulado van en la fila del ítem. El rol de quien anuló sale de la auditoría. | El dueño quiere controlar lo que se vuelve atrás, y la reapertura lo es. | RF-REP-05 (analista y diseñador) |
+| 43 | DV-08 a DV-11 siguen sin respuesta del analista: quedan mis propuestas. DV-09 y DV-10 quedan reemplazadas por mesas con nombre (P-25). DV-11: el reporte muestra la jornada abierta y las cerradas, la última primero. | Lo pidió el arquitecto. | Analista |
+
+### 6.3 Verificaciones de plataforma
+
+| VP | Resultado (2026-12-03, testing) |
+|----|--------------------------------|
+| VP-02, arranque en frío | Con la app detenida por Hostinger (el diagnóstico mostraba el proceso con 4 s de vida), el primer pedido tardó **3,1 s**, y los siguientes 0,3 s. Cumple (menos de 5 s): **no hace falta el precalentamiento**. No se pudo saber cuánto tiempo inactiva tiene que estar para que la detengan: estuvo varias horas sin uso. |
+| VP-05, carga | Se mide después de publicar la etapa B (ver 1.7.0). |
+

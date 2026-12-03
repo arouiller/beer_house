@@ -311,6 +311,8 @@ export type PanelJornada = ConsultaOperacion & {
     cobradoPorMedio: { medioPagoId: number; nombre: string; totalCentavos: number }[];
     devueltoCentavos: number;
     cuentasCerradas: number;
+    /** Las cerradas de la jornada, la última primero: el gerente las puede reabrir (CU-17). */
+    cerradas: { id: number; titulo: string; cerradaEn: string; cerradaPor: string; consumidoCentavos: number }[];
     cuentasAbiertas: { id: number; titulo: string; tipo: 'MESA' | 'BARRA'; abiertaEn: string; consumidoCentavos: number; saldoCentavos: number }[];
     movimientos: MovimientoCaja[];
   } | null;
@@ -346,3 +348,30 @@ export type DatosVaciados = {
 
 /** GET /api/admin/qr: adónde apunta el QR de la carta (RF-QR-03, DA-17). */
 export type DatosQr = { url: string; provisoria: boolean };
+
+/** RF-REP-05: tipo de un registro del reporte de anulaciones, devoluciones y descuentos. */
+export type TipoRegistroControl = 'ITEM' | 'CUENTA' | 'PAGO' | 'MEDIO' | 'DESCUENTO' | 'DEVOLUCION' | 'REAPERTURA';
+
+/** Un registro del reporte: lo que alguien anuló, devolvió, descontó o corrigió. */
+export type RegistroControl = {
+  en: string;
+  tipo: TipoRegistroControl;
+  cuenta: string;
+  detalle: string;
+  /** Ítems anulados: en qué estado estaba (RN-08) y si estaba pagado. */
+  estadoAlAnular: EstadoItem | null;
+  pagado: boolean | null;
+  motivo: string | null;
+  usuario: string;
+  rol: string | null;
+  importeCentavos: number;
+  /** Adónde fue el dinero: devuelto en efectivo o a favor del cliente. */
+  destino: 'EFECTIVO' | 'CREDITO' | null;
+};
+
+/** GET /api/reportes/anulaciones?jornada=N (RF-REP-05, DV-11). */
+export type ReporteAnulaciones = {
+  jornadas: { id: number; fecha: string; abierta: boolean }[];
+  jornadaId: number | null;
+  registros: RegistroControl[];
+};

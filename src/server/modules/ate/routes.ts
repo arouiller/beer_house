@@ -7,8 +7,10 @@ import { sinPermiso } from '../../errores.js';
 import { idDeRuta, validar } from '../../http/validar.js';
 import { requierePermiso, sesionRequerida } from '../acc/sesiones.js';
 import * as caj from '../caj/service.js';
+import * as cor from '../cob/correcciones.js';
 import * as cob from '../cob/service.js';
 import * as com from '../com/service.js';
+import { reporteAnulaciones } from '../rep/anulaciones.js';
 import * as ate from './service.js';
 
 /** El autor de la operación: usuario y rol activo de la sesión (nunca un dato del cliente). */
@@ -65,6 +67,12 @@ export function rutasOperacion(db: Kysely<BaseDatos>): Router {
     const datos = validar(z.object({ motivo }), req.body);
     await caj.anularMovimiento(db, a, idDeRuta(req.params.id), datos.motivo);
     res.status(204).end();
+  });
+
+  // RF-REP-05: anulaciones, devoluciones y descuentos de una jornada.
+  r.get('/api/reportes/anulaciones', requierePermiso('VER_REPORTES'), async (req, res) => {
+    const { jornada } = validar(z.object({ jornada: z.coerce.number().int().positive().optional() }), req.query);
+    res.json(await reporteAnulaciones(db, jornada ?? null));
   });
 
   r.get('/api/jornada/arqueo', requierePermiso('ABRIR_CERRAR_JORNADA'), async (_req, res) => {
@@ -170,9 +178,11 @@ export function rutasOperacion(db: Kysely<BaseDatos>): Router {
 
   r.post('/api/items/:id/anular', async (req, res) => {
     const a = autor(req, res, 'ANULAR_ITEM');
-    const datos = validar(z.object({ cantidad: z.number().int().min(1, 'Anulá al menos 1.'), motivo }), req.body);
-    await ate.anularItem(db, a, idDeRuta(req.params.id), datos.cantidad, datos.motivo);
-    res.status(204).end();
+    const datos = validar(
+      z.object({ cantidad: z.number().int().min(1, 'Anulá al menos 1.'), motivo, destino: z.enum(['DEVOLUCION', 'CREDITO']).nullable().default(null) }),
+      req.body,
+    );
+    res.json(await ate.anularItem(db, a, idDeRuta(req.params.id), datos));
   });
 
   // ----- Descuento por ítem, pagos y cierre (RF-COB-10, CU-16, CU-22)
@@ -223,6 +233,49 @@ export function rutasOperacion(db: Kysely<BaseDatos>): Router {
   r.post('/api/cuentas/:id/cerrar-sin-consumo', async (req, res) => {
     const a = autor(req, res, 'CERRAR_SIN_CONSUMO');
     await cob.cerrarSinConsumo(db, a, idDeRuta(req.params.id));
+    res.status(204).end();
+  });
+
+  // ----- Correcciones (etapa B): pagos, cuentas, mover y "pidió la cuenta"
+
+  r.post('/api/pagos/:id/anular', async (req, res) => {
+    const a = autor(req, res, 'ANULAR_PAGO');
+    const datos = validar(z.object({ motivo }), req.body);
+    await cor.anularPago(db, a, idDeRuta(req.params.id), datos.motivo);
+    res.status(204).end();
+  });
+
+  r.post('/api/pagos/:id/corregir', async (req, res) => {
+    const a = autor(req, res, 'ANULAR_PAGO');
+    const datos = validar(z.object({ mediosVistos: z.array(z.number().int().positive()).max(10), medios: medios.min(1, 'Indicá al menos un medio.'), motivo }), req.body);
+    await cor.corregirMedio(db, a, idDeRuta(req.params.id), datos);
+    res.status(204).end();
+  });
+
+  r.post('/api/cuentas/:id/anular', async (req, res) => {
+    const a = autor(req, res, 'ANULAR_CUENTA');
+    const datos = validar(z.object({ motivo }), req.body);
+    await cor.anularCuenta(db, a, idDeRuta(req.params.id), datos.motivo);
+    res.status(204).end();
+  });
+
+  r.post('/api/cuentas/:id/reabrir', async (req, res) => {
+    const a = autor(req, res, 'REABRIR_CUENTA');
+    const datos = validar(z.object({ motivo, nombre: nombreBarra.nullable().default(null) }), req.body);
+    res.json(await cor.reabrirCuenta(db, a, idDeRuta(req.params.id), datos));
+  });
+
+  r.put('/api/cuentas/:id/mesa', async (req, res) => {
+    const a = autor(req, res, 'MOVER_CUENTA');
+    const { mesaId } = validar(z.object({ mesaId: z.number().int().positive() }), req.body);
+    await cor.moverCuenta(db, a, idDeRuta(req.params.id), mesaId);
+    res.status(204).end();
+  });
+
+  r.put('/api/cuentas/:id/pidio-la-cuenta', async (req, res) => {
+    const a = autor(req, res, 'VER_CUENTA');
+    const { valor } = validar(z.object({ valor: z.boolean() }), req.body);
+    await cor.marcarPidioCuenta(db, a, idDeRuta(req.params.id), valor);
     res.status(204).end();
   });
 

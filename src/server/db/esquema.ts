@@ -1,7 +1,7 @@
 import type { ColumnType, Generated, GeneratedAlways } from 'kysely';
 
 /**
- * Tipos de las tablas, para Kysely (migraciones 0001 a 0004). Los TINYINT(1)
+ * Tipos de las tablas, para Kysely (migraciones 0001 a 0005). Los TINYINT(1)
  * llegan como 0 o 1. Las columnas generadas de 05 §6.2 no se escriben.
  */
 
@@ -189,6 +189,8 @@ export interface CuentaTabla {
   anulada_en: Date | null;
   anulada_por: number | null;
   motivo_anulacion: string | null;
+  /** 0005 (DV-12): idempotencia del cierre. La reapertura la vacía. */
+  clave_cierre: Generated<string | null>;
   mesa_abierta: GeneratedAlways<number | null>;
   nombre_barra_abierto: GeneratedAlways<string | null>;
 }

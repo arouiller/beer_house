@@ -287,6 +287,15 @@ describe('PIN y bloqueo (pedido del dueño 5)', () => {
     expect((await new Navegador(app.url).ingresar('bea', '8264')).status).toBe(201);
   });
 
+  it('dos ingresos fallidos a la vez cuentan dos (pedido del arquitecto)', async () => {
+    const { id } = await usuarioListo('dupla', ['MOZO']);
+    await app.db.deleteFrom('intento_login').execute();
+    const r = await Promise.all([new Navegador(app.url).ingresar('dupla', '0000'), new Navegador(app.url).ingresar('dupla', '0001')]);
+    expect(r.map((x) => x.json.codigo)).toEqual(['CREDENCIALES_INVALIDAS', 'CREDENCIALES_INVALIDAS']);
+    const u = await app.db.selectFrom('usuario').select('intentos_fallidos').where('id', '=', id).executeTakeFirstOrThrow();
+    expect(u.intentos_fallidos).toBe(2);
+  });
+
   it('el PIN temporal que asigna el gerente también es numérico', async () => {
     const r = await crearUsuario({ nombre: 'Pepe', nombreUsuario: 'pepe', roles: ['MOZO'], contrasenaTemporal: 'malta4821' });
     expect(r.status).toBe(400);

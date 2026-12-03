@@ -94,6 +94,15 @@ const TITULOS: Record<string, string> = {
   PAGO_SIN_IMPORTE: 'No hay nada para cobrar',
   CUENTA_CON_DINERO: 'La cuenta tiene dinero cobrado',
   HAY_SIN_ENTREGAR: 'Hay ítems sin entregar',
+  PAGO_CON_MOVIMIENTOS: 'Este pago ya no se puede anular',
+  PAGO_YA_ANULADO: 'El pago ya estaba anulado',
+  PAGO_DE_CIERRE: 'Es el cobro del cierre',
+  MEDIOS_IGUALES: 'No hay nada que corregir',
+  CUENTA_NO_CERRADA: 'La cuenta no está cerrada',
+  OTRA_JORNADA: 'Es de otra jornada',
+  NOMBRE_EN_USO: 'Ese nombre ya está en uso',
+  MISMA_MESA: 'Ya está en esa mesa',
+  CLAVE_USADA: 'Ese cierre es de otra cuenta',
 };
 
 /**

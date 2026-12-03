@@ -25,6 +25,7 @@ import { Cuenta } from './screens/operacion/Cuenta.js';
 import { Jornada } from './screens/operacion/Jornada.js';
 import { Pedido } from './screens/operacion/Pedido.js';
 import { Salon } from './screens/operacion/Salon.js';
+import { ReporteAnulaciones } from './screens/reportes/Anulaciones.js';
 import './theme/tema.css';
 
 const clienteConsultas = new QueryClient({
@@ -96,6 +97,8 @@ function App() {
         <Route path="/admin/carta" element={<Guardia permiso="GESTIONAR_CARTA">{(s) => <Carta sesion={s} />}</Guardia>} />
         <Route path="/admin/qr" element={<Guardia permiso="GESTIONAR_CARTA">{(s) => <CodigoQr sesion={s} />}</Guardia>} />
         <Route path="/admin/datos-prueba" element={<Guardia permiso="CONFIGURAR_SISTEMA">{(s) => <DatosPrueba sesion={s} />}</Guardia>} />
+        <Route path="/reportes" element={<Navigate to="/reportes/anulaciones" replace />} />
+        <Route path="/reportes/anulaciones" element={<Guardia permiso="VER_REPORTES">{(s) => <ReporteAnulaciones sesion={s} />}</Guardia>} />
         <Route path="/disponibilidad" element={<Guardia permiso="CAMBIAR_DISPONIBILIDAD">{(s) => <Disponibilidad sesion={s} />}</Guardia>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

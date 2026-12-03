@@ -12,7 +12,9 @@ import type {
   PedidoCierre,
   PedidoConfirmado,
   PedidoDescuentoItem,
+  MedioEnviado,
   PedidoPago,
+  ReporteAnulaciones,
   ResultadoCierre,
 } from '../../shared/api.js';
 import { enviar, obtener } from './cliente.js';
@@ -61,7 +63,10 @@ export const useAbrirBarra = () => useOperacion((nombre: string) => enviar<{ id:
 export const useRenombrarBarra = () => useOperacion((d: { id: number; nombre: string }) => enviar<void>('PUT', `/api/cuentas/${d.id}/nombre`, { nombre: d.nombre }));
 export const useEntregar = () => useOperacion((ids: number[]) => enviar<{ entregados: number }>('POST', '/api/items/entregar', { ids }));
 export const useEntregarListos = () => useOperacion((cuentaId: number) => enviar<{ entregados: number }>('POST', `/api/cuentas/${cuentaId}/entregar-listos`));
-export const useAnular = () => useOperacion((d: { itemId: number; cantidad: number; motivo: string }) => enviar<void>('POST', `/api/items/${d.itemId}/anular`, { cantidad: d.cantidad, motivo: d.motivo }));
+export const useAnular = () =>
+  useOperacion((d: { itemId: number; cantidad: number; motivo: string; destino: 'DEVOLUCION' | 'CREDITO' | null }) =>
+    enviar<{ devueltoCentavos: number; acreditadoCentavos: number }>('POST', `/api/items/${d.itemId}/anular`, { cantidad: d.cantidad, motivo: d.motivo, destino: d.destino }),
+  );
 export const useEstadoLinea = () => useOperacion((d: { ids: number[]; estado: 'EN_PREPARACION' | 'LISTO' }) => enviar<{ cambiados: number }>('PUT', '/api/comandas/items/estado', d));
 export const useEstadoPedido = () =>
   useOperacion((d: { pedidoId: number; estado: 'EN_PREPARACION' | 'LISTO' }) => enviar<{ cambiados: number }>('PUT', `/api/comandas/pedidos/${d.pedidoId}/estado`, { estado: d.estado }));
@@ -87,6 +92,24 @@ export const useCerrarCuenta = () =>
     const { cuentaId, ...cuerpo } = d;
     return enviar<CierreRegistrado>('POST', `/api/cuentas/${cuentaId}/cierre`, cuerpo);
   });
+// ----- Correcciones (etapa B de la 2.0.0)
+
+export const useAnularPago = () => useOperacion((d: { pagoId: number; motivo: string }) => enviar<void>('POST', `/api/pagos/${d.pagoId}/anular`, { motivo: d.motivo }));
+export const useCorregirMedio = () =>
+  useOperacion((d: { pagoId: number; mediosVistos: number[]; medios: MedioEnviado[]; motivo: string }) =>
+    enviar<void>('POST', `/api/pagos/${d.pagoId}/corregir`, { mediosVistos: d.mediosVistos, medios: d.medios, motivo: d.motivo }),
+  );
+export const useAnularCuenta = () => useOperacion((d: { cuentaId: number; motivo: string }) => enviar<void>('POST', `/api/cuentas/${d.cuentaId}/anular`, { motivo: d.motivo }));
+export const useReabrirCuenta = () =>
+  useOperacion((d: { cuentaId: number; motivo: string; nombre: string | null }) => enviar<{ sinMesa: boolean }>('POST', `/api/cuentas/${d.cuentaId}/reabrir`, { motivo: d.motivo, nombre: d.nombre }));
+export const useMoverCuenta = () => useOperacion((d: { cuentaId: number; mesaId: number }) => enviar<void>('PUT', `/api/cuentas/${d.cuentaId}/mesa`, { mesaId: d.mesaId }));
+export const usePidioCuenta = () => useOperacion((d: { cuentaId: number; valor: boolean }) => enviar<void>('PUT', `/api/cuentas/${d.cuentaId}/pidio-la-cuenta`, { valor: d.valor }));
+
+/** RF-REP-05. No es una consulta de operación: se pide al abrir la pantalla o al cambiar de jornada. */
+export function useReporteAnulaciones(jornada: number | null) {
+  return useQuery({ queryKey: ['reportes', 'anulaciones', jornada], queryFn: () => obtener<ReporteAnulaciones>(`/api/reportes/anulaciones${jornada ? `?jornada=${jornada}` : ''}`) });
+}
+
 export const useCerrarSinConsumo = () => useOperacion((cuentaId: number) => enviar<void>('POST', `/api/cuentas/${cuentaId}/cerrar-sin-consumo`));
 
 // ----- Caja

@@ -41,6 +41,11 @@ export function Cabecera({ sesion, titulo, extras, subnav }: { sesion: EstadoSes
               <Enlace a="/comandas" prefijo>
                 Cocina
               </Enlace>
+              {puede(sesion.rolActivo, 'VER_REPORTES') && (
+                <Enlace a="/reportes" prefijo>
+                  Reportes
+                </Enlace>
+              )}
               {puede(sesion.rolActivo, 'GESTIONAR_USUARIOS') && (
                 <Enlace a="/admin" prefijo>
                   Administración

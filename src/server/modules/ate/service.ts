@@ -3,7 +3,7 @@ import type { BebidaParaPreparar, CartaPedido, CuentaParaEntregar, CuentaResumen
 import { presentacionPedible } from '../../../shared/carta.js';
 import { ordenarProductos } from '../../../shared/orden.js';
 import type { Rol } from '../../../shared/permisos.js';
-import { repartirDescuento } from '../../../shared/saldo.js';
+import { importeADevolver, repartirDescuento } from '../../../shared/saldo.js';
 import { auditar, type Autor } from '../../audit/auditoria.js';
 import type { BaseDatos, EstadoItem, ItemTabla } from '../../db/esquema.js';
 import { ErrorNegocio, esClaveDuplicada, noEncontrado } from '../../errores.js';
@@ -597,6 +597,7 @@ export async function separarItem(trx: Trx, it: Selectable<ItemTabla>, k: number
     .executeTakeFirstOrThrow();
   const hermanaId = Number(r.insertId);
   const desc = await trx.selectFrom('descuento').selectAll().where('item_id', '=', it.id).where('anulado', '=', 0).forUpdate().executeTakeFirst();
+  let descSeparada = 0;
   if (desc) {
     const parte = repartirDescuento({ tipo: desc.tipo, valor: desc.valor, importeCentavos: desc.importe_centavos }, it.precio_unitario_centavos, n, k);
     await trx.updateTable('descuento').set({ importe_centavos: parte.restoCentavos }).where('id', '=', desc.id).execute();
@@ -605,6 +606,16 @@ export async function separarItem(trx: Trx, it: Selectable<ItemTabla>, k: number
       .insertInto('descuento')
       .values({ ...datos, item_id: hermanaId, importe_centavos: parte.separadaCentavos })
       .execute();
+    // Lo que se pagó ya descontaba el descuento que no es a cuenta.
+    if (desc.a_cuenta === 0) descSeparada = parte.separadaCentavos;
+  }
+  // Un ítem pagado (anular parte de un ítem pagado, CU-13 1b y 3a): lo pagado
+  // también se reparte, para que cada parte tenga su pago_item.
+  const pagoItem = await trx.selectFrom('pago_item').selectAll().where('item_id', '=', it.id).where('anulado', '=', 0).forUpdate().executeTakeFirst();
+  if (pagoItem) {
+    const separado = Math.min(pagoItem.importe_centavos, k * it.precio_unitario_centavos - descSeparada);
+    await trx.updateTable('pago_item').set({ importe_centavos: pagoItem.importe_centavos - separado }).where('pago_id', '=', pagoItem.pago_id).where('item_id', '=', it.id).execute();
+    await trx.insertInto('pago_item').values({ pago_id: pagoItem.pago_id, item_id: hermanaId, importe_centavos: separado }).execute();
   }
   return (await trx.selectFrom('item').selectAll().where('id', '=', hermanaId).executeTakeFirstOrThrow());
 }
@@ -667,15 +678,22 @@ export async function itemsListosDeCuenta(db: Db, cuentaId: number): Promise<num
 /**
  * CU-13: anula un ítem, en cualquier estado (P-21), con motivo (RN-08). Con
  * cantidad mayor que 1 se puede anular una parte (1b): se separa y se anula
- * la hermana, con su parte del descuento (QA-37). El aviso a la cocina sale
- * de `estado_al_anular` (QA-39). El descuento sin pagar de lo anulado se
- * anula con él.
+ * la hermana, con su parte del descuento (QA-37) y de lo pagado. El aviso a la
+ * cocina sale de `estado_al_anular` (QA-39).
  *
- * Etapa A de la 2.0.0: un ítem pagado todavía no se anula (CU-13 3a llega
- * con la etapa B).
+ * - Sin pagar: su descuento (que no es a cuenta) se anula con él.
+ * - Pagado (3a, RF-COB-13): hay que elegir el destino. Con DEVOLUCION se
+ *   registra una devolución en efectivo; con CREDITO, el importe pasa al
+ *   crédito de la cuenta. El importe es lo pagado menos su descuento a cuenta
+ *   (QA-36). Su `pago_item` no se toca: el dinero se cobró (05 §7.6).
  */
-export async function anularItem(db: Db, autor: AutorRol, itemId: number, cantidad: number, motivo: string): Promise<void> {
-  await db.transaction().execute(async (trx) => {
+export async function anularItem(
+  db: Db,
+  autor: AutorRol,
+  itemId: number,
+  datos: { cantidad: number; motivo: string; destino: 'DEVOLUCION' | 'CREDITO' | null },
+): Promise<{ devueltoCentavos: number; acreditadoCentavos: number }> {
+  return db.transaction().execute(async (trx) => {
     const j = await bloquearJornadaAbierta(trx);
     const previo = await trx.selectFrom('item').select('cuenta_id').where('id', '=', itemId).executeTakeFirst();
     if (!previo) throw noEncontrado('el ítem');
@@ -684,33 +702,55 @@ export async function anularItem(db: Db, autor: AutorRol, itemId: number, cantid
     const f = await filasDeCuenta(trx, c.id, { bloquear: true });
     const it = f.items.find((i) => i.id === itemId)!;
     if (it.estado === 'ANULADO') throw new ErrorNegocio(409, 'ITEM_ANULADO', 'Este ítem ya está anulado.');
-    if (f.dinero.items.get(it.id)?.pagoId) {
-      throw new ErrorNegocio(409, 'ITEM_PAGADO', 'Este ítem ya está pagado. Anular un ítem pagado, con devolución o a cuenta, llega con la etapa B de la 2.0.0.');
+    if (datos.cantidad > it.cantidad) throw new ErrorNegocio(422, 'CANTIDAD_INVALIDA', `Se pueden anular hasta ${it.cantidad}.`);
+    const pagado = !!f.dinero.items.get(it.id)?.pagoId;
+    if (pagado && !datos.destino) {
+      throw new ErrorNegocio(409, 'ITEM_PAGADO', 'Este ítem ya está pagado: elegí si se devuelve en efectivo o queda a cuenta.');
     }
-    if (cantidad > it.cantidad) throw new ErrorNegocio(422, 'CANTIDAD_INVALIDA', `Se pueden anular hasta ${it.cantidad}.`);
 
-    const anulado = cantidad === it.cantidad ? it : await separarItem(trx, it, cantidad);
+    const anulado = datos.cantidad === it.cantidad ? it : await separarItem(trx, it, datos.cantidad);
     const ahora = new Date();
     await trx
       .updateTable('item')
-      .set({ estado: 'ANULADO', anulado_en: ahora, anulado_por: autor.usuarioId, motivo_anulacion: motivo, estado_al_anular: it.estado })
+      .set({ estado: 'ANULADO', anulado_en: ahora, anulado_por: autor.usuarioId, motivo_anulacion: datos.motivo, estado_al_anular: it.estado, destino_anulacion: pagado ? datos.destino : null })
       .where('id', '=', anulado.id)
       .execute();
-    await trx
-      .updateTable('descuento')
-      .set({ anulado: 1, anulado_en: ahora, anulado_por: autor.usuarioId, motivo_anulacion: 'Ítem anulado' })
-      .where('item_id', '=', anulado.id)
-      .where('anulado', '=', 0)
-      .where('a_cuenta', '=', 0)
-      .execute();
+    let devuelto = 0;
+    let acreditado = 0;
+    if (!pagado) {
+      await trx
+        .updateTable('descuento')
+        .set({ anulado: 1, anulado_en: ahora, anulado_por: autor.usuarioId, motivo_anulacion: 'Ítem anulado' })
+        .where('item_id', '=', anulado.id)
+        .where('anulado', '=', 0)
+        .where('a_cuenta', '=', 0)
+        .execute();
+    } else {
+      const pi = await trx.selectFrom('pago_item').select('importe_centavos').where('item_id', '=', anulado.id).where('anulado', '=', 0).executeTakeFirstOrThrow();
+      const aCuenta = await trx.selectFrom('descuento').select('importe_centavos').where('item_id', '=', anulado.id).where('anulado', '=', 0).where('a_cuenta', '=', 1).executeTakeFirst();
+      const importe = importeADevolver(pi.importe_centavos, aCuenta?.importe_centavos ?? 0);
+      if (datos.destino === 'DEVOLUCION') {
+        devuelto = importe;
+        if (importe > 0) {
+          await trx
+            .insertInto('devolucion')
+            .values({ cuenta_id: c.id, jornada_id: j.id, importe_centavos: importe, origen: 'ANULACION_ITEM', item_id: anulado.id, motivo: datos.motivo, usuario_id: autor.usuarioId, rol_activo: autor.rolActivo, en: ahora })
+            .execute();
+        }
+      } else acreditado = importe;
+    }
     await subirVersion(trx, c.id);
     await auditar(trx, autor, {
       operacion: 'ANULACION_ITEM',
       entidad: 'item',
       entidadId: anulado.id,
-      antes: { estado: it.estado, cantidad: it.cantidad },
-      despues: { estado: 'ANULADO', cantidad_anulada: cantidad },
-      motivo,
+      antes: { estado: it.estado, cantidad: it.cantidad, pagado },
+      despues: { estado: 'ANULADO', cantidad_anulada: datos.cantidad, ...(pagado ? { destino: datos.destino, importe_centavos: devuelto || acreditado } : {}) },
+      motivo: datos.motivo,
     });
+    // El crédito nunca queda negativo (DA-24).
+    const despues = await filasDeCuenta(trx, c.id);
+    if (despues.dinero.creditoCentavos < 0) throw new Error(`La cuenta ${c.id} quedaría con crédito negativo: se revierte.`);
+    return { devueltoCentavos: devuelto, acreditadoCentavos: acreditado };
   });
 }

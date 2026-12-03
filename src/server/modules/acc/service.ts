@@ -134,12 +134,15 @@ const bloqueadoPorTiempo = (hasta: Date) => {
  */
 async function contarFallido(db: Db, usuarioId: number): Promise<void> {
   await db.transaction().execute(async (trx) => {
+    // El incremento lo hace la base, en una sola sentencia: dos fallidos a la vez cuentan dos.
+    await trx
+      .updateTable('usuario')
+      .set((eb) => ({ intentos_fallidos: eb('intentos_fallidos', '+', 1) }))
+      .where('id', '=', usuarioId)
+      .execute();
     const u = await trx.selectFrom('usuario').select(['intentos_fallidos']).where('id', '=', usuarioId).forUpdate().executeTakeFirstOrThrow();
-    const intentos = u.intentos_fallidos + 1;
-    if (intentos < INTENTOS_PARA_BLOQUEO) {
-      await trx.updateTable('usuario').set({ intentos_fallidos: intentos }).where('id', '=', usuarioId).execute();
-      return;
-    }
+    const intentos = u.intentos_fallidos;
+    if (intentos < INTENTOS_PARA_BLOQUEO) return;
     const gerente = (await rolesDeUsuario(trx, usuarioId)).includes('GERENTE');
     if (gerente) {
       const hasta = new Date(Date.now() + MINUTOS_BLOQUEO_GERENTE * 60_000);

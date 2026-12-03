@@ -157,6 +157,27 @@ function Panel({ fecha, resumen: r }: { fecha: string; resumen: NonNullable<Pane
             ))}
           </div>
         </section>
+        {r.cerradas.length > 0 && (
+          <section className="card grupo" aria-labelledby="cerradas-t">
+            <h2 className="rotulo" id="cerradas-t">
+              Cuentas cerradas · {r.cerradas.length}
+            </h2>
+            <span className="suave chico">Tocá una para verla. Desde ahí el gerente la puede reabrir.</span>
+            <div className="lista">
+              {r.cerradas.map((c) => (
+                <button key={c.id} type="button" className="cuenta-barra" onClick={() => navegar(`/cuentas/${c.id}`)}>
+                  <span className="crece" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <span className="nombre">{c.titulo}</span>
+                    <span className="suave chico">
+                      Cerrada a las {hora(c.cerradaEn)} por {c.cerradaPor.split(' ')[0]}
+                    </span>
+                  </span>
+                  <b>{formatearImporte(c.consumidoCentavos)}</b>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
       <section className="card grupo" aria-labelledby="mov-t">
         <div className="fila-cab">

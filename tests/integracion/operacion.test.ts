@@ -155,7 +155,7 @@ describe('CU-13: anular un ítem sin pagar, en cualquier estado (P-21)', () => {
     const hamb = await e.item(sofi, mesa3, 'Hamburguesa');
     await cocinero.put('/api/comandas/items/estado', { ids: [hamb.id], estado: 'LISTO' });
     // Anula 1 de 2: se separa y se anula la parte.
-    expect((await martin.post(`/api/items/${hamb.id}/anular`, { cantidad: 1, motivo: 'Cambió de idea' })).status).toBe(204);
+    expect((await martin.post(`/api/items/${hamb.id}/anular`, { cantidad: 1, motivo: 'Cambió de idea' })).status).toBe(200);
     const c = await comanda();
     const aviso = c.avisos.find((a) => a.destino === 'Mesa 3')!;
     expect(aviso).toMatchObject({ cantidad: 1, nombre: 'Hamburguesa', motivo: 'Cambió de idea', usuario: 'martin', estadoPrevio: 'LISTO' });

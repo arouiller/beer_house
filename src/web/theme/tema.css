@@ -431,8 +431,44 @@ button.usuario { cursor: pointer; font-family: inherit; }
 .devolucion-c { padding: 8px 12px; border-radius: 12px; background: var(--peligro-fondo); color: var(--peligro); font-size: 14px; display: flex; justify-content: space-between; gap: 10px; }
 .elegible { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: var(--sup-2); }
 .elegible input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--acento); }
+button.elegible { border: 2px solid var(--borde-2); color: var(--texto); text-align: left; cursor: pointer; font: inherit; }
+button.elegible.elegido { border-color: var(--acento); }
 .casilla-grande { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--sup-2); border: 2px solid var(--acento); cursor: pointer; }
 .casilla-grande input { width: 26px; height: 26px; accent-color: var(--acento); margin: 0; flex-shrink: 0; }
 .destino { font-size: 12px; color: var(--suave); }
 .devolver-f { padding: 12px 14px; border-radius: 14px; background: var(--peligro-fondo); border: 2px solid var(--peligro-fuerte); color: var(--peligro); display: flex; flex-direction: column; gap: 2px; }
 .devolver-f b { font-size: 18px; color: #FFE6E1; }
+
+/* Reporte de anulaciones, devoluciones y descuentos (RF-REP-05, prototipos 3, Reportes) */
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+.kpi { padding: 14px; border-radius: 14px; background: var(--sup-2); border: 2px solid var(--sup-2); color: var(--texto); text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.kpi:hover { border-color: var(--borde-2); }
+.kpi[aria-pressed="true"] { border-color: var(--acento); background: #2A2014; }
+.kpi span { font-size: 13px; color: var(--suave); }
+.kpi b { font-family: var(--titulo); font-size: 30px; line-height: 1; }
+.kpi small { font-size: 12px; color: var(--tenue); }
+.kpi.caja b { color: var(--peligro); }
+.kpi.cred b { color: var(--ok); }
+.tabla-env { overflow-x: auto; border-radius: 16px; border: 1px solid var(--borde); background: var(--sup-1); }
+.tabla-env table { width: 100%; min-width: 960px; border-collapse: collapse; font-size: 14px; }
+.tabla-env th { text-align: left; font-size: 12px; color: var(--suave); font-weight: 700; padding: 12px 10px; letter-spacing: .03em; }
+.tabla-env td { padding: 11px 10px; border-top: 1px solid var(--borde); vertical-align: top; }
+.tabla-env td.num { text-align: right; font-weight: 700; white-space: nowrap; }
+.tag { display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.tag.ITEM { background: var(--peligro-fondo); color: var(--peligro); }
+.tag.CUENTA, .tag.REAPERTURA { background: var(--sup-3); color: var(--texto-2); }
+.tag.PAGO { background: var(--info-fondo); color: var(--info); }
+.tag.MEDIO { background: transparent; color: var(--info); border: 1px solid #3A4A7A; }
+.tag.DESCUENTO { background: var(--ok-fondo); color: var(--ok); }
+.tag.DEVOLUCION { background: var(--peligro-fuerte); color: #2A0E0A; }
+.efecto { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.efecto.caja { color: var(--peligro); }
+.efecto.cred { color: var(--ok); }
+.efecto.neutro { color: var(--suave); font-weight: 600; }
+.rep-estado { display: block; font-size: 12px; color: var(--suave); margin-top: 2px; }
+.rep-estado.rep-alerta { color: #FFC56B; }
+.chips-f { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chips-f button { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--borde-2); background: transparent; color: var(--texto-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.chips-f button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
+.por-usuario td, .por-usuario th { padding: 10px; }
+.por-usuario table { min-width: 620px; }

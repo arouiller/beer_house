@@ -251,6 +251,9 @@ export async function registrarPago(db: Db, autor: AutorRol, cuentaId: number, p
  * versión que vio el usuario (6b). Ninguna cuenta queda con crédito (RN-21).
  */
 export async function cerrarCuenta(db: Db, autor: AutorRol, cuentaId: number, p: PedidoCierre): Promise<CierreRegistrado> {
+  // DV-12: un reintento con la misma clave responde el cierre ya registrado.
+  const previo = await cierreRepetido(db, p.clave, cuentaId);
+  if (previo) return previo;
   try {
     return await db.transaction().execute(async (trx) => {
       const j = await bloquearJornadaAbierta(trx);
@@ -294,7 +297,7 @@ export async function cerrarCuenta(db: Db, autor: AutorRol, cuentaId: number, p:
       if (sinPagar.length > 0) {
         const r = await trx
           .insertInto('pago')
-          .values({ ...comun, cuenta_id: c.id, tipo: 'CIERRE', importe_centavos: cierre.saldoCentavos, clave_idempotencia: p.clave })
+          .values({ ...comun, cuenta_id: c.id, tipo: 'CIERRE', importe_centavos: cierre.saldoCentavos, clave_idempotencia: null })
           .executeTakeFirstOrThrow();
         const pagoId = Number(r.insertId);
         await trx
@@ -324,7 +327,7 @@ export async function cerrarCuenta(db: Db, autor: AutorRol, cuentaId: number, p:
       }
       await trx
         .updateTable('cuenta')
-        .set({ estado: 'CERRADA', cerrada_en: ahora, cerrada_por: autor.usuarioId, rol_cierre: autor.rolActivo, version: c.version + 1, pidio_cuenta: 0 })
+        .set({ estado: 'CERRADA', cerrada_en: ahora, cerrada_por: autor.usuarioId, rol_cierre: autor.rolActivo, version: c.version + 1, pidio_cuenta: 0, clave_cierre: p.clave })
         .where('id', '=', c.id)
         .execute();
       await auditar(trx, autor, {
@@ -355,12 +358,43 @@ export async function cerrarCuenta(db: Db, autor: AutorRol, cuentaId: number, p:
       };
     });
   } catch (e) {
-    // Última barrera del cierre doble (05 §6.2) y del reintento con la misma clave.
-    if (esClaveDuplicada(e, 'pago_cierre_vigente') || esClaveDuplicada(e, 'pago_clave')) {
+    if (esClaveDuplicada(e, 'cuenta_clave_cierre')) {
+      const repetido = await cierreRepetido(db, p.clave, cuentaId);
+      if (repetido) return repetido;
+    }
+    // Última barrera del cierre doble (05 §6.2).
+    if (esClaveDuplicada(e, 'pago_cierre_vigente')) {
       throw new ErrorNegocio(409, 'CUENTA_CERRADA', 'Otra persona cerró esta cuenta recién: ya no admite cambios.');
     }
     throw e;
   }
+}
+
+/** El cierre ya registrado con esa clave (DV-12): lo mismo que respondió la primera vez. */
+async function cierreRepetido(db: Db | Trx, clave: string, cuentaId: number): Promise<CierreRegistrado | null> {
+  const c = await db
+    .selectFrom('cuenta')
+    .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
+    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.estado', 'cuenta.nombre_amistoso', 'mesa.nombre as mesa'])
+    .where('cuenta.clave_cierre', '=', clave)
+    .executeTakeFirst();
+  if (!c) return null;
+  if (c.id !== cuentaId) throw new ErrorNegocio(409, 'CLAVE_USADA', 'Este cierre ya se registró en otra cuenta.');
+  if (c.estado !== 'CERRADA') return null;
+  const f = await filasDeCuenta(db, cuentaId);
+  const cierre = f.pagos.find((x) => x.tipo === 'CIERRE' && x.anulado === 0);
+  const nombres = new Map((await db.selectFrom('medio_pago').select(['id', 'nombre']).execute()).map((m) => [m.id, m.nombre] as const));
+  const medios = (cierre?.medios ?? []).filter((m) => m.anulado === 0);
+  return {
+    titulo: tituloCuenta(c),
+    consumidoCentavos: f.dinero.consumidoCentavos,
+    cobradoCentavos: cierre?.importe_centavos ?? 0,
+    medios: medios.map((m) => ({ nombre: m.tipo === 'CREDITO' ? 'Crédito de la cuenta' : (nombres.get(m.medio_pago_id!) ?? ''), importeCentavos: m.importe_centavos })),
+    vueltoCentavos: medios.reduce((s, m) => s + (m.recibido_centavos != null ? m.recibido_centavos - m.importe_centavos : 0), 0),
+    devueltoCentavos: f.devoluciones.filter((d) => d.origen !== 'ANULACION_ITEM').reduce((s, d) => s + d.importe_centavos, 0),
+    sinEntregar: f.items.filter((i) => i.estado !== 'ANULADO' && i.estado !== 'ENTREGADO').length,
+    repetido: true,
+  };
 }
 
 /**

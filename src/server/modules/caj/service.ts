@@ -97,10 +97,14 @@ export async function panelJornada(db: Db): Promise<PanelJornada> {
 
   const cerradas = await db
     .selectFrom('cuenta')
-    .select(sql<number>`COUNT(*)`.as('n'))
-    .where('jornada_id', '=', jornadaId)
-    .where('estado', '=', 'CERRADA')
-    .executeTakeFirstOrThrow();
+    .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
+    .innerJoin('usuario', 'usuario.id', 'cuenta.cerrada_por')
+    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.nombre_amistoso', 'cuenta.cerrada_en', 'mesa.nombre as mesa', 'usuario.nombre as cerradaPor'])
+    .where('cuenta.jornada_id', '=', jornadaId)
+    .where('cuenta.estado', '=', 'CERRADA')
+    .orderBy('cuenta.cerrada_en', 'desc')
+    .execute();
+  const filasCerradas = await filasDeCuentas(db, cerradas.map((c) => c.id));
 
   const abiertas = await db
     .selectFrom('cuenta')
@@ -121,7 +125,14 @@ export async function panelJornada(db: Db): Promise<PanelJornada> {
       efectivoEsperadoCentavos: caja.efectivoEsperado,
       cobradoPorMedio: caja.medios.map((m) => ({ medioPagoId: m.id, nombre: m.nombre, totalCentavos: m.cobrado })),
       devueltoCentavos: caja.devoluciones,
-      cuentasCerradas: Number(cerradas.n),
+      cuentasCerradas: cerradas.length,
+      cerradas: cerradas.map((c) => ({
+        id: c.id,
+        titulo: tituloCuentaCaja(c),
+        cerradaEn: c.cerrada_en!.toISOString(),
+        cerradaPor: c.cerradaPor,
+        consumidoCentavos: filasCerradas.get(c.id)!.dinero.consumidoCentavos,
+      })),
       cuentasAbiertas: abiertas.map((c) => ({
         id: c.id,
         tipo: c.tipo,
