@@ -17,7 +17,7 @@ import {
   useMediosPago,
   usePagar,
   useQuitarDescuento,
-  useRenombrarBarra,
+  useNombrar,
 } from '../../api/operacion.js';
 import { useAviso } from '../../componentes/Aviso.js';
 import { ChipUsuario } from '../../componentes/Cabecera.js';
@@ -108,7 +108,7 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
   if (!d) return <p className="cargando">Cargando…</p>;
 
   const c = d.cuenta;
-  const volverA = c.tipo === 'BARRA' ? '/mesas?ver=barra' : '/mesas';
+  const volverA = c.tipo === 'NOMBRE' ? '/mesas?ver=nombre' : '/mesas';
   const abierta = c.estado === 'ABIERTA';
   const sinPagar = d.items.filter((i) => !i.pago);
   const pagados = d.items.filter((i) => i.pago);
@@ -178,7 +178,7 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
       <header className="cel-cab">
         <div className="fila-cab">
           <button type="button" className="volver" onClick={() => navegar(volverA)}>
-            ‹ {c.tipo === 'MESA' ? 'Mesas' : 'Barra'}
+            ‹ {c.tipo === 'MESA' ? 'Mesas' : 'Con nombre'}
           </button>
           <ChipUsuario sesion={sesion} />
         </div>
@@ -188,7 +188,7 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
               {c.titulo}
             </h1>
             <span className="suave chico">
-              {c.sector} · abierta {hora(c.abiertaEn)} por {c.abiertaPor.split(' ')[0]}
+              {c.tipo === 'MESA' ? c.sector : 'Mesa con nombre, sin mesa asignada'} · abierta {hora(c.abiertaEn)} por {c.abiertaPor.split(' ')[0]}
             </span>
             {c.pidioCuenta && (
               <span className="badge pide" style={{ marginTop: 4 }}>
@@ -209,6 +209,38 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
             )}
           </div>
         </div>
+        {abierta && (
+          // Acciones según el tipo (prototipos 3 §7): alias y mover en una mesa numerada; asignar y nombre en una mesa con nombre.
+          <div className="chips" aria-label="Mesa y nombre">
+            {c.tipo === 'MESA' ? (
+              <>
+                {puede(rol, 'ABRIR_CUENTA_NOMBRE') && (
+                  <button type="button" className="chip-btn" onClick={() => setRenombrando(true)}>
+                    {c.nombreAmistoso ? 'Cambiar alias' : 'Poner alias'}
+                  </button>
+                )}
+                {puede(rol, 'MOVER_CUENTA') && (
+                  <button type="button" className="chip-btn" onClick={() => setHoja('mover')}>
+                    Mover de mesa
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                {puede(rol, 'MOVER_CUENTA') && (
+                  <button type="button" className="chip-btn" onClick={() => setHoja('mover')}>
+                    Asignar a una mesa
+                  </button>
+                )}
+                {puede(rol, 'ABRIR_CUENTA_NOMBRE') && (
+                  <button type="button" className="chip-btn" onClick={() => setRenombrando(true)}>
+                    Cambiar nombre
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
         <Actualizacion actualizadoEn={consulta.dataUpdatedAt} automatica={false} intervalo={undefined} falla={consulta.isError} cargando={consulta.isFetching} onActualizar={() => void actualizar()} />
       </header>
 
@@ -413,7 +445,7 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
       {descontando && <DescuentoItem item={descontando} onCerrar={() => setDescontando(null)} onError={setError} />}
       {anulando && <DialogoAnular item={anulando} onCerrar={() => setAnulando(null)} onError={setError} />}
       {pagando && <HojaPagar d={d} pedidoId={pagando.pedidoId} onCerrar={() => setPagando(null)} onError={setError} />}
-      {renombrando && <DialogoNombre cuentaId={c.id} actual={c.nombreAmistoso ?? ''} onCerrar={() => setRenombrando(false)} />}
+      {renombrando && <DialogoNombre cuentaId={c.id} alias={c.tipo === 'MESA'} mesa={c.mesa} actual={c.nombreAmistoso ?? ''} onCerrar={() => setRenombrando(false)} />}
       {cerrandoVacia && (
         <div className="dialogo-centro">
           <div className="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="vacia-t">
@@ -452,23 +484,6 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
             <h2 className="titulo" id="ac-t" style={{ fontSize: 26 }}>
               {c.titulo}
             </h2>
-            {c.tipo === 'BARRA' && puede(rol, 'ABRIR_CUENTA_BARRA') && (
-              <button
-                type="button"
-                className="btn-sec"
-                onClick={() => {
-                  setHoja(null);
-                  setRenombrando(true);
-                }}
-              >
-                Cambiar nombre
-              </button>
-            )}
-            {c.tipo === 'MESA' && puede(rol, 'MOVER_CUENTA') && (
-              <button type="button" className="btn-sec" onClick={() => setHoja('mover')}>
-                {c.titulo === 'Sin mesa' ? 'Asignar a una mesa' : 'Mover de mesa'}
-              </button>
-            )}
             <button type="button" className="btn-sec" onClick={() => setHoja('dividir')}>
               {c.pidioCuenta ? 'Dividir · quitar "Pidió la cuenta"' : 'Dividir · pidió la cuenta'}
             </button>
@@ -804,40 +819,70 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
   );
 }
 
-/** CU-09 3a: cambiar el nombre de una cuenta de barra. */
-function DialogoNombre({ cuentaId, actual, onCerrar }: { cuentaId: number; actual: string; onCerrar: () => void }) {
-  const renombrar = useRenombrarBarra();
+/**
+ * CU-09 3a y 3b: cambiar el nombre de una mesa con nombre, o poner, cambiar o
+ * quitar el alias de una mesa numerada (RF-ATE-11). El nombre no se repite
+ * entre las cuentas abiertas (RN-26): si ya está, se sugiere otro.
+ */
+function DialogoNombre({ cuentaId, alias, mesa, actual, onCerrar }: { cuentaId: number; alias: boolean; mesa: string | null; actual: string; onCerrar: () => void }) {
+  const nombrar = useNombrar();
   const avisar = useAviso();
   const [nombre, setNombre] = useState(actual);
   const [error, setError] = useState<string | null>(null);
-  const enviar = (e: FormEvent) => {
-    e.preventDefault();
-    if (!nombre.trim()) return setError('Escribí un nombre para la cuenta.');
-    renombrar.mutate(
-      { id: cuentaId, nombre: nombre.trim() },
+  const guardar = (valor: string | null) =>
+    nombrar.mutate(
+      { id: cuentaId, nombre: valor },
       {
         onSuccess: () => {
           onCerrar();
-          avisar('Nombre cambiado.');
+          avisar(alias ? (valor ? 'Alias guardado.' : 'Alias quitado.') : 'Nombre cambiado.');
         },
-        onError: (err) => setError(err instanceof ErrorDeApi ? err.message : 'No se pudo cambiar el nombre.'),
+        onError: (err) => {
+          setError(err instanceof ErrorDeApi ? err.message : 'No se pudo guardar.');
+          const sugerencia = err instanceof ErrorDeApi ? err.cuerpo?.datos?.sugerencia : undefined;
+          if (typeof sugerencia === 'string') setNombre(sugerencia);
+        },
       },
     );
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    if (!nombre.trim()) return alias ? guardar(null) : setError('Escribí un nombre para la cuenta.');
+    guardar(nombre.trim());
   };
+  const titulo = alias ? (actual ? 'Cambiar alias' : 'Poner alias') : 'Cambiar nombre';
   return (
     <div className="dialogo-centro">
       <form className="dialogo" role="dialog" aria-modal="true" aria-labelledby="nombre-t" onSubmit={enviar} noValidate>
         <h2 className="titulo" id="nombre-t">
-          Cambiar nombre
+          {titulo}
         </h2>
         <div className="campo">
-          <label htmlFor="nuevo-nombre">Nombre de la cuenta</label>
-          <input id="nuevo-nombre" className={`input${error ? ' error' : ''}`} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="off" autoFocus />
+          <label htmlFor="nuevo-nombre">{alias ? `Alias de la Mesa ${mesa}` : 'Nombre de la mesa'}</label>
+          {alias && (
+            <span className="ayuda" id="alias-ayuda">
+              Por ejemplo: Grupo de Ana. La mesa se sigue identificando por su número, y el alias desaparece al cerrar la cuenta.
+            </span>
+          )}
+          <input
+            id="nuevo-nombre"
+            className={`input${error ? ' error' : ''}`}
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            autoComplete="off"
+            maxLength={40}
+            autoFocus
+            aria-describedby={alias ? 'alias-ayuda' : undefined}
+          />
           {error && <span className="error-msj">{error}</span>}
         </div>
-        <button type="submit" className="btn" disabled={renombrar.isPending}>
+        <button type="submit" className="btn" disabled={nombrar.isPending}>
           Guardar
         </button>
+        {alias && actual && (
+          <button type="button" className="btn-sec" disabled={nombrar.isPending} onClick={() => guardar(null)}>
+            Quitar el alias
+          </button>
+        )}
         <button type="button" className="btn-gris" onClick={onCerrar}>
           Cancelar
         </button>

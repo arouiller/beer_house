@@ -99,7 +99,7 @@ export async function panelJornada(db: Db): Promise<PanelJornada> {
     .selectFrom('cuenta')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
     .innerJoin('usuario', 'usuario.id', 'cuenta.cerrada_por')
-    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.nombre_amistoso', 'cuenta.cerrada_en', 'mesa.nombre as mesa', 'usuario.nombre as cerradaPor'])
+    .select(['cuenta.id', 'cuenta.nombre_amistoso', 'cuenta.cerrada_en', 'mesa.nombre as mesa', 'usuario.nombre as cerradaPor'])
     .where('cuenta.jornada_id', '=', jornadaId)
     .where('cuenta.estado', '=', 'CERRADA')
     .orderBy('cuenta.cerrada_en', 'desc')
@@ -109,7 +109,7 @@ export async function panelJornada(db: Db): Promise<PanelJornada> {
   const abiertas = await db
     .selectFrom('cuenta')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
-    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.nombre_amistoso', 'cuenta.abierta_en', 'mesa.nombre as mesa'])
+    .select(['cuenta.id', 'cuenta.mesa_id', 'cuenta.nombre_amistoso', 'cuenta.abierta_en', 'mesa.nombre as mesa'])
     .where('cuenta.jornada_id', '=', jornadaId)
     .where('cuenta.estado', '=', 'ABIERTA')
     .orderBy('cuenta.abierta_en')
@@ -135,7 +135,7 @@ export async function panelJornada(db: Db): Promise<PanelJornada> {
       })),
       cuentasAbiertas: abiertas.map((c) => ({
         id: c.id,
-        tipo: c.tipo,
+        tipo: c.mesa_id === null ? ('NOMBRE' as const) : ('MESA' as const),
         titulo: tituloCuentaCaja(c),
         abiertaEn: c.abierta_en.toISOString(),
         consumidoCentavos: filas.get(c.id)!.dinero.consumidoCentavos,
@@ -187,8 +187,10 @@ async function cajaDeJornada(db: Db | Trx, jornadaId: number, inicial: number) {
   return { medios: lista, cobradoEfectivo, movimientos, devoluciones, efectivoEsperado: inicial + cobradoEfectivo - devoluciones - movimientos };
 }
 
-function tituloCuentaCaja(c: { tipo: 'MESA' | 'BARRA'; mesa: string | null; nombre_amistoso: string | null }): string {
-  return c.tipo === 'MESA' ? (c.mesa ? `Mesa ${c.mesa}` : 'Sin mesa') : `${c.nombre_amistoso} (barra)`;
+/** Como `tituloCuenta` de la atención (RF-ATE-11), que no se importa para no cruzar los módulos. */
+function tituloCuentaCaja(c: { mesa: string | null; nombre_amistoso: string | null }): string {
+  if (c.mesa) return c.nombre_amistoso ? `Mesa ${c.mesa} · ${c.nombre_amistoso}` : `Mesa ${c.mesa}`;
+  return c.nombre_amistoso ?? 'Sin nombre';
 }
 
 async function movimientosDe(db: Db, jornadaId: number): Promise<MovimientoCaja[]> {
@@ -288,7 +290,7 @@ async function cuentasAbiertas(db: Db | Trx, jornadaId: number) {
   const abiertas = await db
     .selectFrom('cuenta')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
-    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.nombre_amistoso', 'mesa.nombre as mesa'])
+    .select(['cuenta.id', 'cuenta.nombre_amistoso', 'mesa.nombre as mesa'])
     .where('cuenta.jornada_id', '=', jornadaId)
     .where('cuenta.estado', '=', 'ABIERTA')
     .orderBy('cuenta.abierta_en')

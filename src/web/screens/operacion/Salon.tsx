@@ -5,7 +5,7 @@ import { formatearImporte } from '../../../shared/importes.js';
 import { puede } from '../../../shared/permisos.js';
 import { ErrorDeApi } from '../../api/cliente.js';
 import { useActualizarAhora } from '../../api/consultas.js';
-import { CLAVES, useAbrirBarra, useAbrirMesa, useSalon } from '../../api/operacion.js';
+import { CLAVES, useAbrirConNombre, useAbrirMesa, useSalon } from '../../api/operacion.js';
 import { Cabecera, ChipUsuario } from '../../componentes/Cabecera.js';
 import { Franjas } from '../../componentes/Franjas.js';
 import { Actualizacion, AvisoConflicto, SinJornada, useAhora } from '../../componentes/Operacion.js';
@@ -21,22 +21,23 @@ function Marcas({ c }: { c: CuentaResumen }) {
   );
 }
 
-const debe = (c: CuentaResumen) => (c.saldoCentavos > 0 ? `Debe ${formatearImporte(c.saldoCentavos)}` : 'Pagó todo');
+const debe = (c: CuentaResumen) => (c.consumidoCentavos === 0 && c.items === 0 ? 'Sin consumo' : c.saldoCentavos > 0 ? `Debe ${formatearImporte(c.saldoCentavos)}` : 'Pagó todo');
 
 /**
- * Listado de mesas y barra (RF-SAL-02 y 03, prototipos 3, Mesas): la pantalla
- * de inicio del Mozo, con las dos franjas arriba y una sola consulta que se
- * actualiza sola cada 30 s (05 §7.1). Cada cuenta muestra lo que debe, lo
- * consumido y el crédito (DA-24).
+ * Listado de mesas (RF-SAL-02 y 03, prototipos 3, Mesas): la pantalla de
+ * inicio del Mozo, con las dos franjas arriba y una sola consulta que se
+ * actualiza sola cada 30 s (05 §7.1). Dos pestañas: las mesas numeradas, con
+ * su alias, y las mesas con nombre (P-25). Cada cuenta muestra lo que debe,
+ * lo consumido y el crédito (DA-24).
  */
 export function Salon({ sesion }: { sesion: EstadoSesion }) {
   const navegar = useNavigate();
   const [params, setParams] = useSearchParams();
-  const pestania = params.get('ver') === 'barra' ? 'barra' : 'mesas';
+  const pestania = params.get('ver') === 'nombre' || params.get('ver') === 'barra' ? 'nombre' : 'mesas';
   const consulta = useSalon();
   const actualizar = useActualizarAhora(CLAVES.salon);
   const abrirMesa = useAbrirMesa();
-  const abrirBarra = useAbrirBarra();
+  const abrirConNombre = useAbrirConNombre();
   const ahora = useAhora(30_000);
   const [hojaMesa, setHojaMesa] = useState<{ id: number; nombre: string; sector: string } | null>(null);
   const [hojaBarra, setHojaBarra] = useState(false);
@@ -46,7 +47,9 @@ export function Salon({ sesion }: { sesion: EstadoSesion }) {
   const d = consulta.data;
   const gerente = sesion.rolActivo === 'GERENTE';
 
-  const usados = new Set((d?.barra ?? []).map((c) => c.titulo.trim().toLowerCase()));
+  // RN-26: el nombre no se repite entre las cuentas abiertas, como nombre o como alias.
+  const abiertas = [...(d?.conNombre ?? []), ...(d?.sectores.flatMap((s) => s.mesas.map((m) => m.cuenta)) ?? [])];
+  const usados = new Set(abiertas.flatMap((c) => (c?.nombre ? [c.nombre.trim().toLowerCase()] : [])));
   const repetido = usados.has(nombre.trim().toLowerCase());
   const sugerencias = [1, 2, 3, 4, 5].map((n) => `Banqueta ${n}`).filter((s) => !usados.has(s.toLowerCase()));
 
@@ -65,9 +68,18 @@ export function Salon({ sesion }: { sesion: EstadoSesion }) {
     setErrorHoja(null);
     if (!nombre.trim()) return setErrorHoja('Escribí un nombre para la cuenta.');
     if (repetido) return setErrorHoja('Ya hay una cuenta abierta con ese nombre. Elegí otro.');
-    abrirBarra.mutate(nombre.trim(), {
+    abrirConNombre.mutate(nombre.trim(), {
       onSuccess: (r) => navegar(`/cuentas/${r.id}/pedido`),
-      onError: (err) => (err instanceof ErrorDeApi && err.codigo === 'NOMBRE_REPETIDO' ? setErrorHoja(err.message) : (setHojaBarra(false), setError(err))),
+      onError: (err) => {
+        if (err instanceof ErrorDeApi && err.codigo === 'NOMBRE_EN_USO') {
+          setErrorHoja(err.message);
+          const sugerencia = err.cuerpo?.datos?.sugerencia;
+          if (typeof sugerencia === 'string') setNombre(sugerencia);
+          return;
+        }
+        setHojaBarra(false);
+        setError(err);
+      },
     });
   };
   const cuentaExistente = error instanceof ErrorDeApi && error.codigo === 'MESA_OCUPADA' ? (error.cuerpo?.datos?.cuentaId as number | undefined) : undefined;
@@ -82,8 +94,8 @@ export function Salon({ sesion }: { sesion: EstadoSesion }) {
               <button type="button" role="tab" aria-selected={pestania === 'mesas'} aria-pressed={pestania === 'mesas'} onClick={() => setParams({}, { replace: true })}>
                 Mesas
               </button>
-              <button type="button" role="tab" aria-selected={pestania === 'barra'} aria-pressed={pestania === 'barra'} onClick={() => setParams({ ver: 'barra' }, { replace: true })}>
-                Barra · {d?.barra.length ?? 0}
+              <button type="button" role="tab" aria-selected={pestania === 'nombre'} aria-pressed={pestania === 'nombre'} onClick={() => setParams({ ver: 'nombre' }, { replace: true })}>
+                Con nombre · {d?.conNombre.length ?? 0}
               </button>
             </div>
             {!gerente && <ChipUsuario sesion={sesion} />}
@@ -126,9 +138,10 @@ export function Salon({ sesion }: { sesion: EstadoSesion }) {
                               type="button"
                               className={`mesa${m.cuenta.itemsListos > 0 ? ' listos' : ''}`}
                               onClick={() => navegar(`/cuentas/${m.cuenta!.id}`)}
-                              aria-label={`Mesa ${m.nombre}, ocupada, ${debe(m.cuenta)}${m.cuenta.itemsListos ? `, ${m.cuenta.itemsListos} listos` : ''}`}
+                              aria-label={`Mesa ${m.nombre}${m.cuenta.nombre ? ` · ${m.cuenta.nombre}` : ''}, ocupada, ${debe(m.cuenta)}${m.cuenta.itemsListos ? `, ${m.cuenta.itemsListos} listos` : ''}`}
                             >
                               <span className="n">{m.nombre}</span>
+                              {m.cuenta.nombre && <span className="alias-m">{m.cuenta.nombre}</span>}
                               <span className={`saldo-m${m.cuenta.saldoCentavos > 0 ? '' : ' cero'}`}>{debe(m.cuenta)}</span>
                               <span className="suave" style={{ fontSize: 12 }}>
                                 {formatearImporte(m.cuenta.consumidoCentavos)} · {duracion(m.cuenta.abiertaEn, ahora)}
@@ -145,23 +158,18 @@ export function Salon({ sesion }: { sesion: EstadoSesion }) {
                       </div>
                     </section>
                   ))}
-                  {d.sinMesa.length > 0 && (
-                    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-label="Sin mesa">
-                      <h2 className="rotulo">Sin mesa</h2>
-                      {d.sinMesa.map((c) => (
-                        <FilaCuenta key={c.id} c={c} ahora={ahora} onAbrir={() => navegar(`/cuentas/${c.id}`)} />
-                      ))}
-                    </section>
-                  )}
                 </>
               )}
 
-              {pestania === 'barra' && (
-                <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-label="Cuentas de barra">
-                  {d.barra.map((c) => (
+              {pestania === 'nombre' && (
+                <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-label="Mesas con nombre">
+                  <p className="suave chico" style={{ margin: 0 }}>
+                    Clientes de la barra y grupos que todavía no tienen mesa.
+                  </p>
+                  {d.conNombre.map((c) => (
                     <FilaCuenta key={c.id} c={c} ahora={ahora} onAbrir={() => navegar(`/cuentas/${c.id}`)} />
                   ))}
-                  {d.barra.length === 0 && <p className="suave">No hay cuentas de barra abiertas.</p>}
+                  {d.conNombre.length === 0 && <p className="suave">No hay mesas con nombre abiertas.</p>}
                   <button
                     type="button"
                     className="btn-gris"
@@ -172,7 +180,7 @@ export function Salon({ sesion }: { sesion: EstadoSesion }) {
                       setHojaBarra(true);
                     }}
                   >
-                    + Nueva cuenta de barra
+                    + Nueva mesa con nombre
                   </button>
                 </section>
               )}
@@ -203,12 +211,12 @@ export function Salon({ sesion }: { sesion: EstadoSesion }) {
         <div className="hoja-velo" onClick={() => setHojaBarra(false)}>
           <form className="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-barra" onClick={(e) => e.stopPropagation()} onSubmit={confirmarBarra} noValidate>
             <h2 className="titulo" id="hoja-barra">
-              Nueva cuenta de barra
+              Nueva mesa con nombre
             </h2>
             <div className="campo">
-              <label htmlFor="nombre-barra">Nombre para reconocer al cliente</label>
+              <label htmlFor="nombre-barra">Nombre para reconocer al cliente o al grupo</label>
               <span className="ayuda" id="nombre-barra-ayuda">
-                Por ejemplo: Lucas, Gorra roja o Banqueta 3.
+                Por ejemplo: Lucas, Gorra roja o Grupo de Ana. Después se le puede asignar una mesa.
               </span>
               <input
                 id="nombre-barra"
@@ -230,7 +238,7 @@ export function Salon({ sesion }: { sesion: EstadoSesion }) {
                 ))}
               </div>
             )}
-            <button type="submit" className="btn" style={{ minHeight: 58, fontSize: 18 }} disabled={abrirBarra.isPending}>
+            <button type="submit" className="btn" style={{ minHeight: 58, fontSize: 18 }} disabled={abrirConNombre.isPending}>
               Abrir cuenta y cargar pedido
             </button>
             <button type="button" className="btn-gris" onClick={() => setHojaBarra(false)}>

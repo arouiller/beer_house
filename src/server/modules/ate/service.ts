@@ -1,5 +1,5 @@
 import { sql, type Kysely, type Selectable, type Transaction } from 'kysely';
-import type { BebidaParaPreparar, CartaPedido, CuentaParaEntregar, CuentaResumen, DetalleCuenta, ItemCuenta, ListadoSalon } from '../../../shared/api.js';
+import type { BebidaParaPreparar, CartaPedido, CuentaParaEntregar, CuentaResumen, DetalleCuenta, ItemCuenta, ListadoSalon, TipoCuenta } from '../../../shared/api.js';
 import { presentacionPedible } from '../../../shared/carta.js';
 import { ordenarProductos } from '../../../shared/orden.js';
 import type { Rol } from '../../../shared/permisos.js';
@@ -49,9 +49,34 @@ export async function variasPresentaciones(db: Db | Trx, presentacionIds: number
   return new Set(filas.filter((f) => Number(f.n) > 1).map((f) => f.id));
 }
 
-export function tituloCuenta(c: { tipo: 'MESA' | 'BARRA'; mesa: string | null; nombre_amistoso: string | null; mesa_id?: number | null }): string {
-  if (c.tipo === 'BARRA') return c.nombre_amistoso ?? 'Barra';
-  return c.mesa ? `Mesa ${c.mesa}` : 'Sin mesa';
+/**
+ * Cómo se identifica una cuenta (RF-ATE-11, P-25): "Mesa 4", "Mesa 7 · Grupo
+ * de Ana" con alias, o el nombre de una mesa con nombre ("Gorra roja"). En
+ * una cuenta cerrada se sigue usando, para la cocina y "Para entregar" (RN-26).
+ */
+export function tituloCuenta(c: { mesa: string | null; nombre_amistoso: string | null }): string {
+  if (c.mesa) return c.nombre_amistoso ? `Mesa ${c.mesa} · ${c.nombre_amistoso}` : `Mesa ${c.mesa}`;
+  return c.nombre_amistoso ?? 'Sin nombre';
+}
+
+export const tipoCuenta = (c: { mesa_id: number | null }): TipoCuenta => (c.mesa_id === null ? 'NOMBRE' : 'MESA');
+
+/** Recortado; vacío es null (05 §6.3). */
+export const limpiarNombre = (n: string | null | undefined): string | null => (n?.trim() ? n.trim() : null);
+
+/**
+ * RN-26: el nombre o alias ya lo usa otra cuenta abierta. Sugiere el primero
+ * libre de "Nombre (2)", "Nombre (3)"…
+ */
+export async function nombreEnUso(db: Db | Trx, nombre: string): Promise<ErrorNegocio> {
+  return new ErrorNegocio(409, 'NOMBRE_EN_USO', `Otra cuenta abierta ya se llama "${nombre}". Elegí otro nombre.`, { campo: 'nombre', sugerencia: await sugerirNombre(db, nombre) });
+}
+
+export async function sugerirNombre(db: Db | Trx, base: string): Promise<string> {
+  const usados = new Set((await db.selectFrom('cuenta').select('nombre_abierto').where('nombre_abierto', 'is not', null).execute()).map((c) => c.nombre_abierto!));
+  const raiz = base.replace(/ \(\d+\)$/, '').slice(0, 34);
+  if (!usados.has(raiz.toLowerCase())) return raiz;
+  for (let n = 2; ; n++) if (!usados.has(`${raiz} (${n})`.toLowerCase())) return `${raiz} (${n})`;
 }
 
 export function textoEstado(e: EstadoItem): string {
@@ -89,7 +114,7 @@ async function paraEntregar(db: Db, jornadaId: number): Promise<CuentaParaEntreg
     .selectFrom('item')
     .innerJoin('cuenta', 'cuenta.id', 'item.cuenta_id')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
-    .select(['item.id', 'item.cantidad', 'item.nombre_producto', 'item.nombre_presentacion', 'item.presentacion_id', 'item.observacion', 'cuenta.id as cuentaId', 'cuenta.tipo', 'cuenta.cerrada_en', 'cuenta.nombre_amistoso', 'mesa.nombre as mesa'])
+    .select(['item.id', 'item.cantidad', 'item.nombre_producto', 'item.nombre_presentacion', 'item.presentacion_id', 'item.observacion', 'cuenta.id as cuentaId', 'cuenta.cerrada_en', 'cuenta.nombre_amistoso', 'mesa.nombre as mesa'])
     .where('cuenta.jornada_id', '=', jornadaId)
     .where('cuenta.estado', '=', 'CERRADA')
     .where('item.sector', '=', 'COCINA')
@@ -126,7 +151,6 @@ async function paraPrepararBarra(db: Db, jornadaId: number): Promise<BebidaParaP
       'item.observacion',
       'item.pendiente_en',
       'cuenta.id as cuentaId',
-      'cuenta.tipo',
       'cuenta.estado',
       'cuenta.nombre_amistoso',
       'mesa.nombre as mesa',
@@ -153,18 +177,18 @@ async function paraPrepararBarra(db: Db, jornadaId: number): Promise<BebidaParaP
   }));
 }
 
-/** Una sola consulta para la pantalla de inicio del Mozo: mesas, barra y las dos franjas (05 §7.1). */
+/** Una sola consulta para la pantalla de inicio del Mozo: mesas, mesas con nombre y las dos franjas (05 §7.1). */
 export async function listadoSalon(db: Db): Promise<ListadoSalon> {
   const base = await datosConsulta(db);
   const sectores = await db.selectFrom('sector_salon').select(['id', 'nombre']).where('activo', '=', 1).orderBy('orden').execute();
   const mesas = await db.selectFrom('mesa').select(['id', 'nombre', 'sector_id']).where('activa', '=', 1).orderBy('orden').execute();
   if (!base.jornada) {
-    return { ...base, sectores: sectores.map((s) => ({ id: s.id, nombre: s.nombre, mesas: mesas.filter((m) => m.sector_id === s.id).map((m) => ({ id: m.id, nombre: m.nombre, cuenta: null })) })), sinMesa: [], barra: [], paraPrepararBarra: [], paraEntregar: [] };
+    return { ...base, sectores: sectores.map((s) => ({ id: s.id, nombre: s.nombre, mesas: mesas.filter((m) => m.sector_id === s.id).map((m) => ({ id: m.id, nombre: m.nombre, cuenta: null })) })), conNombre: [], paraPrepararBarra: [], paraEntregar: [] };
   }
   const abiertas = await db
     .selectFrom('cuenta')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
-    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.mesa_id', 'cuenta.nombre_amistoso', 'cuenta.abierta_en', 'cuenta.pidio_cuenta', 'mesa.nombre as mesa'])
+    .select(['cuenta.id', 'cuenta.mesa_id', 'cuenta.nombre_amistoso', 'cuenta.abierta_en', 'cuenta.pidio_cuenta', 'mesa.nombre as mesa'])
     .where('cuenta.jornada_id', '=', base.jornada.id)
     .where('cuenta.estado', '=', 'ABIERTA')
     .orderBy('cuenta.abierta_en')
@@ -176,6 +200,7 @@ export async function listadoSalon(db: Db): Promise<ListadoSalon> {
     return {
       id: c.id,
       titulo: tituloCuenta(c),
+      nombre: c.nombre_amistoso,
       abiertaEn: c.abierta_en.toISOString(),
       consumidoCentavos: f.dinero.consumidoCentavos,
       saldoCentavos: f.dinero.saldoCentavos,
@@ -193,20 +218,17 @@ export async function listadoSalon(db: Db): Promise<ListadoSalon> {
       mesas: mesas
         .filter((m) => m.sector_id === s.id)
         .map((m) => {
-          const c = abiertas.find((a) => a.tipo === 'MESA' && a.mesa_id === m.id);
+          const c = abiertas.find((a) => a.mesa_id === m.id);
           return { id: m.id, nombre: m.nombre, cuenta: c ? resumen(c) : null };
         }),
     })),
-    sinMesa: abiertas.filter((a) => a.tipo === 'MESA' && a.mesa_id === null).map(resumen),
-    barra: abiertas.filter((a) => a.tipo === 'BARRA').map(resumen),
+    conNombre: abiertas.filter((a) => a.mesa_id === null).map(resumen),
     paraPrepararBarra: await paraPrepararBarra(db, base.jornada.id),
     paraEntregar: await paraEntregar(db, base.jornada.id),
   };
 }
 
 // ---------------------------------------------------------------- CU-09 Abrir cuenta
-
-const nombreRepetido = () => new ErrorNegocio(409, 'NOMBRE_REPETIDO', 'Ya hay una cuenta de barra abierta con ese nombre. Elegí otro.', { campo: 'nombre' });
 
 const cuentaNueva = { estado: 'ABIERTA' as const, cerrada_en: null, cerrada_por: null, rol_cierre: null, anulada_en: null, anulada_por: null, motivo_anulacion: null };
 
@@ -218,10 +240,10 @@ export async function abrirCuentaMesa(db: Db, autor: AutorRol, mesaId: number): 
       if (!mesa || mesa.activa !== 1) throw noEncontrado('la mesa');
       const r = await trx
         .insertInto('cuenta')
-        .values({ ...cuentaNueva, jornada_id: j.id, tipo: 'MESA', mesa_id: mesaId, nombre_amistoso: null, abierta_en: new Date(), abierta_por: autor.usuarioId })
+        .values({ ...cuentaNueva, jornada_id: j.id, mesa_id: mesaId, nombre_amistoso: null, abierta_en: new Date(), abierta_por: autor.usuarioId })
         .executeTakeFirstOrThrow();
       const id = Number(r.insertId);
-      await auditar(trx, autor, { operacion: 'APERTURA_CUENTA', entidad: 'cuenta', entidadId: id, despues: { tipo: 'MESA', mesa: mesa.nombre } });
+      await auditar(trx, autor, { operacion: 'APERTURA_CUENTA', entidad: 'cuenta', entidadId: id, despues: { mesa: mesa.nombre } });
       return id;
     });
   } catch (e) {
@@ -246,38 +268,49 @@ export async function abrirCuentaMesa(db: Db, autor: AutorRol, mesaId: number): 
   }
 }
 
-export async function abrirCuentaBarra(db: Db, autor: AutorRol, nombre: string): Promise<number> {
+/** CU-09: abrir una mesa con nombre (antes, cuenta de barra), sin mesa asignada. */
+export async function abrirCuentaConNombre(db: Db, autor: AutorRol, nombre: string): Promise<number> {
   try {
     return await db.transaction().execute(async (trx) => {
       const j = await bloquearJornadaAbierta(trx);
       const r = await trx
         .insertInto('cuenta')
-        .values({ ...cuentaNueva, jornada_id: j.id, tipo: 'BARRA', mesa_id: null, nombre_amistoso: nombre, abierta_en: new Date(), abierta_por: autor.usuarioId })
+        .values({ ...cuentaNueva, jornada_id: j.id, mesa_id: null, nombre_amistoso: nombre, abierta_en: new Date(), abierta_por: autor.usuarioId })
         .executeTakeFirstOrThrow();
       const id = Number(r.insertId);
-      await auditar(trx, autor, { operacion: 'APERTURA_CUENTA', entidad: 'cuenta', entidadId: id, despues: { tipo: 'BARRA', nombre } });
+      await auditar(trx, autor, { operacion: 'APERTURA_CUENTA', entidad: 'cuenta', entidadId: id, despues: { nombre } });
       return id;
     });
   } catch (e) {
-    if (esClaveDuplicada(e, 'cuenta_nombre_barra_abierto')) throw nombreRepetido();
+    if (esClaveDuplicada(e, 'cuenta_nombre_abierto')) throw await nombreEnUso(db, nombre);
     throw e;
   }
 }
 
-/** CU-09 3a: cambiar el nombre de una cuenta de barra abierta. */
-export async function renombrarCuentaBarra(db: Db, autor: AutorRol, cuentaId: number, nombre: string): Promise<void> {
+/**
+ * CU-09 3a y 3b: cambiar el nombre de una mesa con nombre, o poner, cambiar
+ * o quitar (null) el alias de una mesa numerada (RF-ATE-11). Una mesa con
+ * nombre no se queda sin nombre.
+ */
+export async function nombrarCuenta(db: Db, autor: AutorRol, cuentaId: number, nombre: string | null): Promise<void> {
   try {
     await db.transaction().execute(async (trx) => {
       const j = await bloquearJornadaAbierta(trx);
       const c = await bloquearCuenta(trx, cuentaId, j.id);
       await exigirAbierta(trx, c);
-      if (c.tipo !== 'BARRA') throw new ErrorNegocio(422, 'NO_ES_BARRA', 'Solo las cuentas de barra tienen nombre.');
+      if (nombre === null && c.mesa_id === null) throw new ErrorNegocio(422, 'NOMBRE_REQUERIDO', 'Una mesa con nombre necesita un nombre.', { campo: 'nombre' });
       if (c.nombre_amistoso === nombre) return;
       await trx.updateTable('cuenta').set({ nombre_amistoso: nombre }).where('id', '=', cuentaId).execute();
-      await auditar(trx, autor, { operacion: 'CAMBIO_NOMBRE_CUENTA', entidad: 'cuenta', entidadId: cuentaId, antes: { nombre: c.nombre_amistoso }, despues: { nombre } });
+      await auditar(trx, autor, {
+        operacion: c.mesa_id === null ? 'CAMBIO_NOMBRE_CUENTA' : 'CAMBIO_ALIAS_MESA',
+        entidad: 'cuenta',
+        entidadId: cuentaId,
+        antes: { nombre: c.nombre_amistoso },
+        despues: { nombre },
+      });
     });
   } catch (e) {
-    if (esClaveDuplicada(e, 'cuenta_nombre_barra_abierto')) throw nombreRepetido();
+    if (nombre && esClaveDuplicada(e, 'cuenta_nombre_abierto')) throw await nombreEnUso(db, nombre);
     throw e;
   }
 }
@@ -294,7 +327,6 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
     .leftJoin('sector_salon', 'sector_salon.id', 'mesa.sector_id')
     .select([
       'cuenta.id',
-      'cuenta.tipo',
       'cuenta.mesa_id',
       'cuenta.nombre_amistoso',
       'cuenta.estado',
@@ -352,9 +384,10 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
     ...base,
     cuenta: {
       id: c.id,
-      tipo: c.tipo,
+      tipo: tipoCuenta(c),
+      mesa: c.mesa,
       titulo: tituloCuenta(c),
-      sector: c.tipo === 'MESA' ? c.sector : 'Barra',
+      sector: c.mesa_id === null ? null : c.sector,
       nombreAmistoso: c.nombre_amistoso,
       estado: c.estado,
       version: c.version,

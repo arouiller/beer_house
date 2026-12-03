@@ -261,51 +261,87 @@ export function HojaDividir({ d, onCerrar, onError }: { d: DetalleCuenta; onCerr
 
 // ---------------------------------------------------------------- Mover de mesa
 
-/** CU-14: la cuenta se lleva sus pagos y su crédito a una mesa libre. */
+/**
+ * CU-14 y RF-ATE-08: elegir una mesa libre, para mover la cuenta o para
+ * asignarle una mesa a una mesa con nombre. Las ocupadas y la actual no se
+ * eligen. Si otro mozo ocupa la mesa mientras se elige, la hoja lo dice y
+ * pide otra (RNF-08).
+ */
 export function HojaMover({ d, onCerrar, onError }: { d: DetalleCuenta; onCerrar: () => void; onError: (e: Error) => void }) {
   const salon = useSalon();
   const mover = useMoverCuenta();
   const avisar = useAviso();
+  const asignar = d.cuenta.tipo === 'NOMBRE';
+  const [elegida, setElegida] = useState<{ id: number; nombre: string } | null>(null);
+  const [ocupada, setOcupada] = useState<string | null>(null);
+  const confirmar = () => {
+    if (!elegida) return;
+    mover.mutate(
+      { cuentaId: d.cuenta.id, mesaId: elegida.id },
+      {
+        onSuccess: () => {
+          onCerrar();
+          avisar(asignar ? `Asignada a la Mesa ${elegida.nombre}.` : `Movida a la Mesa ${elegida.nombre}.`);
+        },
+        onError: (err) => {
+          if (err instanceof ErrorDeApi && err.codigo === 'MESA_OCUPADA') {
+            setOcupada(err.message);
+            setElegida(null);
+            return;
+          }
+          onCerrar();
+          onError(err);
+        },
+      },
+    );
+  };
   return (
     <div className="hoja-velo" onClick={() => !mover.isPending && onCerrar()}>
       <section className="hoja" role="dialog" aria-modal="true" aria-labelledby="mover-t" onClick={(e) => e.stopPropagation()}>
         <h2 className="titulo" id="mover-t" style={{ fontSize: 26 }}>
-          {d.cuenta.titulo === 'Sin mesa' ? 'Asignar a una mesa' : 'Mover a otra mesa'}
+          {asignar ? 'Asignar a una mesa' : 'Mover a otra mesa'}
         </h2>
-        <span className="suave chico">La cuenta se lleva sus pagos y su crédito. Elegí una mesa libre.</span>
+        <span className="suave chico">
+          {asignar ? `"${d.cuenta.nombreAmistoso}" pasa a una mesa numerada y queda como alias.` : 'La cuenta se lleva sus pagos, su crédito y su alias.'}
+        </span>
+        {asignar && (
+          <p className="nota acento" style={{ margin: 0 }}>
+            Después de asignarla, ya no vuelve a ser mesa con nombre.
+          </p>
+        )}
+        {ocupada && (
+          <p className="nota peligro" role="alert" style={{ margin: 0 }}>
+            {ocupada}
+          </p>
+        )}
         {!salon.data && <p className="cargando">Cargando…</p>}
         {salon.data?.sectores.map((s) => (
           <div key={s.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <h3 className="rotulo">{s.nombre}</h3>
-            <div className="sugerencias">
-              {s.mesas.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  disabled={!!m.cuenta || mover.isPending}
-                  aria-label={m.cuenta ? `Mesa ${m.nombre}, ocupada` : `Mesa ${m.nombre}`}
-                  onClick={() =>
-                    mover.mutate(
-                      { cuentaId: d.cuenta.id, mesaId: m.id },
-                      {
-                        onSuccess: () => {
-                          onCerrar();
-                          avisar(`Movida a la Mesa ${m.nombre}.`);
-                        },
-                        onError: (err) => {
-                          onCerrar();
-                          onError(err);
-                        },
-                      },
-                    )
-                  }
-                >
-                  {m.nombre}
-                </button>
-              ))}
+            <div className="sugerencias" role="radiogroup" aria-label={s.nombre}>
+              {s.mesas.map((m) => {
+                const actual = m.cuenta?.id === d.cuenta.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={elegida?.id === m.id}
+                    disabled={!!m.cuenta || mover.isPending}
+                    aria-label={actual ? `Mesa ${m.nombre}, la actual` : m.cuenta ? `Mesa ${m.nombre}, ocupada` : `Mesa ${m.nombre}`}
+                    style={elegida?.id === m.id ? { background: 'var(--texto)', color: 'var(--fondo)' } : undefined}
+                    onClick={() => setElegida({ id: m.id, nombre: m.nombre })}
+                  >
+                    {m.nombre}
+                  </button>
+                );
+              })}
             </div>
           </div>
         ))}
+        <button type="button" className="btn" disabled={!elegida || mover.isPending} onClick={confirmar}>
+          {elegida ? `${asignar ? 'Asignar' : 'Mover'} a la Mesa ${elegida.nombre}` : 'Elegí una mesa libre'}
+        </button>
         <button type="button" className="btn-gris" onClick={onCerrar}>
           Cancelar
         </button>
@@ -393,7 +429,7 @@ export function DialogoReabrir({ cuenta, onListo, onCerrar, onError }: { cuenta:
           onListo(r);
         },
         onError: (err) => {
-          if (err instanceof ErrorDeApi && err.codigo === 'NOMBRE_EN_USO') {
+          if (err instanceof ErrorDeApi && (err.codigo === 'NOMBRE_EN_USO' || err.codigo === 'NOMBRE_REQUERIDO')) {
             const sugerencia = (err.cuerpo?.datos as { sugerencia?: string } | undefined)?.sugerencia ?? '';
             setNombre(sugerencia);
             setErrorNombre(err.message);

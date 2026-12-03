@@ -146,7 +146,7 @@ function Panel({ fecha, resumen: r }: { fecha: string; resumen: NonNullable<Pane
                 <span className="crece" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span className="nombre">{c.titulo}</span>
                   <span className="suave chico">
-                    {c.tipo === 'MESA' ? 'Mesa' : 'Barra'} · abierta hace {duracion(c.abiertaEn, ahora)}
+                    {c.tipo === 'MESA' ? 'Mesa' : 'Mesa con nombre'} · abierta hace {duracion(c.abiertaEn, ahora)}
                   </span>
                 </span>
                 <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>

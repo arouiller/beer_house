@@ -11,6 +11,7 @@
 | 1.4.0   | 2026-11-29 | Claude (desarrollador) | Pedido del dueño: vaciar los datos de prueba desde Administración, solo fuera de producción (decisión 33). |
 | 1.5.0   | 2026-11-29 | Claude (desarrollador) | Pedidos del dueño: código QR de la carta (decisión 34) y PIN numérico con bloqueo (decisión 35). Detalle para el analista y el arquitecto en [pedidos del dueño durante la 2.0.0](pedidos_dueno_2_0_desarrollador.md). |
 | 1.6.0   | 2026-12-03 | Claude (desarrollador) | Etapa B terminada y publicada en testing, con la migración `0005` (DV-12). Ajustes del arquitecto: clave del cierre en la cuenta y contador de ingresos fallidos atómico. VP-02 y VP-05 (parte del servidor) medidos. Decisiones 36 a 43 (§6.2). Lo que sigue: mesas con nombre y valores en 0. |
+| 1.7.0   | 2026-12-03 | Claude (desarrollador) | Mesas con nombre (P-25) terminadas y publicadas en testing, con la migración `0006`. Decisiones 44 a 49 (§7). |
 
 ---
 
@@ -29,8 +30,8 @@ Seguimiento del [pedido de la versión 2.0.0](pedido_version_2_0_beer_house.md) 
 |-------|--------|--------------------------------|
 | A. Núcleo | **Terminada**, publicada en testing para que la valide el dueño | Pasos 1 a 7, 14, 16, 17, 18 y 20. |
 | B. Resto | **Terminada**, publicada en testing para que la valide el dueño | Pasos 8 a 13, 15 y 19, y la prueba completa de los 20 pasos. |
-| Mesas con nombre (P-25) | Pendiente, siguiente | — |
-| Valores en 0 (pedido del dueño) | Pendiente | — |
+| Mesas con nombre (P-25) | **Terminada**, publicada en testing | §7.3. |
+| Valores en 0 (pedido del dueño) | Pendiente, siguiente | — |
 
 ## 3. Etapa A: núcleo (bloques 1 a 5)
 
@@ -217,4 +218,41 @@ Siguen la numeración del [avance de la versión funcional](avance_version_funci
 | VP-02, arranque en frío | Con la app detenida por Hostinger (el diagnóstico mostraba el proceso con 4 s de vida), el primer pedido tardó **3,1 s**, y los siguientes 0,3 s. Cumple (menos de 5 s): **no hace falta el precalentamiento**. No se pudo saber cuánto tiempo inactiva tiene que estar para que la detengan: estuvo varias horas sin uso. |
 | VP-05, carga (parte del servidor) | Con la etapa B publicada: 3 rondas de **60 pedidos simultáneos a `/carta`** más 6 a `/api/salud`, desde una sola red. **Ningún 503** ni otro error. Carta: mediana entre 0,7 y 1,6 s, la más lenta 1,8 s (criterio: menos de 3 s). Salud: la más lenta 1,7 s. El proceso quedó con **11 hilos** (límite del plan: 120) y 120 MB, con el `UV_THREADPOOL_SIZE` por defecto: no hace falta bajarlo. La carta de testing es chica. |
 | VP-05, lo que falta | Las operaciones con sesión (6 dispositivos con la actualización cada 30 s) y la red limitada a 4G en el navegador. Hacen falta los celulares y los usuarios del dueño: se miden en su prueba de los 20 pasos. |
+
+## 7. Mesas con nombre (P-25)
+
+Según el [pedido](pedido_mesas_con_nombre_beer_house.md) (1.0.1), la [respuesta del arquitecto](respuestas_arquitecto_mesas_con_nombre_beer_house.md) §1 y la [entrega de prototipos 3](entrega_prototipos3_diseno_beer_house.md) §7.
+
+### 7.1 Pruebas
+
+- **Migración `0006`:** pasa las cuentas de barra a mesas con nombre, recorta los nombres, llama "Cuenta N" a las que no tienen mesa ni nombre, quita `tipo` y `nombre_barra_abierto`, y deja el `CHECK` y el nombre único. Con dos cuentas abiertas con el mismo nombre no migra y dice cuál.
+- **Integración:**
+  - abrir una mesa con nombre;
+  - nombre único sin distinguir mayúsculas, también contra los alias, con sugerencia;
+  - cambiar el nombre (una mesa con nombre no se queda sin nombre);
+  - poner y quitar el alias;
+  - asignar a una mesa, con sus pagos y el nombre como alias, y moverla después con el alias;
+  - al cerrar, la mesa queda libre y la cocina la sigue identificando por su nombre;
+  - dos mozos asignan a la misma mesa a la vez (`MESA_OCUPADA`), y dos cuentas toman el mismo nombre a la vez (`NOMBRE_EN_USO`);
+  - QA-40: la reapertura pide nombre, con "Mesa 7 (reabierta)" o "Pato (2)" como sugerencia.
+- **Recorrido automático:** el paso 16 usa ahora una mesa con nombre, y otra prueba hace alias, mesa con nombre y asignación desde la pantalla. En total: 29 de punta a punta y 229 de integración y unitarias, todas pasan.
+
+### 7.2 Decisiones técnicas
+
+| # | Decisión | Por qué | Afecta a |
+|---|----------|---------|----------|
+| 44 | La migración es la **`0006_mesas_con_nombre`** (decisión 37), con los tres pasos de la respuesta del arquitecto. Se puede repetir si se corta. El `CHECK` se llama `cuenta_mesa_o_nombre`. | — | 05 §6.2 (arquitecto) |
+| 45 | La API ya no recibe ni guarda el tipo. Lo **deriva**: `MESA` si la cuenta tiene mesa, `NOMBRE` si no. Para abrir: `POST /api/cuentas` con `{ tipo: 'NOMBRE', nombre }`. `PUT /api/cuentas/:id/nombre` cambia el nombre o el alias, y con `null` quita el alias. Asignar a una mesa usa la misma ruta que mover (`PUT /api/cuentas/:id/mesa`). En la auditoría queda `ASIGNAR_MESA` o `MOVER_CUENTA`, y `CAMBIO_NOMBRE_CUENTA` o `CAMBIO_ALIAS_MESA`. | Una sola regla: la mesa define el tipo. | 05 §6.3 |
+| 46 | El permiso `ABRIR_CUENTA_BARRA` pasa a llamarse **`ABRIR_CUENTA_NOMBRE`** (Gerente y Mozo). Sirve también para poner o quitar el alias. | El analista no asignó un permiso aparte para el alias. | 01 §4.3 (analista) |
+| 47 | `NOMBRE_REPETIDO` se reemplaza por **`NOMBRE_EN_USO`**, con una sugerencia: el primer "Nombre (2)", "Nombre (3)"… que esté libre. QA-40 suma **`NOMBRE_REQUERIDO`**, cuando la cuenta reabierta pierde la mesa y no tiene nombre, con la sugerencia "Mesa 7 (reabierta)". | Como pidió el arquitecto. | 02 CU-17 2a y 2b |
+| 48 | El título de una cuenta es "Mesa 7", "Mesa 7 · Grupo de Ana" o el nombre, y se usa igual en la cuenta, las franjas, la comanda de cocina, el panel y el reporte. Una cuenta cerrada lo conserva en la cocina y en "Para entregar" (RN-26). | Como prototipos 3 §7. | Para el diseñador |
+| 49 | En la cuenta, las acciones de mesa y nombre van **debajo del título**: "Poner alias" o "Cambiar alias" y "Mover de mesa" en una mesa numerada; "Asignar a una mesa" y "Cambiar nombre" en una mesa con nombre. El menú ⋯ queda con Dividir y Anular la cuenta. La hoja de elegir mesa marca la mesa elegida y confirma con "Asignar a la Mesa 5" o "Mover a la Mesa 5". Si otro mozo la ocupa mientras tanto, la hoja lo dice y queda abierta para elegir otra. | Prototipos 3 §7. | Para el diseñador |
+
+### 7.3 Qué se puede probar en testing
+
+- **Listado:** la pestaña "Con nombre · N" y el botón "+ Nueva mesa con nombre". Un nombre repetido, también contra un alias, no se acepta y se sugiere otro.
+- **Alias:** en una mesa numerada, "Poner alias". El alias se ve debajo del número.
+- **Asignar a una mesa:** desde una mesa con nombre. Pasa a "Mesa 5 · Gorra roja" y sale de "Con nombre".
+- **Cierre:** al cerrar, la mesa queda libre y sin alias, y la pantalla final lo dice.
+- **Reapertura:** el gerente reabre una cuenta cuya mesa ya tiene otra cuenta, y se le pide un nombre.
 

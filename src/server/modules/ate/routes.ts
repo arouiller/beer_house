@@ -20,7 +20,8 @@ function autor(req: Request, res: Response, operacion: Operacion) {
   return { usuarioId: s.usuarioId, rolActivo: s.rolActivo! };
 }
 
-const nombreBarra = z.string().trim().min(1, 'Escribí un nombre para la cuenta.').max(40, 'Es demasiado largo: hasta 40 caracteres.');
+/** Nombre de una mesa con nombre o alias de una mesa numerada (RN-26): recortado, hasta 40. */
+const nombreCuenta = z.string().trim().min(1, 'Escribí un nombre para la cuenta.').max(40, 'Es demasiado largo: hasta 40 caracteres.');
 const motivo = z.string().trim().min(1, 'El motivo es obligatorio.').max(300, 'El motivo es demasiado largo.');
 const importe = z.number().int('Importe no válido.').max(99_999_999_99, 'Importe no válido.');
 const descuento = z
@@ -107,13 +108,13 @@ export function rutasOperacion(db: Kysely<BaseDatos>): Router {
 
   r.post('/api/cuentas', async (req, res) => {
     const datos = validar(
-      z.discriminatedUnion('tipo', [z.object({ tipo: z.literal('MESA'), mesaId: z.number().int().positive() }), z.object({ tipo: z.literal('BARRA'), nombre: nombreBarra })]),
+      z.discriminatedUnion('tipo', [z.object({ tipo: z.literal('MESA'), mesaId: z.number().int().positive() }), z.object({ tipo: z.literal('NOMBRE'), nombre: nombreCuenta })]),
       req.body,
     );
     const id =
       datos.tipo === 'MESA'
         ? await ate.abrirCuentaMesa(db, autor(req, res, 'ABRIR_CUENTA_MESA'), datos.mesaId)
-        : await ate.abrirCuentaBarra(db, autor(req, res, 'ABRIR_CUENTA_BARRA'), datos.nombre);
+        : await ate.abrirCuentaConNombre(db, autor(req, res, 'ABRIR_CUENTA_NOMBRE'), datos.nombre);
     res.status(201).json({ id });
   });
 
@@ -122,9 +123,10 @@ export function rutasOperacion(db: Kysely<BaseDatos>): Router {
   });
 
   r.put('/api/cuentas/:id/nombre', async (req, res) => {
-    const a = autor(req, res, 'ABRIR_CUENTA_BARRA');
-    const { nombre } = validar(z.object({ nombre: nombreBarra }), req.body);
-    await ate.renombrarCuentaBarra(db, a, idDeRuta(req.params.id), nombre);
+    // Nombre de una mesa con nombre, o alias de una mesa numerada; null o vacío quita el alias (RF-ATE-11).
+    const a = autor(req, res, 'ABRIR_CUENTA_NOMBRE');
+    const { nombre } = validar(z.object({ nombre: z.string().max(40, 'Es demasiado largo: hasta 40 caracteres.').nullable() }), req.body);
+    await ate.nombrarCuenta(db, a, idDeRuta(req.params.id), ate.limpiarNombre(nombre));
     res.status(204).end();
   });
 
@@ -261,7 +263,7 @@ export function rutasOperacion(db: Kysely<BaseDatos>): Router {
 
   r.post('/api/cuentas/:id/reabrir', async (req, res) => {
     const a = autor(req, res, 'REABRIR_CUENTA');
-    const datos = validar(z.object({ motivo, nombre: nombreBarra.nullable().default(null) }), req.body);
+    const datos = validar(z.object({ motivo, nombre: nombreCuenta.nullable().default(null) }), req.body);
     res.json(await cor.reabrirCuenta(db, a, idDeRuta(req.params.id), datos));
   });
 

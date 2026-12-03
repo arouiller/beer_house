@@ -193,11 +193,11 @@ test('paso 14: cerrar la cuenta con 10 % sobre lo consumido; la mesa queda libre
   await expect(page.getByRole('button', { name: 'Mesa 4, libre' })).toBeVisible();
 });
 
-test('paso 16: cuenta de barra con nombre, una pinta pagada en efectivo con vuelto, y se cierra', async ({ page }) => {
+test('paso 16: mesa con nombre (antes, cuenta de barra), una pinta pagada en efectivo con vuelto, y se cierra', async ({ page }) => {
   await sofi(page);
-  await page.getByRole('tab', { name: /Barra/ }).click();
-  await page.getByRole('button', { name: '+ Nueva cuenta de barra' }).click();
-  await page.getByLabel('Nombre para reconocer al cliente').fill('Lucas');
+  await page.getByRole('tab', { name: /Con nombre/ }).click();
+  await page.getByRole('button', { name: '+ Nueva mesa con nombre' }).click();
+  await page.getByLabel('Nombre para reconocer al cliente o al grupo').fill('Lucas');
   await page.getByRole('button', { name: 'Abrir cuenta y cargar pedido' }).click();
   await page.getByRole('group', { name: 'Categorías' }).getByRole('button', { name: 'Cervezas tiradas', exact: true }).click();
   await page.getByRole('button', { name: /Agregar Pinta IPA/ }).click();
@@ -214,6 +214,7 @@ test('paso 16: cuenta de barra con nombre, una pinta pagada en efectivo con vuel
   await page.getByRole('button', { name: 'Cerrar cuenta', exact: true }).click();
   await page.getByRole('button', { name: 'Sí, cerrar' }).click();
   await expect(page.getByRole('heading', { name: 'Cuenta cerrada' })).toBeVisible();
+  await expect(page.getByText('"Lucas" ya no aparece en las mesas con nombre.')).toBeVisible();
 });
 
 test('paso 17: una mesa abierta por error se cierra sin consumo', async ({ page }) => {

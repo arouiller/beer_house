@@ -59,8 +59,9 @@ function useOperacion<V, R = void>(fn: (v: V) => Promise<R>) {
 
 export const useAbrirJornada = () => useOperacion((efectivoInicialCentavos: number) => enviar<{ id: number }>('POST', '/api/jornada', { efectivoInicialCentavos }));
 export const useAbrirMesa = () => useOperacion((mesaId: number) => enviar<{ id: number }>('POST', '/api/cuentas', { tipo: 'MESA', mesaId }));
-export const useAbrirBarra = () => useOperacion((nombre: string) => enviar<{ id: number }>('POST', '/api/cuentas', { tipo: 'BARRA', nombre }));
-export const useRenombrarBarra = () => useOperacion((d: { id: number; nombre: string }) => enviar<void>('PUT', `/api/cuentas/${d.id}/nombre`, { nombre: d.nombre }));
+export const useAbrirConNombre = () => useOperacion((nombre: string) => enviar<{ id: number }>('POST', '/api/cuentas', { tipo: 'NOMBRE', nombre }));
+/** Nombre de una mesa con nombre, o alias de una mesa numerada; null quita el alias (RF-ATE-11). */
+export const useNombrar = () => useOperacion((d: { id: number; nombre: string | null }) => enviar<void>('PUT', `/api/cuentas/${d.id}/nombre`, { nombre: d.nombre }));
 export const useEntregar = () => useOperacion((ids: number[]) => enviar<{ entregados: number }>('POST', '/api/items/entregar', { ids }));
 export const useEntregarListos = () => useOperacion((cuentaId: number) => enviar<{ entregados: number }>('POST', `/api/cuentas/${cuentaId}/entregar-listos`));
 export const useAnular = () =>

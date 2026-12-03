@@ -175,8 +175,8 @@ export interface JornadaTabla {
 export interface CuentaTabla {
   id: Generated<number>;
   jornada_id: number;
-  tipo: 'MESA' | 'BARRA';
   mesa_id: number | null;
+  /** Nombre de una mesa con nombre, o alias de una mesa numerada (P-25). Recortado; vacío es NULL. */
   nombre_amistoso: string | null;
   estado: 'ABIERTA' | 'CERRADA' | 'ANULADA';
   version: Generated<number>;
@@ -192,7 +192,8 @@ export interface CuentaTabla {
   /** 0005 (DV-12): idempotencia del cierre. La reapertura la vacía. */
   clave_cierre: Generated<string | null>;
   mesa_abierta: GeneratedAlways<number | null>;
-  nombre_barra_abierto: GeneratedAlways<string | null>;
+  /** 0006: nombre único entre las cuentas abiertas (RN-26). */
+  nombre_abierto: GeneratedAlways<string | null>;
 }
 
 export interface PedidoTabla {

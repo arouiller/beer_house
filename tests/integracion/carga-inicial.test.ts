@@ -86,7 +86,7 @@ describe('carga inicial (RF-ACC-10, 04 §5, 05 DA-18)', () => {
     const { configBasePrueba } = await import('../ayudas/db.js');
     db = crearDb(configBasePrueba());
     const r = await prepararBase(db, 'testing');
-    expect(r.migracionesAplicadas).toEqual(['0001_base', '0002_modelo', '0003_operatoria', '0004_pin', '0005_clave_cierre']);
+    expect(r.migracionesAplicadas).toEqual(['0001_base', '0002_modelo', '0003_operatoria', '0004_pin', '0005_clave_cierre', '0006_mesas_con_nombre']);
     expect(r.cargaInicial).toBe('CARGADA');
     expect((await db.selectFrom('ambiente').select('nombre').executeTakeFirstOrThrow()).nombre).toBe('testing');
     expect(await db.selectFrom('categoria').select('id').execute()).toHaveLength(0);

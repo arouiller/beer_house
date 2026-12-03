@@ -17,7 +17,7 @@ describe('matriz de permisos (01 §4.3)', () => {
 
   it('2.0.0: no hay Barman; el Mozo atiende mesas y barra, entrega desde la franja y anula en cualquier estado (P-19 a P-21)', () => {
     expect(ROLES).toEqual(['GERENTE', 'MOZO', 'COCINERO']);
-    for (const op of ['ABRIR_CUENTA_MESA', 'ABRIR_CUENTA_BARRA', 'ENTREGAR_DESDE_FRANJA', 'ANULAR_ITEM', 'COBRAR', 'ANULAR_PAGO', 'CERRAR_SIN_CONSUMO'] as const) {
+    for (const op of ['ABRIR_CUENTA_MESA', 'ABRIR_CUENTA_NOMBRE', 'ENTREGAR_DESDE_FRANJA', 'ANULAR_ITEM', 'COBRAR', 'ANULAR_PAGO', 'CERRAR_SIN_CONSUMO'] as const) {
       expect(ROLES.filter((r) => puede(r, op))).toEqual(['GERENTE', 'MOZO']);
     }
   });

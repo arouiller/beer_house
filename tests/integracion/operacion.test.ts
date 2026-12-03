@@ -49,8 +49,8 @@ describe('jornada y roles', () => {
     expect((await e.gerente.post('/api/jornada', { efectivoInicialCentavos: pesos(20000) })).status).toBe(201);
   });
 
-  it('el Mozo abre mesas y cuentas de barra; el Cocinero no ve las cuentas ni cobra (P-19, RN-17)', async () => {
-    const barra = await sofi.post('/api/cuentas', { tipo: 'BARRA', nombre: 'Lucas' });
+  it('el Mozo abre mesas numeradas y mesas con nombre; el Cocinero no ve las cuentas ni cobra (P-19, RN-17)', async () => {
+    const barra = await sofi.post('/api/cuentas', { tipo: 'NOMBRE', nombre: 'Lucas' });
     expect(barra.status).toBe(201);
     expect((await cocinero.get('/api/salon')).status).toBe(403);
     expect((await cocinero.get(`/api/cuentas/${barra.json.id}`)).status).toBe(403);
@@ -366,7 +366,7 @@ describe('CU-22: cerrar cuenta', () => {
   });
 
   it('2a: con ítems sin entregar pide confirmación (RN-09)', async () => {
-    const id = (await sofi.post('/api/cuentas', { tipo: 'BARRA', nombre: 'Gorra roja' })).json.id;
+    const id = (await sofi.post('/api/cuentas', { tipo: 'NOMBRE', nombre: 'Gorra roja' })).json.id;
     await e.pedir(sofi, id, [['Hamburguesa', 1]]);
     expect((await e.cerrar(sofi, id, { confirma: false, medios: [e.m('QR', 9500)] })).json.codigo).toBe('HAY_SIN_ENTREGAR');
     expect((await e.cerrar(sofi, id, { confirma: true, medios: [e.m('QR', 9500)] })).status).toBe(200);
@@ -375,12 +375,12 @@ describe('CU-22: cerrar cuenta', () => {
 
 describe('CU-22 1a: cerrar cuenta sin consumo (DV-07)', () => {
   it('una cuenta vacía o con todo anulado se cierra sin consumo; con ítems, no', async () => {
-    const vacia = (await sofi.post('/api/cuentas', { tipo: 'BARRA', nombre: 'Error' })).json.id;
+    const vacia = (await sofi.post('/api/cuentas', { tipo: 'NOMBRE', nombre: 'Error' })).json.id;
     expect((await e.cerrar(sofi, vacia)).json.codigo).toBe('CUENTA_VACIA');
     expect((await sofi.post(`/api/cuentas/${vacia}/cerrar-sin-consumo`, {})).status).toBe(204);
     expect((await e.cuenta(sofi, vacia)).cuenta.estado).toBe('ANULADA');
 
-    const otra = (await sofi.post('/api/cuentas', { tipo: 'BARRA', nombre: 'Otra' })).json.id;
+    const otra = (await sofi.post('/api/cuentas', { tipo: 'NOMBRE', nombre: 'Otra' })).json.id;
     await e.pedir(sofi, otra, [['Gaseosa', 1]]);
     expect((await sofi.post(`/api/cuentas/${otra}/cerrar-sin-consumo`, {})).json.codigo).toBe('CUENTA_CON_ITEMS');
     const g = await e.item(sofi, otra, 'Gaseosa');

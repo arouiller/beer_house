@@ -84,7 +84,7 @@ function App() {
 
         <Route path="/jornada" element={<Guardia permiso="VER_JORNADA">{(s) => <Jornada sesion={s} />}</Guardia>} />
         <Route path="/mesas" element={<Guardia permiso="VER_CUENTA">{(s) => <Salon sesion={s} />}</Guardia>} />
-        <Route path="/barra" element={<Navigate to="/mesas?ver=barra" replace />} />
+        <Route path="/barra" element={<Navigate to="/mesas?ver=nombre" replace />} />
         <Route path="/comandas" element={<Navigate to="/comandas/cocina" replace />} />
         <Route path="/comandas/barra" element={<Navigate to="/mesas" replace />} />
         <Route path="/comandas/cocina" element={<Guardia permiso="VER_COMANDAS_COCINA">{(s) => <Comandas sesion={s} />}</Guardia>} />

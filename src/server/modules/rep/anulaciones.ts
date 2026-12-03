@@ -19,7 +19,7 @@ export async function reporteAnulaciones(db: Db, jornadaPedida: number | null): 
   const cuentas = await db
     .selectFrom('cuenta')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
-    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.nombre_amistoso', 'cuenta.mesa_id', 'mesa.nombre as mesa', 'cuenta.estado', 'cuenta.anulada_en', 'cuenta.anulada_por', 'cuenta.motivo_anulacion'])
+    .select(['cuenta.id', 'cuenta.nombre_amistoso', 'cuenta.mesa_id', 'mesa.nombre as mesa', 'cuenta.estado', 'cuenta.anulada_en', 'cuenta.anulada_por', 'cuenta.motivo_anulacion'])
     .where('cuenta.jornada_id', '=', j.id)
     .execute();
   const titulo = new Map(cuentas.map((c) => [c.id, tituloCuenta(c)] as const));

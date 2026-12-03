@@ -23,7 +23,7 @@ describe('arranque: marca de ambiente y migraciones (DA-15, DA-22)', () => {
   it('en una base vacía, migra y guarda la marca del ambiente', async () => {
     const db = registrar(await baseVacia());
     const r = await prepararBase(db, 'testing');
-    expect(r.migracionesAplicadas).toEqual(['0001_base', '0002_modelo', '0003_operatoria', '0004_pin', '0005_clave_cierre']);
+    expect(r.migracionesAplicadas).toEqual(['0001_base', '0002_modelo', '0003_operatoria', '0004_pin', '0005_clave_cierre', '0006_mesas_con_nombre']);
     const marca = await db.selectFrom('ambiente').selectAll().execute();
     expect(marca).toHaveLength(1);
     expect(marca[0]?.nombre).toBe('testing');
@@ -67,7 +67,7 @@ describe('arranque: marca de ambiente y migraciones (DA-15, DA-22)', () => {
     const a = registrar(crearDb(cfg));
     const b = registrar(crearDb(cfg));
     const [ra, rb] = await Promise.all([prepararBase(a, 'testing'), prepararBase(b, 'testing')]);
-    expect([...ra.migracionesAplicadas, ...rb.migracionesAplicadas]).toEqual(['0001_base', '0002_modelo', '0003_operatoria', '0004_pin', '0005_clave_cierre']);
+    expect([...ra.migracionesAplicadas, ...rb.migracionesAplicadas]).toEqual(['0001_base', '0002_modelo', '0003_operatoria', '0004_pin', '0005_clave_cierre', '0006_mesas_con_nombre']);
     const marca = await a.selectFrom('ambiente').selectAll().execute();
     expect(marca).toHaveLength(1);
   });

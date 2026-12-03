@@ -62,7 +62,7 @@ describe('caja de la jornada', () => {
   });
 
   it('con cuentas abiertas no se cierra la jornada; sin ellas, se cierra con las diferencias', async () => {
-    const otra = (await mozo.post('/api/cuentas', { tipo: 'BARRA', nombre: 'Lucas' })).json.id;
+    const otra = (await mozo.post('/api/cuentas', { tipo: 'NOMBRE', nombre: 'Lucas' })).json.id;
     let a = await arqueo();
     const contado = a.medios.map((m) => ({ medioPagoId: m.medioPagoId, esperadoCentavos: m.esperadoCentavos, contadoCentavos: m.esperadoCentavos }));
     expect((await e.gerente.post('/api/jornada/cierre', { jornadaId: a.jornada.id, medios: contado, observacion: null })).json.codigo).toBe('HAY_CUENTAS_ABIERTAS');

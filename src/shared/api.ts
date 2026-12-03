@@ -102,9 +102,14 @@ export type ConsultaOperacion = {
 };
 
 /** Lo que una cuenta abierta muestra en el listado (prototipos 3, Mesas). */
+/** Mesa numerada, o mesa con nombre (sin mesa asignada, P-25). Se deriva de si la cuenta tiene mesa. */
+export type TipoCuenta = 'MESA' | 'NOMBRE';
+
 export type CuentaResumen = {
   id: number;
   titulo: string;
+  /** Nombre de la mesa con nombre, o alias de la mesa numerada (RF-ATE-11). */
+  nombre: string | null;
   abiertaEn: string;
   consumidoCentavos: number;
   saldoCentavos: number;
@@ -137,9 +142,8 @@ export type CuentaParaEntregar = { cuentaId: number; titulo: string; cerradaEn: 
 /** GET /api/salon: mesas y barra en una sola consulta, con las dos franjas (RF-SAL-02, 05 §7.1). */
 export type ListadoSalon = ConsultaOperacion & {
   sectores: { id: number; nombre: string; mesas: { id: number; nombre: string; cuenta: CuentaResumen | null }[] }[];
-  /** Cuentas de mesa reabiertas cuya mesa estaba ocupada (CU-17, DV-09). */
-  sinMesa: CuentaResumen[];
-  barra: CuentaResumen[];
+  /** Mesas con nombre: las cuentas abiertas sin mesa asignada (P-25). */
+  conNombre: CuentaResumen[];
   paraPrepararBarra: BebidaParaPreparar[];
   paraEntregar: CuentaParaEntregar[];
 };
@@ -195,7 +199,9 @@ export type DineroCuentaApi = {
 export type DetalleCuenta = ConsultaOperacion & {
   cuenta: {
     id: number;
-    tipo: 'MESA' | 'BARRA';
+    tipo: TipoCuenta;
+    /** Número de la mesa, o null en una mesa con nombre. */
+    mesa: string | null;
     titulo: string;
     sector: string | null;
     nombreAmistoso: string | null;
@@ -313,7 +319,7 @@ export type PanelJornada = ConsultaOperacion & {
     cuentasCerradas: number;
     /** Las cerradas de la jornada, la última primero: el gerente las puede reabrir (CU-17). */
     cerradas: { id: number; titulo: string; cerradaEn: string; cerradaPor: string; consumidoCentavos: number }[];
-    cuentasAbiertas: { id: number; titulo: string; tipo: 'MESA' | 'BARRA'; abiertaEn: string; consumidoCentavos: number; saldoCentavos: number }[];
+    cuentasAbiertas: { id: number; titulo: string; tipo: TipoCuenta; abiertaEn: string; consumidoCentavos: number; saldoCentavos: number }[];
     movimientos: MovimientoCaja[];
   } | null;
 };

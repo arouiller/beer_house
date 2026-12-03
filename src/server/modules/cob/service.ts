@@ -347,7 +347,7 @@ export async function cerrarCuenta(db: Db, autor: AutorRol, cuentaId: number, p:
       });
       const mesa = c.mesa_id ? await trx.selectFrom('mesa').select('nombre').where('id', '=', c.mesa_id).executeTakeFirst() : undefined;
       return {
-        titulo: tituloCuenta({ tipo: c.tipo, mesa: mesa?.nombre ?? null, nombre_amistoso: c.nombre_amistoso }),
+        titulo: tituloCuenta({ mesa: mesa?.nombre ?? null, nombre_amistoso: c.nombre_amistoso }),
         consumidoCentavos: control.consumidoCentavos,
         cobradoCentavos: cierre.saldoCentavos,
         medios: medios.map((m) => ({ nombre: m.nombre, importeCentavos: m.importe_centavos })),
@@ -375,7 +375,7 @@ async function cierreRepetido(db: Db | Trx, clave: string, cuentaId: number): Pr
   const c = await db
     .selectFrom('cuenta')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
-    .select(['cuenta.id', 'cuenta.tipo', 'cuenta.estado', 'cuenta.nombre_amistoso', 'mesa.nombre as mesa'])
+    .select(['cuenta.id', 'cuenta.estado', 'cuenta.nombre_amistoso', 'mesa.nombre as mesa'])
     .where('cuenta.clave_cierre', '=', clave)
     .executeTakeFirst();
   if (!c) return null;

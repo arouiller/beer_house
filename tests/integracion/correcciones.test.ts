@@ -184,16 +184,19 @@ describe('CU-17: anular y reabrir una cuenta (gerente)', () => {
     expect(d.dinero.creditoCentavos).toBe(0);
   });
 
-  it('si la mesa ya tiene otra cuenta, la reabierta queda sin mesa', async () => {
+  it('QA-40: si la mesa ya tiene otra cuenta, la reabierta queda como mesa con nombre, y se pide el nombre con una sugerencia', async () => {
     const id = await e.abrirMesa(sofi, '7');
     await e.pedir(sofi, id, [['Pinta', 1]]);
     await e.cerrar(sofi, id, { medios: [e.m('Efectivo', 5000)] });
     const nueva = await e.abrirMesa(martin, '7');
-    const r = await e.gerente.post(`/api/cuentas/${id}/reabrir`, { motivo: 'Se cobró mal' });
+    const sinNombre = await e.gerente.post(`/api/cuentas/${id}/reabrir`, { motivo: 'Se cobró mal' });
+    expect(sinNombre.status).toBe(409);
+    expect(sinNombre.json).toMatchObject({ codigo: 'NOMBRE_REQUERIDO', datos: { sugerencia: 'Mesa 7 (reabierta)' } });
+    const r = await e.gerente.post(`/api/cuentas/${id}/reabrir`, { motivo: 'Se cobró mal', nombre: sinNombre.json.datos.sugerencia });
     expect(r.json).toEqual({ sinMesa: true });
     const s = await e.salon(sofi);
     expect(s.sectores[1]!.mesas.find((m) => m.nombre === '7')!.cuenta?.id).toBe(nueva);
-    expect(s.sinMesa.map((c) => c.id)).toEqual([id]);
+    expect(s.conNombre.map((c) => [c.id, c.titulo])).toEqual([[id, 'Mesa 7 (reabierta)']]);
   });
 });
 

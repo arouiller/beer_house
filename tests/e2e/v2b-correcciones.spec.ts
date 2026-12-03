@@ -168,9 +168,9 @@ test('paso 12: dividir el saldo entre 3 y marcar "Pidió la cuenta"', async ({ p
 test('paso 13: mover la cuenta a la Mesa 9, con sus pagos', async ({ page }) => {
   await sofi(page);
   await page.getByRole('button', { name: /Mesa 2, ocupada/ }).click();
-  await page.getByRole('button', { name: 'Acciones de la cuenta' }).click();
   await page.getByRole('button', { name: 'Mover de mesa' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Mesa 9', exact: true }).click();
+  await page.getByRole('dialog').getByRole('radio', { name: 'Mesa 9', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Mover a la Mesa 9' }).click();
   await expect(page.getByText('Movida a la Mesa 9.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Mesa 9' })).toBeVisible();
   await expect(page.getByText(/Pago 1 ·/)).toBeVisible();
@@ -226,3 +226,48 @@ test('paso 19: el gerente ve el reporte de anulaciones, devoluciones y descuento
   await expect(page.getByText('1 registro · crédito generado', { exact: false })).toBeVisible();
   await expect(tabla.getByText('Quedó a cuenta')).toBeVisible();
 });
+
+test('mesas con nombre (P-25): se abre una con nombre, una mesa numerada lleva alias, y la mesa con nombre se asigna a una mesa libre', async ({ page }) => {
+  await sofi(page);
+  // Alias de una mesa numerada (RF-ATE-11).
+  await page.getByRole('button', { name: 'Mesa 3, libre' }).click();
+  await page.getByRole('button', { name: 'Abrir cuenta y cargar pedido' }).click();
+  // Desde la carga del pedido, "‹" vuelve a la cuenta.
+  await page.getByRole('button', { name: '‹ Mesa 3' }).click();
+  await page.getByRole('button', { name: 'Poner alias' }).click();
+  await page.getByLabel('Alias de la Mesa 3').fill('Grupo de Ana');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('heading', { name: 'Mesa 3 · Grupo de Ana' })).toBeVisible();
+  await page.getByRole('button', { name: '‹ Mesas' }).click();
+  await expect(page.getByRole('button', { name: /Mesa 3 · Grupo de Ana, ocupada/ })).toBeVisible();
+
+  // Nueva mesa con nombre; el nombre no se repite con el alias (RN-26).
+  await page.getByRole('tab', { name: /Con nombre/ }).click();
+  await page.getByRole('button', { name: '+ Nueva mesa con nombre' }).click();
+  await page.getByLabel('Nombre para reconocer al cliente o al grupo').fill('grupo de ana');
+  await expect(page.getByText('Ya hay una cuenta abierta con ese nombre. Elegí otro.')).toBeVisible();
+  await page.getByLabel('Nombre para reconocer al cliente o al grupo').fill('Gorra roja');
+  await page.getByRole('button', { name: 'Abrir cuenta y cargar pedido' }).click();
+  await page.getByRole('button', { name: '‹ Gorra roja' }).click();
+  await expect(page.getByText(/Mesa con nombre, sin mesa asignada/)).toBeVisible();
+  await page.getByRole('button', { name: '‹ Con nombre' }).click();
+  await expect(page.getByRole('button', { name: 'Gorra roja, Sin consumo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Gorra roja, Sin consumo' }).click();
+
+  // Asignar a una mesa (RF-ATE-08).
+  await page.getByRole('button', { name: 'Asignar a una mesa' }).click();
+  const hoja = page.getByRole('dialog');
+  await expect(hoja.getByText('Después de asignarla, ya no vuelve a ser mesa con nombre.')).toBeVisible();
+  await expect(hoja.getByRole('radio', { name: 'Mesa 3, ocupada' })).toBeDisabled();
+  await hoja.getByRole('radio', { name: 'Mesa 5', exact: true }).click();
+  await page.screenshot({ path: 'test-results/v2b-asignar.png' });
+  await hoja.getByRole('button', { name: 'Asignar a la Mesa 5' }).click();
+  await expect(page.getByText('Asignada a la Mesa 5.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mesa 5 · Gorra roja' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cambiar alias' })).toBeVisible();
+  await page.getByRole('button', { name: '‹ Mesas' }).click();
+  await expect(page.getByRole('button', { name: /Mesa 5 · Gorra roja, ocupada/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Con nombre · 0' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/v2b-mesas-alias.png' });
+});
+

@@ -51,7 +51,7 @@ export function CerrarCuenta({ sesion: _sesion }: { sesion: EstadoSesion }) {
   }
   if (!vista || !r) return <p className="cargando">Cargando…</p>;
   const c = vista.cuenta;
-  const volverA = c.tipo === 'BARRA' ? '/mesas?ver=barra' : '/mesas';
+  const volverA = c.tipo === 'NOMBRE' ? '/mesas?ver=nombre' : '/mesas';
 
   if (hecho) {
     return (
@@ -65,7 +65,12 @@ export function CerrarCuenta({ sesion: _sesion }: { sesion: EstadoSesion }) {
           <h1 className="titulo">Cuenta cerrada</h1>
           <p style={{ margin: 0, fontSize: 17, color: 'var(--texto-2)' }}>
             {hecho.titulo} · consumió {formatearImporte(hecho.consumidoCentavos)}
-            {c.tipo === 'MESA' ? ' · la mesa quedó libre' : ''}
+          </p>
+          <p className="suave" style={{ margin: 0 }}>
+            {/* RN-26: el nombre o alias deja de mostrarse al cerrar. */}
+            {c.tipo === 'MESA'
+              ? `La Mesa ${c.mesa} quedó libre${c.nombreAmistoso ? ` y sin el alias "${c.nombreAmistoso}"` : ''}.`
+              : `"${c.nombreAmistoso}" ya no aparece en las mesas con nombre.`}
           </p>
           {hecho.devueltoCentavos > 0 && (
             <div className="devolver-f" style={{ width: '100%', textAlign: 'left' }}>
@@ -87,7 +92,7 @@ export function CerrarCuenta({ sesion: _sesion }: { sesion: EstadoSesion }) {
             </p>
           )}
           <button type="button" className="btn" style={{ width: '100%', minHeight: 58, marginTop: 'auto' }} onClick={() => navegar(volverA)}>
-            {c.tipo === 'MESA' ? 'Volver a mesas' : 'Volver a la barra'}
+            {c.tipo === 'MESA' ? 'Volver a mesas' : 'Volver a las mesas con nombre'}
           </button>
         </main>
       </div>
@@ -274,7 +279,7 @@ export function CerrarCuenta({ sesion: _sesion }: { sesion: EstadoSesion }) {
               </button>
             ) : (
               <button type="button" className="btn" onClick={() => navegar(volverA)}>
-                {c.tipo === 'MESA' ? 'Volver a mesas' : 'Volver a la barra'}
+                {c.tipo === 'MESA' ? 'Volver a mesas' : 'Volver a las mesas con nombre'}
               </button>
             )}
           </div>

@@ -4,7 +4,7 @@ import { formatearImporte } from '../../../shared/importes.js';
 import { auditar } from '../../audit/auditoria.js';
 import type { BaseDatos } from '../../db/esquema.js';
 import { ErrorNegocio, esClaveDuplicada, noEncontrado } from '../../errores.js';
-import { bloquearCuenta, exigirAbierta, hora, primerNombre, subirVersion, type AutorRol } from '../ate/service.js';
+import { bloquearCuenta, exigirAbierta, hora, limpiarNombre, primerNombre, subirVersion, sugerirNombre, type AutorRol } from '../ate/service.js';
 import { bloquearJornadaAbierta } from '../caj/service.js';
 import { filasDeCuenta } from './filas.js';
 
@@ -238,7 +238,16 @@ export async function reabrirCuenta(db: Db, autor: AutorRol, cuentaId: number, d
       const ocupada = await trx.selectFrom('cuenta').select('id').where('mesa_id', '=', mesaId).where('estado', '=', 'ABIERTA').forUpdate().executeTakeFirst();
       if (ocupada) mesaId = null;
     }
-    const nombre = datos.nombre ?? c.nombre_amistoso;
+    // QA-40 (02 CU-17 2a y 2b): sin mesa y sin nombre, o con un nombre que ya usa otra cuenta abierta, se pide uno, con una sugerencia.
+    const nombre = limpiarNombre(datos.nombre) ?? c.nombre_amistoso;
+    if (mesaId === null && nombre === null) {
+      // Sin nombre y sin mesa solo puede quedar una cuenta que tenía mesa (el CHECK de 0006 exige una de las dos).
+      const mesa = await trx.selectFrom('mesa').select('nombre').where('id', '=', c.mesa_id!).executeTakeFirstOrThrow();
+      throw new ErrorNegocio(409, 'NOMBRE_REQUERIDO', `La Mesa ${mesa.nombre} ya tiene otra cuenta: la reabierta queda como mesa con nombre. Elegí un nombre.`, {
+        campo: 'nombre',
+        sugerencia: await sugerirNombre(trx, `Mesa ${mesa.nombre} (reabierta)`),
+      });
+    }
     try {
       await trx
         .updateTable('cuenta')
@@ -246,8 +255,8 @@ export async function reabrirCuenta(db: Db, autor: AutorRol, cuentaId: number, d
         .where('id', '=', c.id)
         .execute();
     } catch (e) {
-      if (esClaveDuplicada(e, 'cuenta_nombre_barra_abierto')) {
-        throw new ErrorNegocio(409, 'NOMBRE_EN_USO', `Otra cuenta abierta ya se llama "${nombre}". Elegí otro nombre para la cuenta reabierta.`, { sugerencia: `${nombre} (2)` });
+      if (nombre && esClaveDuplicada(e, 'cuenta_nombre_abierto')) {
+        throw new ErrorNegocio(409, 'NOMBRE_EN_USO', `Otra cuenta abierta ya se llama "${nombre}". Elegí otro nombre para la cuenta reabierta.`, { campo: 'nombre', sugerencia: await sugerirNombre(trx, nombre) });
       }
       throw e;
     }
@@ -266,20 +275,28 @@ export async function reabrirCuenta(db: Db, autor: AutorRol, cuentaId: number, d
 // ---------------------------------------------------------------- CU-14 Mover una cuenta de mesa
 
 /**
- * Lleva la cuenta a una mesa libre, con sus pagos y su crédito. Si la mesa la
- * ocupó otro mozo mientras se elegía: `MESA_OCUPADA` (UNIQUE de 05 §6.2).
+ * CU-14: lleva la cuenta a una mesa libre, con sus pagos, su crédito y su
+ * alias. Una mesa con nombre se asigna así a una mesa numerada, y su nombre
+ * pasa a ser el alias (RF-ATE-08). Es de una sola vía: no hay forma de volver
+ * a dejar sin mesa una cuenta que tiene. Si la mesa la ocupó otro mozo
+ * mientras se elegía: `MESA_OCUPADA` (UNIQUE de 05 §6.2).
  */
 export async function moverCuenta(db: Db, autor: AutorRol, cuentaId: number, mesaId: number): Promise<void> {
   try {
     await db.transaction().execute(async (trx) => {
       const { c } = await cuentaAbierta(trx, cuentaId);
-      if (c.tipo !== 'MESA') throw new ErrorNegocio(422, 'NO_ES_MESA', 'Solo se mueven las cuentas de mesa.');
       if (c.mesa_id === mesaId) throw new ErrorNegocio(422, 'MISMA_MESA', 'La cuenta ya está en esa mesa.');
       const mesa = await trx.selectFrom('mesa').select(['id', 'nombre', 'activa']).where('id', '=', mesaId).executeTakeFirst();
       if (!mesa || mesa.activa !== 1) throw noEncontrado('la mesa');
       await trx.updateTable('cuenta').set({ mesa_id: mesaId }).where('id', '=', c.id).execute();
       const antes = c.mesa_id ? await trx.selectFrom('mesa').select('nombre').where('id', '=', c.mesa_id).executeTakeFirst() : undefined;
-      await auditar(trx, autor, { operacion: 'MOVER_CUENTA', entidad: 'cuenta', entidadId: c.id, antes: { mesa: antes?.nombre ?? null }, despues: { mesa: mesa.nombre } });
+      await auditar(trx, autor, {
+        operacion: c.mesa_id === null ? 'ASIGNAR_MESA' : 'MOVER_CUENTA',
+        entidad: 'cuenta',
+        entidadId: c.id,
+        antes: { mesa: antes?.nombre ?? null, nombre: c.nombre_amistoso },
+        despues: { mesa: mesa.nombre, nombre: c.nombre_amistoso },
+      });
     });
   } catch (e) {
     if (esClaveDuplicada(e, 'cuenta_mesa_abierta')) {
