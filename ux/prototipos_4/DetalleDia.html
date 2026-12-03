@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detalle por día · Juan Griego (prototipo, segunda entrega)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="reportes.css">
+<style>
+.dias-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cat th[scope=rowgroup] { background: var(--sup-2); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); }
+.subtotal td, .subtotal th { color: var(--texto-2); font-weight: 700; }
+.pres { color: var(--suave); font-weight: 400; }
+</style>
+</head>
+<body>
+<main class="pagina" style="max-width: 980px">
+  <a href="VentasPorDia.html" style="font-weight: 600; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center">‹ Ventas por día</a>
+  <div class="encabezado">
+    <div>
+      <h1 class="titulo" id="titulo"></h1>
+      <p class="bajada" id="jornadas"></p>
+    </div>
+    <div class="dias-nav">
+      <a class="btn-gris" id="ant" style="text-decoration: none">‹ Día anterior</a>
+      <a class="btn-gris" id="sig" style="text-decoration: none">Día siguiente ›</a>
+      <label class="campo" style="font-size: 13px">Otro día <input class="input" type="date" id="fecha" style="height: 44px; color-scheme: dark"></label>
+    </div>
+  </div>
+  <div id="contenido" style="display: flex; flex-direction: column; gap: 16px"></div>
+</main>
+<script src="datos.js"></script>
+<script src="comun.js"></script>
+<script>
+(function () {
+  'use strict';
+  cabecera('Detalle por día');
+  const B = window.BH;
+  const $ = (id) => document.getElementById(id);
+  const nodo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const q = new URLSearchParams(location.search);
+  const pedido = q.get('dia') || '2026-11-27';
+  const i = B.dias.findIndex((x) => x.fecha === pedido);
+  $('fecha').value = pedido;
+  $('fecha').addEventListener('change', (e) => { location.href = 'DetalleDia.html?dia=' + e.target.value; });
+  const cont = $('contenido');
+  const largo = B.fechaLarga(pedido);
+  $('titulo').textContent = largo[0].toUpperCase() + largo.slice(1);
+
+  // Navegación entre días con jornada
+  const prev = i >= 0 ? B.dias[i - 1] : B.dias.filter((x) => x.fecha < pedido).pop();
+  const next = i >= 0 ? B.dias[i + 1] : B.dias.find((x) => x.fecha > pedido);
+  if (prev) { $('ant').href = 'DetalleDia.html?dia=' + prev.fecha; $('ant').textContent = '‹ ' + B.fechaCorta(prev.fecha); } else $('ant').style.display = 'none';
+  if (next) { $('sig').href = 'DetalleDia.html?dia=' + next.fecha; $('sig').textContent = B.fechaCorta(next.fecha) + ' ›'; } else $('sig').style.display = 'none';
+
+  if (i < 0) {
+    $('jornadas').textContent = '';
+    cont.appendChild(nodo('div', 'vacio', 'Ese día no hubo jornada. Elegí otro día o usá las flechas para ir al anterior o al siguiente con jornada.'));
+    return;
+  }
+  const d = B.dias[i];
+  $('jornadas').textContent = (d.jornadas.length === 1 ? 'Una jornada: ' : d.jornadas.length + ' jornadas: ') + d.jornadas.map((j) => j.abre + ' a ' + j.cierra + (j.fechaAbre !== d.fecha ? ' (abrió el ' + B.DIAS_L[B.deIso(j.fechaAbre).getDay()] + ' después de medianoche: cuenta para este día)' : '')).join(' · ');
+
+  // Resumen
+  const kp = nodo('div', 'tarjetas-kpi');
+  [['Ventas netas', B.fmtPesos(d.ventas)], ['Cuentas cerradas', B.fmtNum(d.cuentas)], ['Descuentos', B.fmtPesos(d.descuentos)], ['Litros de cerveza tirada', B.fmtNum(d.litros, 1) + ' L']].forEach(([r, v]) => {
+    const t = nodo('div', 'kpi'); t.appendChild(nodo('span', 'rotulo-k', r)); t.appendChild(nodo('span', 'valor', v)); kp.appendChild(t);
+  });
+  cont.appendChild(kp);
+
+  // Productos por categoría
+  const env = nodo('div', 'tabla-env');
+  const t = nodo('table');
+  t.appendChild(nodo('caption', 'sr', 'Cantidad vendida por producto y presentación, ' + largo));
+  const trh = nodo('tr');
+  ['Producto', 'Cantidad', 'Importe bruto', 'Litros'].forEach((c, k) => { const th = nodo('th', k ? 'num' : null, c); th.scope = 'col'; trh.appendChild(th); });
+  const thead = nodo('thead'); thead.appendChild(trh); t.appendChild(thead);
+  const cats = [];
+  d.productos.filter((p) => p.cant > 0).forEach((p) => { let c = cats.find((x) => x.nombre === p.cat); if (!c) { c = { nombre: p.cat, items: [] }; cats.push(c); } c.items.push(p); });
+  cats.forEach((c) => {
+    c.items.sort((a, b) => a.prod.localeCompare(b.prod, 'es'));
+    const tb = nodo('tbody', 'cat');
+    const trc = nodo('tr'); const thc = nodo('th', null, c.nombre); thc.scope = 'rowgroup'; thc.colSpan = 4; trc.appendChild(thc); tb.appendChild(trc);
+    c.items.forEach((p) => {
+      const tr = nodo('tr');
+      const th = nodo('th'); th.scope = 'row'; th.appendChild(document.createTextNode(p.prod + ' ')); th.appendChild(nodo('span', 'pres', p.pres)); tr.appendChild(th);
+      tr.appendChild(nodo('td', 'num', B.fmtNum(p.cant)));
+      tr.appendChild(nodo('td', 'num', B.fmtPesos(p.bruto)));
+      tr.appendChild(nodo('td', 'num', p.ml ? B.fmtNum(p.litros, 1) + ' L' : '—'));
+      tb.appendChild(tr);
+    });
+    const tirada = c.items.some((p) => p.ml);
+    const trs = nodo('tr', 'subtotal'); const ths = nodo('th', null, 'Subtotal ' + c.nombre.toLowerCase()); ths.scope = 'row'; trs.appendChild(ths);
+    trs.appendChild(nodo('td', 'num', B.fmtNum(c.items.reduce((a, p) => a + p.cant, 0))));
+    trs.appendChild(nodo('td', 'num', B.fmtPesos(c.items.reduce((a, p) => a + p.bruto, 0))));
+    trs.appendChild(nodo('td', 'num', tirada ? B.fmtNum(c.items.reduce((a, p) => a + p.litros, 0), 1) + ' L' : '—'));
+    tb.appendChild(trs);
+    t.appendChild(tb);
+  });
+  const tf = nodo('tfoot');
+  [['Total bruto del día', B.fmtPesos(d.bruto), B.fmtNum(d.litros, 1) + ' L'], ['Descuentos de cortesía', '− ' + B.fmtPesos(d.descuentos), ''], ['Ventas netas del día', B.fmtPesos(d.ventas), '']].forEach(([n, v, l], k) => {
+    const tr = nodo('tr'); const th = nodo('th', null, n); th.scope = 'row'; th.colSpan = 2; tr.appendChild(th);
+    const td = nodo('td', 'num', v); if (k === 2) { td.style.color = 'var(--acento)'; td.style.fontSize = '17px'; } tr.appendChild(td);
+    tr.appendChild(nodo('td', 'num', l));
+    if (k) tr.querySelectorAll('th,td').forEach((x) => { x.style.borderTopWidth = '1px'; });
+    tf.appendChild(tr);
+  });
+  t.appendChild(tf);
+  env.appendChild(t);
+  cont.appendChild(env);
+  cont.appendChild(nodo('p', 'suave chico', 'Las cantidades incluyen los ítems invitados al 100 %. El importe bruto es antes de descuentos; las ventas netas coinciden con Ventas por día.'));
+
+  // Medios de pago del día
+  const env2 = nodo('div', 'tabla-env');
+  const t2 = nodo('table'); t2.appendChild(nodo('caption', 'sr', 'Cobrado por medio de pago'));
+  const h2 = nodo('tr'); ['Medio de pago', 'Cobrado'].forEach((c, k) => { const th = nodo('th', k ? 'num' : null, c); th.scope = 'col'; h2.appendChild(th); });
+  const th2 = nodo('thead'); th2.appendChild(h2); t2.appendChild(th2);
+  const b2 = nodo('tbody');
+  d.medios.forEach(([m, v]) => { const tr = nodo('tr'); const th = nodo('th', null, m); th.scope = 'row'; tr.appendChild(th); tr.appendChild(nodo('td', 'num', B.fmtPesos(v))); b2.appendChild(tr); });
+  t2.appendChild(b2); env2.appendChild(t2);
+  const sec = nodo('section'); sec.style.display = 'flex'; sec.style.flexDirection = 'column'; sec.style.gap = '8px';
+  sec.appendChild(nodo('h2', 'titulo', 'Por medio de pago')); sec.lastChild.style.fontSize = '24px';
+  sec.appendChild(env2);
+  cont.appendChild(sec);
+})();
+</script>
+</body>
+</html>

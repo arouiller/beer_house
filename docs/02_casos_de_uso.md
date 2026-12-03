@@ -24,6 +24,9 @@
 | 2.2.0   | 2026-11-29 | Claude (analista funcional)  | Aplica la entrega de prototipos 3, aprobada por el dueño: motivos rápidos en CU-23 y CU-24; CU-16 2 y 2b, no se proponen ítems si el último pedido ya está pagado; CU-16 5b y CU-22 5, el crédito se ofrece con "Usar $ X de crédito" y no se aplica solo. |
 | 2.3.0   | 2026-11-29 | Claude (analista funcional)  | Adapta los casos de uso a lo construido en testing por pedido del dueño (01 P-23). CU-01 y CU-03: el ingreso es con PIN de solo números, de al menos 4; nuevos CU-01 2c y 2d, bloqueo a los 10 intentos fallidos seguidos (RN-25), y restablecer el PIN desbloquea (CU-03 2b). CU-10, paso 3: el doble toque sobre un producto resta uno. |
 | 2.4.0   | 2026-11-29 | Claude (analista funcional)  | CU-19 suma, para la segunda entrega, Ventas por día, Detalle por día e Historial de rendimiento (01 P-24, RF-REP-07 a 09): paso 2 por día de operación, y nuevos alternativos 2a (historial), 2b (del día a su detalle) y 3a (rango sin jornadas). |
+| 2.5.0   | 2026-12-03 | Claude (analista funcional)  | Mesas con nombre y alias (01 P-25). La mesa con nombre reemplaza a la cuenta de barra en todo el documento, salvo en el historial. CU-09: flujo de mesa con nombre, 2a con nombres y alias únicos, nuevo 3b (alias de una mesa numerada) y regla de nombre y alias temporales. CU-14 pasa a "Mover cuenta de mesa o asignar una mesa con nombre", con el nuevo 1a. |
+| 2.6.0   | 2026-12-03 | Claude (analista funcional)  | El alias de una mesa numerada es RF-ATE-11 (CU-09, observación del arquitecto). Aplica QA-40, decisión del dueño: CU-17, paso 3 de reabrir, la cuenta recupera su mesa y su nombre, o queda como mesa con nombre; nuevos alternativos 2a y 2b, que piden un nombre con una sugerencia. |
+| 2.6.1   | 2026-12-03 | Claude (analista funcional)  | CU-19 2a: el período anterior del historial sigue 01 RF-REP-09 y 04 §3 (D-9), y se muestran las fechas de los dos períodos. |
 
 ---
 
@@ -38,9 +41,9 @@
 | Cliente | Persona que consume en el local. Solo interactúa con la carta QR. |
 | Sistema | El propio sistema, cuando actúa sin intervención (por ejemplo, avisos). |
 
-Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.md §4.3](01_requerimientos.md). Las cuentas de mesa y de barra se operan igual: donde un caso de uso dice "la mesa", vale también para la cuenta de barra.
+Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.md §4.3](01_requerimientos.md). Las mesas numeradas y las mesas con nombre se operan igual: donde un caso de uso dice "la mesa", vale también para la mesa con nombre. Desde la versión 2.5.0, la mesa con nombre reemplaza a la cuenta de barra (01 P-25).
 
-**Actualización de pantallas.** El hosting es compartido (P-14), así que no hay actualización instantánea. La comanda de cocina y los listados de mesas y de cuentas de barra, con sus franjas, se actualizan solos cada 30 segundos (RF-COM-10). En cualquier pantalla, lo que hacen otros usuarios se ve también al abrirla, al tocar "Actualizar" o después de una operación propia (RF-COM-06). En todos los casos de uso rige este flujo alternativo común:
+**Actualización de pantallas.** El hosting es compartido (P-14), así que no hay actualización instantánea. La comanda de cocina y los listados de mesas y de mesas con nombre, con sus franjas, se actualizan solos cada 30 segundos (RF-COM-10). En cualquier pantalla, lo que hacen otros usuarios se ve también al abrirla, al tocar "Actualizar" o después de una operación propia (RF-COM-06). En todos los casos de uso rige este flujo alternativo común:
 
 - **FA-DESACT. Datos desactualizados**: si el usuario intenta una operación sobre algo que cambió desde su última actualización (una mesa que otro ocupó, un ítem anulado, ya pagado o ya preparado, una bebida que otro ya entregó, una cuenta ya cerrada), el sistema la rechaza, explica qué cambió y actualiza la pantalla (RF-COM-09).
 
@@ -56,12 +59,12 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 | CU-06 | Consultar carta QR | Cliente | RF-QR-01 a 05 |
 | CU-07 | Gestionar mesas y sectores | Gerente | RF-SAL-01, 04 |
 | CU-08 | Abrir jornada | Gerente | RF-CAJ-01, 02 |
-| CU-09 | Abrir cuenta | Mozo | RF-ATE-01, 02 |
+| CU-09 | Abrir cuenta | Mozo | RF-ATE-01, 02, 11 |
 | CU-10 | Cargar pedido | Mozo | RF-ATE-03 a 05, RF-COM-01 |
 | CU-11 | Preparar comanda de cocina | Cocinero | RF-COM-02, 03, 04 |
 | CU-12 | Entregar ítems | Mozo | RF-COM-04, 05, 11, 12 |
 | CU-13 | Anular ítem | Mozo, Gerente | RF-ATE-07, RF-COM-07, RF-COB-13, 15 |
-| CU-14 | Mover cuenta de mesa | Mozo | RF-ATE-08 |
+| CU-14 | Mover cuenta de mesa o asignar una mesa con nombre | Mozo | RF-ATE-08 |
 | CU-15 | Consultar cuenta y dividir el saldo | Mozo | RF-ATE-06, 09, 10 |
 | CU-16 | Registrar un pago | Gerente, Mozo | RF-COB-01 a 04, 09 a 11, 14 |
 | CU-17 | Anular o reabrir cuenta | Gerente | RF-COB-07, 08 |
@@ -199,15 +202,17 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   2. Confirma "Abrir cuenta".
   3. El sistema crea la cuenta asociada a la mesa y la marca como ocupada.
   4. Continúa en CU-10.
-- **Flujo principal (barra)**:
-  1. El mozo elige "Nueva cuenta de barra".
-  2. Ingresa un nombre amistoso para el cliente (por ejemplo, "Lucas" o "Gorra roja").
-  3. El sistema crea la cuenta de barra.
+- **Flujo principal (mesa con nombre)**: para un cliente de la barra o un grupo que todavía no tiene mesa (01 P-25).
+  1. El mozo elige "Nueva mesa con nombre".
+  2. Ingresa un nombre para el cliente o el grupo (por ejemplo, "Lucas", "Gorra roja" o "Grupo de Ana").
+  3. El sistema crea la mesa con nombre.
   4. Continúa en CU-10.
 - **Alternativos**:
   - 1a. La mesa ya fue ocupada por otro usuario después de la última actualización: el sistema no crea una cuenta nueva, avisa y ofrece abrir la cuenta existente (RN-02, FA-DESACT).
-  - 2a. Nombre repetido entre las cuentas de barra abiertas: el sistema avisa y pide otro.
-  - 3a. Cambiar el nombre (barra), en cualquier momento posterior: con la cuenta abierta, el mozo elige "Cambiar nombre" e ingresa uno nuevo, con la misma validación de 2a. El historial conserva la cuenta como una sola.
+  - 2a. El nombre ya lo usa otra cuenta abierta, como nombre o como alias, sin distinguir mayúsculas: el sistema avisa y pide otro (RN-26).
+  - 3a. Cambiar el nombre (mesa con nombre), en cualquier momento posterior: con la cuenta abierta, el mozo elige "Cambiar nombre" e ingresa uno nuevo, con la misma validación de 2a. El historial conserva la cuenta como una sola.
+  - 3b. Poner, cambiar o quitar el alias (mesa numerada), en cualquier momento con la cuenta abierta: el mozo elige "Alias" y escribe uno, por ejemplo "Cumple Sofi", o lo borra. Rige la validación de 2a. La mesa se muestra como "Mesa 4 · Cumple Sofi" en los listados, el detalle, la comanda de cocina y las franjas (RF-ATE-11).
+- **Regla**: el nombre y el alias son temporales. Al cerrar o anular la cuenta dejan de mostrarse, y la mesa queda libre y sin alias (RN-26).
 - **Nota operativa**: si un cliente de una mesa pide en la barra, el mozo carga el pedido en la cuenta de esa mesa, y la abre si todavía no tiene (01 P-22).
 
 ### CU-10 Cargar pedido
@@ -251,7 +256,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 
 - **Actor**: Mozo.
 - **Flujo principal (comida)**:
-  1. El usuario ve qué cuentas tienen ítems listos. Los listados de mesas y de cuentas de barra se actualizan solos cada 30 segundos (RF-COM-10).
+  1. El usuario ve qué cuentas tienen ítems listos. Los listados de mesas y de mesas con nombre se actualizan solos cada 30 segundos (RF-COM-10).
   2. Los retira y los entrega en la mesa o la barra.
   3. Marca los ítems como Entregados (de a uno o todos los listos de la cuenta).
 - **Flujo principal (bebida de la franja "Para preparar en barra")**:
@@ -279,15 +284,17 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   - 3a. El ítem, o la parte anulada, ya está **pagado**: antes de confirmar, el usuario elige **"Devolver en efectivo"** o **"Dejar a cuenta"** (RF-COB-13). Con la primera, el sistema registra una devolución en efectivo, que resta de la caja (RF-COB-15). Con la segunda, suma el importe al crédito de la cuenta (RF-COB-14). El importe es lo que se pagó por el ítem menos lo que ya se le acreditó por un descuento a cuenta: una pinta de $ 5.000 pagada, con $ 1.000 de descuento a cuenta, devuelve o acredita $ 4.000 (QA-36).
 - **Postcondición**: anulación auditada, y la devolución o el crédito, si hubo. Todo figura en el reporte de anulaciones (RF-REP-05).
 
-### CU-14 Mover cuenta de mesa
+### CU-14 Mover cuenta de mesa o asignar una mesa con nombre
 
 - **Actor**: Mozo.
 - **Flujo principal**:
   1. El mozo abre la cuenta y elige "Mover a otra mesa".
   2. Elige una mesa libre.
-  3. El sistema asocia la cuenta a la nueva mesa y libera la anterior. La cuenta se lleva sus pagos y su crédito. Las comandas y franjas muestran la mesa nueva.
+  3. El sistema asocia la cuenta a la nueva mesa y libera la anterior. La cuenta se lleva sus pagos, su crédito y su alias, si tiene. Las comandas y franjas muestran la mesa nueva.
 - **Alternativos**:
+  - 1a. **Asignar una mesa con nombre a una mesa numerada**, por ejemplo cuando el grupo que esperaba en la barra pasa a una mesa: el mozo abre la mesa con nombre y elige "Asignar a una mesa". Sigue en el paso 2. En el paso 3, la cuenta pasa a la mesa numerada, que muestra su número y, como alias, el nombre que tenía ("Mesa 4 · Grupo de Ana"). La cuenta sale del listado de mesas con nombre y aparece en el de mesas (RF-ATE-08, 01 P-25).
   - 2a. La mesa de destino tiene una cuenta abierta: no se permite. La unión de cuentas está fuera de alcance.
+- **Regla**: una cuenta que está en una mesa numerada no vuelve a ser mesa con nombre; solo puede moverse a otra mesa numerada libre.
 
 ### CU-15 Consultar cuenta y dividir el saldo
 
@@ -334,7 +341,10 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 - **Flujo principal (reabrir)**:
   1. El gerente busca una cuenta cerrada de la jornada en curso y elige "Reabrir".
   2. Indica el motivo y confirma.
-  3. El sistema anula solo lo hecho al cerrarla: el cobro del saldo, el descuento sobre la cuenta y las devoluciones del cierre, con fecha, hora, usuario y el motivo de la reapertura. Dejan de sumar a la caja y a los reportes. Los pagos a cuenta anteriores siguen vigentes, y el crédito devuelto al cerrar vuelve a la cuenta. La cuenta vuelve a Abierta (RN-18). Al cerrarla otra vez (CU-22) se registran cobro, descuento y devoluciones nuevos. Si la mesa tiene otra cuenta abierta, la cuenta reabierta queda sin mesa hasta que se cierre.
+  3. El sistema anula solo lo hecho al cerrarla: el cobro del saldo, el descuento sobre la cuenta y las devoluciones del cierre, con fecha, hora, usuario y el motivo de la reapertura. Dejan de sumar a la caja y a los reportes. Los pagos a cuenta anteriores siguen vigentes, y el crédito devuelto al cerrar vuelve a la cuenta. La cuenta vuelve a Abierta (RN-18). Al cerrarla otra vez (CU-22) se registran cobro, descuento y devoluciones nuevos. La cuenta recupera su mesa y su nombre o alias (RN-26). Si la mesa tiene otra cuenta abierta, la cuenta reabierta queda sin mesa, como una mesa con nombre, que luego se puede asignar a una mesa libre (CU-14 1a).
+- **Alternativos (reabrir)**, decididos por el dueño (QA-40):
+  - 2a. La cuenta queda sin mesa y no tiene nombre ni alias: antes de confirmar, el sistema pide un nombre y sugiere uno, por ejemplo "Mesa 4 (reabierta)". El gerente puede cambiarlo.
+  - 2b. Su nombre o alias ya lo usa otra cuenta abierta: antes de confirmar, el sistema pide otro y sugiere uno, por ejemplo "Grupo de Ana (2)". El gerente puede cambiarlo. Rige la misma validación de CU-09 2a.
 - **Alternativos**:
   - 1a (anular). La cuenta tiene dinero cobrado sin devolver: el sistema no la anula, informa el importe y explica que antes hay que anular sus pagos (CU-23), anular sus ítems con devolución en efectivo (CU-13 3a) o cerrarla (CU-22) (RN-24).
 - **Postcondición**: operación auditada.
@@ -364,7 +374,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   3. El sistema muestra el reporte con totales y, donde aplique, un gráfico.
   4. Opcionalmente, lo exporta (segunda entrega, RF-REP-06).
 - **Alternativos**:
-  - 2a. Historial de rendimiento (RF-REP-09): el gerente elige la agrupación (día, semana o mes), el rango (un atajo o fechas libres) y la medida (ventas netas, cuentas cerradas, ticket promedio o litros). El sistema muestra la evolución, la comparación con el período anterior del mismo largo, con la diferencia en porcentaje, y el promedio por día de la semana, cada uno con su tabla de valores.
+  - 2a. Historial de rendimiento (RF-REP-09): el gerente elige la agrupación (día, semana o mes), el rango (un atajo o fechas libres) y la medida (ventas netas, cuentas cerradas, ticket promedio o litros). El sistema muestra la evolución, la comparación con el período anterior (01 RF-REP-09, 04 §3), con la diferencia en porcentaje y las fechas de los dos períodos, y el promedio por día de la semana, cada uno con su tabla de valores.
   - 2b. Desde Ventas por día, el gerente toca un día y ve su Detalle por día.
   - 3a. El rango no tiene ninguna jornada: el sistema lo informa y no muestra gráficos vacíos.
 - **Regla**: solo cuentas cerradas; sin ítems anulados; ventas netas de descuentos y devoluciones (§5.9 de requerimientos).
@@ -395,7 +405,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   5. El sistema guarda los cambios, que se aplican en cada dispositivo a partir de su siguiente actualización.
 - **Alternativos**:
   - 3a. Valor fuera del rango admitido: el sistema lo rechaza. El intervalo admite apagado, o entre 15 y 120 segundos (RF-COM-10).
-  - 3b. Intervalo mayor a 30 segundos: el sistema avisa que los cambios van a tardar más en verse en la cocina y en los listados de mesas y de cuentas de barra, y pide confirmación.
+  - 3b. Intervalo mayor a 30 segundos: el sistema avisa que los cambios van a tardar más en verse en la cocina y en los listados de mesas y de mesas con nombre, y pide confirmación.
 - **Postcondición**: cambio auditado, con el valor anterior y el nuevo (RNF-10).
 
 ### CU-22 Cerrar cuenta

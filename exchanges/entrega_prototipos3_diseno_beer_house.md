@@ -8,10 +8,12 @@
 | 1.0.1   | 2026-11-29 | Claude (diseñador UX) | El dueño aprueba los prototipos, incluidos los nombres, el orden de las franjas, el acceso "Usar el crédito", el cobro sin elección automática cuando el último pedido ya está pagado y los motivos para anular un pago (§4). |
 | 1.1.0   | 2026-11-29 | Claude (diseñador UX) | Reporte de anulaciones, devoluciones y descuentos (RF-REP-05), pedido por el analista en sus [respuestas](respuestas_analista_prototipos3_beer_house.md), §5 (nueva §6). Consulta D-8. Pendiente de aprobación del dueño. |
 | 1.1.1   | 2026-11-29 | Claude (diseñador UX) | El dueño aprueba el reporte y acepta la propuesta de D-8. |
+| 1.2.0   | 2026-12-03 | Claude (diseñador UX) | Mesas con nombre y alias (P-25), pedidas en el [pedido de mesas con nombre](pedido_mesas_con_nombre_beer_house.md) (1.0.1), §4 (nueva §7). Pendiente de aprobación del dueño. |
+| 1.2.1   | 2026-12-03 | Claude (diseñador UX) | El dueño aprueba las mesas con nombre y el alias (§7). |
 
 ---
 
-**Para:** el desarrollador, el arquitecto (QA-39, §3) y el analista (§4). **Lo aprueba:** el dueño. **Estado:** aprobado por el dueño el 2026-11-29 (1.0.1), y el reporte de §6 también (1.1.1).
+**Para:** el desarrollador, el arquitecto (QA-39, §3) y el analista (§4). **Lo aprueba:** el dueño. **Estado:** aprobado por el dueño el 2026-11-29 (1.0.1); el reporte de §6 también (1.1.1), y las mesas con nombre de §7 el 2026-12-03 (1.2.1).
 
 **Documentos revisados:** 01, 02, 03 y 04 en 2.1.0; el aviso de cambio de operatoria (1.1.0); las consultas (1.1.0) y las respuestas (1.0.0) de la ronda 6.
 
@@ -188,3 +190,27 @@ Usuarios, carta, disponibilidad (salvo el nombre del rol), carta QR, elegir cont
 - **Mientras tanto:** el prototipo sigue la propuesta: el selector ofrece "Jueves 26/11 · abierta".
 - **Afecta:** 01 RF-REP-05 y 02 CU-19 (regla).
 - **Respuesta del dueño (1.1.1):** **acepta la propuesta.** Este reporte muestra todo lo registrado en la jornada elegida, también si está abierta y aunque las cuentas sigan abiertas. Los demás reportes siguen con "solo cuentas cerradas". **Para el analista:** aplicarlo en 01 RF-REP-05 y 02 CU-19.
+
+## 7. Mesas con nombre y alias (1.2.0)
+
+Responde al [pedido de mesas con nombre](pedido_mesas_con_nombre_beer_house.md) (1.0.1), §4, con lo que definieron el arquitecto (05 2.5.1) y el analista (01 2.6.0, 02 2.6.0, 03 2.4.1). "Cuenta de barra" pasa a llamarse **mesa con nombre** en los prototipos.
+
+- **Listado (`Mesas.html`):**
+  - La segunda pestaña pasa a ser **"Con nombre · 3"**: clientes de la barra y grupos que todavía no tienen mesa. Termina con el botón **"+ Nueva mesa con nombre"**, que abre una hoja con el nombre.
+  - **Nombre único (RN-26):** si el nombre ya lo usa otra cuenta abierta, como nombre o como alias, sin distinguir mayúsculas, la hoja lo dice y sugiere otro. Una mesa con nombre recién abierta muestra "Sin consumo".
+  - **Una mesa numerada con alias** lo muestra debajo del número, en una línea que se corta con "…" si no entra. En el ejemplo: "7 · Grupo de Ana" y "9 · Cumple Sofi".
+  - **Las franjas** identifican la cuenta por número y alias ("Mesa 9 · Cumple Sofi") o por su nombre ("Gorra roja").
+- **Detalle de cuenta (`Cuenta.html`):**
+  - **El encabezado** muestra "Mesa 4" o "Mesa 4 · alias" en una mesa numerada, y el nombre en una mesa con nombre, con la aclaración "Mesa con nombre, sin mesa asignada".
+  - **Debajo, las acciones según el tipo:**
+    - mesa numerada: **"Poner alias"** (o "Cambiar alias") y **"Mover de mesa"**;
+    - mesa con nombre: **"Asignar a una mesa"** y **"Cambiar nombre"**.
+  - **Alias:** una hoja con el campo, la validación de RN-26 y "Quitar el alias" si ya tiene uno. Avisa que la mesa se sigue identificando por su número y que el alias desaparece al cerrar la cuenta.
+  - **Asignar a una mesa y mover de mesa** usan la misma hoja: las 12 mesas por sector, con las ocupadas y la actual deshabilitadas.
+    - Al asignar, una nota dice que después no vuelve a ser mesa con nombre (RF-ATE-08). El botón dice lo que va a pasar: "Asignar a la Mesa 3".
+    - Si otro mozo ocupa la mesa mientras se elige, la hoja lo dice y pide otra (RNF-08). El prototipo lo simula con la Mesa 1.
+    - Después de asignar, la cuenta es "Mesa 3 · Gorra roja", y las acciones pasan a ser las de una mesa numerada.
+  - **Al cerrar,** la pantalla final dice que la mesa quedó libre y sin alias, o que la mesa con nombre ya no aparece en el listado (RN-26).
+  - Con `?mesa=nombre` se ve como mesa con nombre. Los importes son los mismos de la Mesa 4.
+- **Comanda de cocina (`Comanda.html`):** el pedido de la Mesa 9 se ve como "Mesa 9 · Cumple Sofi" (RF-ATE-11).
+- **Lo que no prototipé:** la hoja de reapertura de QA-40, que pide un nombre con una sugerencia ("Mesa 4 (reabierta)", "Grupo de Ana (2)"). Puede usar la misma hoja de "Cambiar nombre", con el campo ya completo con la sugerencia.

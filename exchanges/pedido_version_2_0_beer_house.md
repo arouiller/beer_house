@@ -6,6 +6,7 @@
 |---------|------------|---------------------------------|--------|
 | 1.0.0   | 2026-11-29 | Claude (arquitecto de software) | Pedido de la versión 2.0.0, con la operatoria que decidió el dueño (01 P-19 a P-22) y el alcance que fijó el 2026-11-29. Basado en 01 y 02 (2.2.0), 03 y 04 (2.1.0), 05 (2.2.0), 06 (1.6.1) y prototipos 3. |
 | 1.1.0   | 2026-11-29 | Claude (arquitecto de software) | Suma los [pedidos del dueño durante la 2.0.0](pedidos_dueno_2_0_desarrollador.md), ya construidos (nueva §2.5). El QR de la carta (RF-QR-03) pasa de §3 a §2.5. La entrega es en dos etapas, por decisión del dueño (§1, §7). El ingreso es con PIN (§4.1, paso 1). Alineado con 01 y 02 (2.3.0), 03 y 04 (2.2.0), 05 (2.3.0) y 06 (1.7.0). |
+| 1.2.0   | 2026-12-03 | Claude (arquitecto de software) | Suma las mesas con nombre (P-25) a §2.5, fila 27. |
 
 ---
 
@@ -67,7 +68,7 @@ Las filas 12 a 14 quedaron fuera de la versión funcional. Entran en la 2.0.0 po
 
 ### 2.5 Pedidos del dueño durante la construcción
 
-Te los pidió el dueño directamente y ya están en testing ([pedidos del dueño](pedidos_dueno_2_0_desarrollador.md), decisiones 31 a 35 del avance). Entran en la 2.0.0.
+Te los pidió el dueño directamente. Los de las filas 22 a 26 ya están en testing ([pedidos del dueño](pedidos_dueno_2_0_desarrollador.md), decisiones 31 a 35 del avance). Entran en la 2.0.0.
 
 | # | Pedido | Referencias |
 |---|--------|-------------|
@@ -76,6 +77,7 @@ Te los pidió el dueño directamente y ya están en testing ([pedidos del dueño
 | 24 | Vaciar los datos de prueba desde Administración, solo fuera de producción | 05 DA-26; 06 PRO-14 |
 | 25 | Código QR de la carta, en PNG y SVG, con aviso si la dirección es provisoria. Antes estaba en §3 | RF-QR-03; 05 DA-17, §7.4 |
 | 26 | Ingreso con PIN de al menos 4 números para todos, con bloqueo a los 10 intentos fallidos seguidos | RNF-09, RN-25; 05 §8 |
+| 27 | **Mesas con nombre** (P-25): la cuenta de barra pasa a ser la mesa con nombre, que se puede asignar a una mesa numerada libre; alias de las mesas numeradas. Pedido por el dueño el 2026-12-03, **todavía no construido** | [Pedido de mesas con nombre](pedido_mesas_con_nombre_beer_house.md); RF-ATE-02, 08, RN-26; 05 §6.2, §6.3, DA-29 (migración `0005`); QA-40 |
 
 ### 2.4 Notas para el desarrollador
 

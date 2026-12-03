@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mesa 4 · Juan Griego (prototipo 2.0)</title>
+<title>Detalle de cuenta · Juan Griego (prototipo 2.0)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilos.css">
@@ -71,6 +71,10 @@
 .alerta { padding: 10px 12px; border-radius: 12px; background: #3D2C12; border: 1px solid #7A5A22; color: #F2D29A; font-size: 13px; }
 .alerta b { color: #FBE0B0; }
 .btn:disabled { background: var(--sup-3); color: var(--tenue); cursor: not-allowed; }
+.mesa-op { min-height: 60px; border-radius: 12px; border: 2px solid var(--borde-2); background: var(--sup-2); color: var(--texto); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+.mesa-op[aria-pressed="true"] { border-color: var(--acento); background: #2A2014; }
+.mesa-op:disabled { opacity: .4; cursor: not-allowed; border-style: dashed; }
+.mesa-op.actual { border-color: #5A4220; }
 .devol { padding: 12px; border-radius: 12px; background: var(--peligro-fondo); border: 1px solid #6A2E26; color: var(--peligro); display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
 @media (min-width: 481px) { .cel { border-left: 1px solid var(--borde); border-right: 1px solid var(--borde); } }
 </style>
@@ -87,8 +91,11 @@
       <button type="button" class="btn-gris" style="min-height: 40px" onClick="{{ abrirDividir }}">Dividir</button>
       <button type="button" class="btn-gris" style="min-height: 40px" onClick="{{ actualizar }}">↻</button>
     </div>
-    <h1 class="titulo" style="font-size: 36px">Mesa 4</h1>
-    <span class="suave chico">Abierta a las 21:05 por Sofía · {{ actualizado }}</span>
+    <h1 class="titulo" style="font-size: 36px">{{ ident.titulo }}<sc-if value="{{ ident.alias }}"><span style="color: var(--texto-2)"> · {{ ident.alias }}</span></sc-if></h1>
+    <span class="suave chico">{{ ident.tipo }} · abierta a las 21:05 por Sofía · {{ actualizado }}</span>
+    <div class="chips" style="margin-top: 6px">
+      <sc-for list="{{ ident.acciones }}" as="a"><button type="button" class="chip-btn" onClick="{{ a.abrir }}">{{ a.nombre }}</button></sc-for>
+    </div>
     <sc-if value="{{ pide }}"><span class="badge" style="align-self: flex-start; padding: 2px 8px; border-radius: 9px; background: #9DB8FF; color: #111A33; font-size: 12px; font-weight: 700">Pidió la cuenta</span></sc-if>
   </header>
 
@@ -361,6 +368,44 @@
   </div>
 </sc-if>
 
+<!-- ===== Nombre, alias y mesa (P-25) ===== -->
+<sc-if value="{{ idh }}">
+  <div class="hoja">
+    <section class="hoja-in" role="dialog" aria-modal="true" aria-labelledby="idh-t">
+      <div class="hoja-cab">
+        <span class="crece" style="display: flex; flex-direction: column"><h2 class="titulo" id="idh-t" style="font-size: 28px">{{ idh.titulo }}</h2><span class="suave chico">{{ idh.sub }}</span></span>
+        <button type="button" class="btn-icono" aria-label="Cerrar" onClick="{{ cerrarIdh }}">×</button>
+      </div>
+      <div class="hoja-cuerpo">
+        <sc-if value="{{ idh.esTexto }}">
+          <label class="campo">{{ idh.rotulo }}
+            <input class="{{ idh.clase }}" type="text" value="{{ idh.valor }}" onChange="{{ idh.onValor }}" placeholder="{{ idh.placeholder }}" autocomplete="off">
+          </label>
+          <span class="ayuda" style="color: var(--suave); font-size: 13px">{{ idh.ayuda }}</span>
+        </sc-if>
+        <sc-if value="{{ idh.esMesa }}">
+          <sc-for list="{{ idh.sectores }}" as="sec">
+            <h3 class="rotulo">{{ sec.nombre }}</h3>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{ sec.mesas }}" as="m">
+                <button type="button" class="{{ m.clase }}" disabled="{{ m.ocupada }}" aria-pressed="{{ m.elegida }}" onClick="{{ m.elegir }}" aria-label="{{ m.aria }}">
+                  <span style="font-family: var(--titulo); font-size: 26px; line-height: 1">{{ m.n }}</span><span style="font-size: 11px">{{ m.estado }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-for>
+          <sc-if value="{{ idh.nota }}"><p class="nota info" style="margin: 0">{{ idh.nota }}</p></sc-if>
+        </sc-if>
+        <sc-if value="{{ idh.error }}"><span class="error-msj">{{ idh.error }}</span></sc-if>
+      </div>
+      <div class="hoja-pie">
+        <button type="button" class="btn ancho" style="min-height: 56px; font-size: 17px" onClick="{{ idh.confirmar }}">{{ idh.accion }}</button>
+        <sc-if value="{{ idh.quitable }}"><button type="button" class="btn-gris ancho" onClick="{{ idh.quitar }}">Quitar el alias</button></sc-if>
+      </div>
+    </section>
+  </div>
+</sc-if>
+
 <!-- ===== Descuento sobre un ítem (encima de otras hojas) ===== -->
 <sc-if value="{{ dsc }}">
   <div class="hoja arriba">
@@ -388,7 +433,7 @@
 </sc-if>
 </div>
 </script>
-<script type="text/x-dc" data-dc-script data-props='{"accion":{"editor":"enum","options":["ninguna","pagar-pedido"],"default":"ninguna"}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accion":{"editor":"enum","options":["ninguna","pagar-pedido"],"default":"ninguna"},"mesa":{"editor":"enum","options":["numerada","nombre"],"default":"numerada"}}'>
 class Component extends DCLogic {
   renderVals() {
     const s = this.state || {};
@@ -826,9 +871,89 @@ class Component extends DCLogic {
     };
     if (this.props.accion === 'pagar-pedido' && !this._abrio) { this._abrio = true; setTimeout(abrirPagar, 0); }
 
+    // ---------- Identidad de la cuenta: mesa numerada con alias, o mesa con nombre (P-25) ----------
+    const esNombre = this.props.mesa === 'nombre';
+    const mesaN = s.mesaN !== undefined ? s.mesaN : (esNombre ? null : 4);
+    const alias = s.alias !== undefined ? s.alias : '';
+    const nombre = s.nombre !== undefined ? s.nombre : (esNombre ? 'Gorra roja' : '');
+    const propio = (mesaN ? alias : nombre).toLowerCase();
+    const EN_USO = ['Grupo de Ana', 'Cumple Sofi', 'Lucas', 'Gorra roja', 'Banqueta 3'].filter((x) => x.toLowerCase() !== propio);
+    const OCUPADAS = [2, 4, 5, 7, 9].filter((n) => n !== mesaN).concat(s.ocupoOtro ? [1] : []);
+    const repetido = (v) => EN_USO.some((x) => x.toLowerCase() === v.toLowerCase());
+    const idhS = s.idh || null;
+    let IDH = null;
+    if (idhS && (idhS.tipo === 'alias' || idhS.tipo === 'nombre')) {
+      const v = (idhS.valor || '').trim();
+      const err = idhS.tipo === 'nombre' && !v ? 'Escribí un nombre.' : v && repetido(v) ? '"' + v + '" ya lo usa otra cuenta abierta. Elegí otro.' : '';
+      const upd = (p) => set({ idh: Object.assign({}, idhS, p) });
+      IDH = {
+        esTexto: true,
+        titulo: idhS.tipo === 'alias' ? (alias ? 'Cambiar el alias' : 'Poner un alias') : 'Cambiar el nombre',
+        sub: idhS.tipo === 'alias' ? 'La mesa se sigue identificando por su número: "Mesa ' + mesaN + ' · ' + (v || 'Cumple Sofi') + '".' : 'Es el nombre con que la ven los mozos y la cocina.',
+        rotulo: idhS.tipo === 'alias' ? 'Alias' : 'Nombre',
+        placeholder: idhS.tipo === 'alias' ? 'Ej.: Cumple Sofi' : 'Ej.: Gorra roja',
+        ayuda: 'Se ve en los listados, la comanda de cocina y las franjas. Desaparece al cerrar la cuenta.',
+        valor: idhS.valor || '', onValor: (e) => upd({ valor: e.target.value }),
+        clase: 'input' + (idhS.tried && err ? ' error' : ''),
+        error: idhS.tried ? err : '',
+        quitable: idhS.tipo === 'alias' && !!alias,
+        quitar: () => avisar('Alias quitado. La mesa vuelve a ser "Mesa ' + mesaN + '".', { alias: '', idh: null }),
+        accion: 'Guardar',
+        confirmar: () => {
+          if (err) { upd({ tried: true }); return; }
+          if (idhS.tipo === 'alias') avisar(v ? 'Ahora es "Mesa ' + mesaN + ' · ' + v + '".' : 'Alias quitado.', { alias: v, idh: null });
+          else avisar('Ahora se llama "' + v + '".', { nombre: v, idh: null });
+        }
+      };
+    }
+    if (idhS && idhS.tipo === 'mesa') {
+      const asignar = !mesaN;
+      const elegida = idhS.n || null;
+      const fila = (desde, hasta) => Array.from({ length: hasta - desde + 1 }, (_, i) => desde + i).map((n) => {
+        const ocupada = OCUPADAS.indexOf(n) >= 0;
+        const actual = n === mesaN;
+        return {
+          n, ocupada: ocupada || actual, elegida: String(elegida === n),
+          estado: actual ? 'Actual' : ocupada ? 'Ocupada' : 'Libre',
+          clase: 'mesa-op' + (actual ? ' actual' : ''),
+          aria: 'Mesa ' + n + (actual ? ', es la actual' : ocupada ? ', ocupada' : ', libre'),
+          elegir: () => set({ idh: Object.assign({}, idhS, { n, error: '' }) })
+        };
+      });
+      IDH = {
+        esMesa: true,
+        titulo: asignar ? 'Asignar a una mesa' : 'Mover a otra mesa',
+        sub: asignar ? '"' + nombre + '" pasa a una mesa numerada y queda como alias.' : 'La cuenta se lleva sus pagos, su crédito y su alias.',
+        sectores: [{ nombre: 'Interior', mesas: fila(1, 6) }, { nombre: 'Exterior', mesas: fila(7, 12) }],
+        nota: asignar ? 'Después no vuelve a ser mesa con nombre: solo se puede mover a otra mesa libre.' : '',
+        error: idhS.error || '',
+        accion: elegida ? (asignar ? 'Asignar a la Mesa ' : 'Mover a la Mesa ') + elegida : 'Elegí una mesa libre',
+        confirmar: () => {
+          if (!elegida) return;
+          // Simulación de RNF-08: otro mozo abrió la Mesa 1 mientras se elegía.
+          if (elegida === 1 && !s.ocupoOtro) { set({ ocupoOtro: true, idh: Object.assign({}, idhS, { n: null, error: 'Martín acaba de abrir una cuenta en la Mesa 1. Elegí otra mesa.' }) }); return; }
+          if (asignar) avisar('"' + nombre + '" pasó a la Mesa ' + elegida + '. El nombre queda como alias.', { mesaN: elegida, alias: nombre, idh: null });
+          else avisar('La cuenta pasó a la Mesa ' + elegida + '. La Mesa ' + mesaN + ' quedó libre.', { mesaN: elegida, idh: null });
+        }
+      };
+    }
+    const ident = {
+      titulo: mesaN ? 'Mesa ' + mesaN : nombre,
+      alias: mesaN ? alias : '',
+      tipo: mesaN ? (mesaN <= 6 ? 'Interior' : 'Exterior') : 'Mesa con nombre, sin mesa asignada',
+      acciones: (mesaN ? [
+        [alias ? 'Cambiar alias' : 'Poner alias', () => set({ idh: { tipo: 'alias', valor: alias } })],
+        ['Mover de mesa', () => set({ idh: { tipo: 'mesa' } })]
+      ] : [
+        ['Asignar a una mesa', () => set({ idh: { tipo: 'mesa' } })],
+        ['Cambiar nombre', () => set({ idh: { tipo: 'nombre', valor: nombre } })]
+      ]).map(([n, f]) => ({ nombre: n, abrir: f }))
+    };
+
     const fin = s.cerrada ? {
       titulo: s.cerrada.sinConsumo ? 'Cuenta cerrada sin consumo' : 'Cuenta cerrada',
-      txt: s.cerrada.sinConsumo ? 'Queda anulada con el motivo "Cuenta sin consumo". Mesa 4 quedó libre.' : (s.cerrada.saldo > 0 ? 'Se cobraron ' + fmt(s.cerrada.saldo) + '. ' : 'No quedaba saldo. ') + 'Mesa 4 quedó libre.',
+      txt: (s.cerrada.sinConsumo ? 'Queda anulada con el motivo "Cuenta sin consumo". ' : (s.cerrada.saldo > 0 ? 'Se cobraron ' + fmt(s.cerrada.saldo) + '. ' : 'No quedaba saldo. ')) +
+        (mesaN ? 'La Mesa ' + mesaN + ' quedó libre' + (alias ? ' y sin el alias "' + alias + '"' : '') + '.' : '"' + nombre + '" ya no aparece en las mesas con nombre.'),
       devolver: s.cerrada.devolver > 0 ? fmt(s.cerrada.devolver) : '',
       vuelto: s.cerrada.vuelto > 0 ? fmt(s.cerrada.vuelto) : '',
       pendientes: s.cerrada.pendientes ? 'Quedaron ' + s.cerrada.pendientes + ' ítems sin entregar: la cocina los sigue preparando y aparecen en "Para entregar" cuando estén listos.' : ''
@@ -836,6 +961,7 @@ class Component extends DCLogic {
 
     return {
       abierta: !s.cerrada, cerrada: !!s.cerrada, fin, pide: !!s.pide,
+      ident, idh: IDH, cerrarIdh: () => set({ idh: null }),
       actualizado: s.recien ? 'actualizado recién' : 'actualizado hace 1 min',
       actualizar: () => set({ recien: true }),
       t: { consumido: fmt(consumido), pagado: fmt(pagado), credito: fmt(credito), hayCredito: credito > 0, saldo: fmt(sinPagar), sinPagar: fmt(sinPagar) },

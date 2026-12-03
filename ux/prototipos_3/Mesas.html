@@ -21,6 +21,7 @@
 .mesa.listos { border-color: #5ED3C3; }
 .mesa.libre { background: transparent; border: 2px dashed #4A3F35; color: var(--texto-2); }
 .mesa .n { font-family: var(--titulo); font-weight: 700; font-size: 30px; line-height: 1; color: var(--texto); }
+.mesa .alias { font-size: 13px; font-weight: 700; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -2px; }
 .saldo { font-size: 15px; font-weight: 700; color: var(--acento); }
 .saldo.cero { color: var(--ok); font-size: 13px; }
 .badge { align-self: flex-start; padding: 2px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; }
@@ -56,7 +57,7 @@
     <div class="fila-cab">
       <div class="seg" role="tablist" aria-label="Listado">
         <button type="button" role="tab" aria-pressed="{{ tMesas }}" aria-selected="{{ tMesas }}" onClick="{{ verMesas }}">Mesas</button>
-        <button type="button" role="tab" aria-pressed="{{ tBarra }}" aria-selected="{{ tBarra }}" onClick="{{ verBarra }}">Barra · {{ nBarra }}</button>
+        <button type="button" role="tab" aria-pressed="{{ tBarra }}" aria-selected="{{ tBarra }}" onClick="{{ verBarra }}">Con nombre · {{ nBarra }}</button>
       </div>
       <a class="chip-usuario" href="../prototipos_2/MenuUsuario.html?perfil=sofi"><span class="avatar">S</span>Sofía · <span style="color: var(--acento)">Mozo</span></a>
     </div>
@@ -112,6 +113,7 @@
               <sc-if value="{{ m.ocupada }}">
                 <a class="{{ m.clase }}" href="Cuenta.html" aria-label="{{ m.aria }}">
                   <span class="n">{{ m.n }}</span>
+                  <sc-if value="{{ m.alias }}"><span class="alias">{{ m.alias }}</span></sc-if>
                   <span class="{{ m.saldoClase }}">{{ m.saldo }}</span>
                   <span class="suave" style="font-size: 12px">{{ m.consumido }} · {{ m.tiempo }}</span>
                   <sc-if value="{{ m.credito }}"><span class="badge cred">{{ m.credito }}</span></sc-if>
@@ -129,9 +131,10 @@
     </sc-if>
 
     <sc-if value="{{ tabBarra }}">
-      <section class="cta-barra" aria-label="Cuentas de barra">
+      <section class="cta-barra" aria-label="Mesas con nombre">
+        <p class="suave chico" style="margin: 0">Clientes de la barra y grupos que todavía no tienen mesa. Desde la cuenta se asignan a una mesa numerada.</p>
         <sc-for list="{{ barra }}" as="c">
-          <a class="{{ c.clase }}" href="Cuenta.html">
+          <a class="{{ c.clase }}" href="Cuenta.html?mesa=nombre">
             <span class="crece" style="display: flex; flex-direction: column; gap: 3px">
               <span style="font-weight: 700; font-size: 17px">{{ c.nombre }}</span>
               <span class="suave" style="font-size: 12px">{{ c.consumido }} · {{ c.tiempo }}</span>
@@ -140,10 +143,27 @@
             <span class="{{ c.saldoClase }}">{{ c.saldo }}</span>
           </a>
         </sc-for>
-        <a class="btn-gris" href="Pedido.html" style="text-decoration: none; min-height: 52px">+ Nueva cuenta de barra</a>
+        <button type="button" class="btn-gris" style="min-height: 52px" onClick="{{ abrirNueva }}">+ Nueva mesa con nombre</button>
       </section>
     </sc-if>
   </main>
+
+  <sc-if value="{{ nueva }}">
+    <div class="velo" style="align-items: flex-end; justify-content: center">
+      <section class="panel" role="dialog" aria-modal="true" aria-labelledby="nueva-t" style="height: auto; width: 480px; border-left: 0; border-radius: 20px 20px 0 0; border-top: 1px solid var(--borde-2)">
+        <div class="panel-cuerpo">
+          <h2 class="titulo" id="nueva-t">Nueva mesa con nombre</h2>
+          <p style="margin: 0; color: var(--texto-2)">Para un cliente de la barra o un grupo que todavía no tiene mesa. Si después se sientan, la asignás a una mesa desde la cuenta.</p>
+          <label class="campo">Nombre
+            <input class="{{ nueva.clase }}" type="text" value="{{ nueva.nombre }}" onChange="{{ onNombre }}" placeholder="Ej.: Lucas, Gorra roja, Grupo de Ana" autocomplete="off">
+            <sc-if value="{{ nueva.error }}"><span class="error-msj">{{ nueva.error }}</span></sc-if>
+          </label>
+          <button type="button" class="btn" style="min-height: 56px; font-size: 17px" onClick="{{ crear }}">Abrir y cargar pedido</button>
+          <button type="button" class="btn-gris" onClick="{{ cerrarNueva }}">Cancelar</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
 
   <sc-if value="{{ aviso }}">
     <div class="aviso-flotante" role="status"><span>{{ aviso }}</span><button type="button" onClick="{{ cerrarAviso }}">OK</button></div>
@@ -165,19 +185,28 @@ class Component extends DCLogic {
     const MESAS = [
       { n: 1 }, { n: 2, c: 12400, sal: 0, t: '50 min' }, { n: 3 },
       { n: 4, c: 36300, sal: 25900, cred: 3000, t: '1 h 10', listos: 1 }, { n: 5, c: 6200, sal: 6200, t: '15 min' }, { n: 6 },
-      { n: 7, c: 24900, sal: 4500, t: '1 h 45', pide: true }, { n: 8 }, { n: 9, c: 9800, sal: 9800, t: '35 min', listos: 2 },
+      { n: 7, c: 24900, sal: 4500, t: '1 h 45', pide: true, alias: 'Grupo de Ana' }, { n: 8 }, { n: 9, c: 9800, sal: 9800, t: '35 min', listos: 2, alias: 'Cumple Sofi' },
       { n: 10 }, { n: 11 }, { n: 12 }
     ];
-    const BARRA = [
+    const BARRA = (s.barra || []).concat([
       { nombre: 'Lucas', c: 15600, sal: 0, t: '2 h 20' },
       { nombre: 'Gorra roja', c: 9000, sal: 4800, t: '40 min', cred: 1500 },
       { nombre: 'Banqueta 3', c: 5200, sal: 5200, t: '10 min', listos: 1 }
-    ];
+    ]);
     const fb0 = [
       { id: 'b1', donde: 'Mesa 4', nombre: '2 × Pinta IPA', meta: 'Cargó Martín · hace 1 min' },
       { id: 'b2', donde: 'Gorra roja', nombre: '1 × Fernet con cola', meta: 'Cargó Martín · hace 3 min · poco hielo' },
-      { id: 'b3', donde: 'Mesa 9', nombre: '1 × Media pinta Honey', meta: 'Cargó Sofía · hace 4 min' }
+      { id: 'b3', donde: 'Mesa 9 · Cumple Sofi', nombre: '1 × Media pinta Honey', meta: 'Cargó Sofía · hace 4 min' }
     ];
+    // RN-26: el nombre o alias no se repite entre las cuentas abiertas, sin distinguir mayúsculas.
+    const enUso = MESAS.filter((m) => m.alias).map((m) => m.alias).concat(BARRA.map((c) => c.nombre));
+    const nv = s.nueva || null;
+    let NV = null;
+    if (nv) {
+      const n = (nv.nombre || '').trim();
+      const err = !n ? 'Escribí un nombre.' : enUso.some((x) => x.toLowerCase() === n.toLowerCase()) ? '"' + n + '" ya lo usa otra cuenta abierta. Elegí otro, por ejemplo "' + n + ' 2".' : '';
+      NV = { nombre: nv.nombre || '', error: nv.tried ? err : '', clase: 'input' + (nv.tried && err ? ' error' : ''), ok: !err, n };
+    }
     const fe0 = [
       { id: 'e1', donde: 'Mesa 2', nombre: '1 × Hamburguesa Clásica', obs: 'sin cebolla' },
       { id: 'e2', donde: 'Lucas', nombre: '1 × Papas fritas' }
@@ -194,7 +223,7 @@ class Component extends DCLogic {
     const tile = (m) => {
       const ocupada = m.c != null;
       return {
-        n: m.n, ocupada, libre: !ocupada,
+        n: m.n, ocupada, libre: !ocupada, alias: m.alias || '',
         saldo: ocupada ? (m.sal ? 'Debe ' + fmt(m.sal) : 'Pagó todo') : '',
         saldoClase: 'saldo' + (m.sal ? '' : ' cero'),
         consumido: ocupada ? fmt(m.c) : '', tiempo: m.t,
@@ -202,7 +231,7 @@ class Component extends DCLogic {
         listos: m.listos ? (m.listos === 1 ? '1 listo' : m.listos + ' listos') : '',
         pide: !!m.pide,
         clase: 'mesa' + (m.listos ? ' listos' : ''),
-        aria: ocupada ? 'Mesa ' + m.n + ', consumido ' + fmt(m.c) + ', ' + (m.sal ? 'debe ' + fmt(m.sal) : 'pagó todo') : ''
+        aria: ocupada ? 'Mesa ' + m.n + (m.alias ? ', ' + m.alias : '') + ', consumido ' + fmt(m.c) + ', ' + (m.sal ? 'debe ' + fmt(m.sal) : 'pagó todo') : ''
       };
     };
 
@@ -236,10 +265,18 @@ class Component extends DCLogic {
       ],
       barra: BARRA.map((c) => ({
         nombre: c.nombre, consumido: fmt(c.c), tiempo: c.t,
-        saldo: c.sal ? 'Debe ' + fmt(c.sal) : 'Pagó todo', saldoClase: 'saldo' + (c.sal ? '' : ' cero'),
+        saldo: !c.c ? 'Sin consumo' : c.sal ? 'Debe ' + fmt(c.sal) : 'Pagó todo', saldoClase: 'saldo' + (c.sal ? '' : ' cero'),
         credito: c.cred ? 'A favor ' + fmt(c.cred) : '', listos: c.listos ? c.listos + ' listo' : '',
         clase: 'cbarra' + (c.listos ? ' listos' : '')
       })),
+      nueva: NV,
+      abrirNueva: () => set({ nueva: { nombre: '' } }),
+      cerrarNueva: () => set({ nueva: null }),
+      onNombre: (e) => set({ nueva: Object.assign({}, nv, { nombre: e.target.value }) }),
+      crear: () => {
+        if (!NV.ok) { set({ nueva: Object.assign({}, nv, { tried: true }) }); return; }
+        avisar('"' + NV.n + '" abierta. En la app real, acá se pasa a cargar el pedido.', { nueva: null, barra: [{ nombre: NV.n, c: 0, sal: 0, t: 'recién' }].concat(s.barra || []) });
+      },
       aviso: s.aviso || null, cerrarAviso: () => set({ aviso: null })
     };
   }

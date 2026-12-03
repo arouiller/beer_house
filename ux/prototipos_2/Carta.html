@@ -242,6 +242,10 @@ class Component extends DCLogic {
       const n = Number(c);
       return n > 0 ? n : null;
     };
+    const PRECARGA_TIRADA = () => [
+      { id: null, nombre: 'Pinta', precio: '', ml: '473', activa: true, disponible: true, orig: null },
+      { id: null, nombre: '1/2 pinta', precio: '', ml: '237', activa: true, disponible: true, orig: null }
+    ];
     const parseMl = (t) => { const c = String(t || '').trim(); return /^\d+$/.test(c) && Number(c) > 0 ? Number(c) : null; };
     const avisar = (txt, extra) => {
       set(Object.assign({ aviso: txt }, extra || {}));
@@ -422,7 +426,7 @@ class Component extends DCLogic {
         set({
           ed: 'nuevo', tried: false,
           f: { nombre: '', desc: '', catId: catSel, sector: d.sector, tirada: d.tirada, activo: true, sectorOrig: null,
-            pres: [{ id: null, nombre: d.tirada ? 'Pinta' : 'Unidad', precio: '', ml: d.tirada ? '473' : '', activa: true, disponible: true, orig: null }] }
+            pres: d.tirada ? PRECARGA_TIRADA() : [{ id: null, nombre: 'Unidad', precio: '', ml: '', activa: true, disponible: true, orig: null }] }
         });
       },
 
@@ -436,7 +440,11 @@ class Component extends DCLogic {
       sBarra: String(f.sector === 'barra'), sCocina: String(f.sector === 'cocina'),
       ponerBarra: () => updF({ sector: 'barra' }), ponerCocina: () => updF({ sector: 'cocina' }),
       cambioSector: !!(f.sectorOrig && f.sectorOrig !== f.sector),
-      toggleTirada: () => updF({ tirada: !f.tirada }),
+      // Pedido del dueño (2.0.0): una cerveza tirada nueva trae Pinta y 1/2 pinta precargadas, editables.
+      toggleTirada: () => {
+        const sinTocar = esNuevo && f.pres.length === 1 && !f.pres[0].id && f.pres[0].nombre === 'Unidad' && !String(f.pres[0].precio).trim();
+        updF(!f.tirada && sinTocar ? { tirada: true, pres: PRECARGA_TIRADA() } : { tirada: !f.tirada });
+      },
       toggleActivo: () => updF({ activo: !f.activo }),
       eNombre: ver(err.nombre), cNombre: 'input' + (ver(err.nombre) ? ' error' : ''),
       eActivo: ver(err.activo),

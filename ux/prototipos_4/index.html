@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipos 4 (segunda entrega) · Juan Griego</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.tarjeta { padding: 18px; border-radius: 16px; background: var(--sup-2); border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 6px; }
+.tarjeta > a { color: var(--texto); text-decoration: none; }
+.tarjeta b { font-size: 17px; }
+.tarjeta span { color: var(--suave); font-size: 14px; }
+.tarjeta small { color: var(--tenue); font-size: 12px; }
+.variantes { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="pagina" style="max-width: 980px">
+  <div>
+    <h1 class="titulo">Juan Griego · Prototipos 4</h1>
+    <p class="bajada">Reportes de la segunda entrega: ventas por día, detalle por día e historial de rendimiento (P-24). Mandan los documentos 01 a 05. Los demás reportes están en <a href="../prototipos_1/Reportes.html">prototipos 1</a> y <a href="../prototipos_3/Reportes.html">prototipos 3</a>.</p>
+  </div>
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="titulo">Gerente · Reportes</h2>
+    <div class="tarjetas">
+      <div class="tarjeta"><a href="VentasPorDia.html"><b>Ventas por día</b></a><span>Ventas netas, cuentas, ticket, descuentos y medios de cada día, con sus jornadas y el total del rango. Tocar un día abre su detalle.</span>
+        <span class="variantes"><a href="VentasPorDia.html">Últimos 30 días</a><a href="VentasPorDia.html?rango=mes">Este mes</a></span>
+        <small>RF-REP-07 · CU-19 2b · RN-03</small></div>
+      <div class="tarjeta"><a href="DetalleDia.html"><b>Detalle por día</b></a><span>Cantidad vendida de cada producto y presentación, por categoría, con importe bruto y litros.</span>
+        <span class="variantes"><a href="DetalleDia.html?dia=2026-11-27">Día con dos jornadas</a><a href="DetalleDia.html?dia=2026-11-21">Jornada abierta después de medianoche</a><a href="DetalleDia.html?dia=2026-11-24">Día sin jornada</a></span>
+        <small>RF-REP-08</small></div>
+      <div class="tarjeta"><a href="Historial.html"><b>Historial de rendimiento</b></a><span>Comparación con el período anterior, evolución y promedio por día de la semana, cada gráfico con su tabla.</span>
+        <span class="variantes"><a href="Historial.html">Últimos 30 días por día</a><a href="Historial.html?rango=anio&amp;agrupar=dia">Este año por día (línea)</a><a href="Historial.html?rango=anio&amp;agrupar=mes&amp;medida=ticket">Ticket por mes</a><a href="Historial.html?rango=mes&amp;agrupar=semana&amp;medida=litros">Litros por semana</a><a href="Historial.html?rango=libre&amp;desde=2026-11-23&amp;hasta=2026-11-25">Rango sin jornadas</a></span>
+        <small>RF-REP-09 · CU-19 2a, 3a</small></div>
+    </div>
+  </section>
+  <p class="nota">Los datos son inventados: un año de jornadas de jueves a sábado, con un día de dos jornadas (viernes 27/11), una jornada abierta después de medianoche (sábado 21/11) y tres días sin abrir. "Hoy" es el domingo 29/11/2026.</p>
+</main>
+</body>
+</html>

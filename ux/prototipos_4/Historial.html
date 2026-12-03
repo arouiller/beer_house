@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historial de rendimiento · Juan Griego (prototipo, segunda entrega)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="reportes.css">
+</head>
+<body>
+<main class="pagina">
+  <div>
+    <h1 class="titulo">Historial de rendimiento</h1>
+    <p class="bajada">Cómo vienen las ventas, las cuentas, el ticket y los litros. Solo cuentas cerradas; cada día junta todas sus jornadas.</p>
+  </div>
+
+  <section class="filtros" aria-label="Filtros">
+    <label class="campo">Rango
+      <select class="input" id="atajo"></select>
+    </label>
+    <span id="libres" style="display: none; gap: 10px">
+      <label class="campo">Desde <input class="input" type="date" id="desde"></label>
+      <label class="campo">Hasta <input class="input" type="date" id="hasta"></label>
+    </span>
+    <div class="campo"><span>Agrupar por</span><div class="seg" role="group" aria-label="Agrupar por" id="agrupar"></div></div>
+    <div class="campo"><span>Medida</span><div class="seg" role="group" aria-label="Medida" id="medida"></div></div>
+  </section>
+
+  <div id="contenido" style="display: flex; flex-direction: column; gap: 18px"></div>
+</main>
+<script src="datos.js"></script>
+<script src="graficos.js"></script>
+<script src="comun.js"></script>
+<script>
+(function () {
+  'use strict';
+  cabecera('Historial');
+  const B = window.BH, G = window.Graficos;
+  const q = new URLSearchParams(location.search);
+  const st = { atajo: q.get('rango') || '30', como: q.get('agrupar') || 'dia', medida: q.get('medida') || 'ventas', desde: q.get('desde') || '2026-11-01', hasta: q.get('hasta') || B.HOY };
+  const $ = (id) => document.getElementById(id);
+  const nodo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const corto = (s) => s.slice(8) + '/' + s.slice(5, 7) + (s.slice(0, 4) !== B.HOY.slice(0, 4) ? '/' + s.slice(2, 4) : '');
+
+  B.ATAJOS.forEach(([v, t]) => { const o = nodo('option', null, t); o.value = v; $('atajo').appendChild(o); });
+  $('atajo').value = st.atajo;
+  $('desde').value = st.desde; $('hasta').value = st.hasta;
+  $('atajo').addEventListener('change', (e) => { st.atajo = e.target.value; pintar(); });
+  $('desde').addEventListener('change', (e) => { st.desde = e.target.value; pintar(); });
+  $('hasta').addEventListener('change', (e) => { st.hasta = e.target.value; pintar(); });
+  const seg = (id, opciones, clave) => {
+    $(id).textContent = '';
+    opciones.forEach(([v, t]) => {
+      const b = nodo('button', null, t); b.type = 'button';
+      b.setAttribute('aria-pressed', String(st[clave] === v));
+      b.addEventListener('click', () => { st[clave] = v; pintar(); });
+      $(id).appendChild(b);
+    });
+  };
+
+  function delta(actual, antes, hay) {
+    if (!hay) return { clase: 'delta sin', txt: 'sin datos para comparar' };
+    if (!antes) return { clase: 'delta sin', txt: 'sin datos para comparar' };
+    const p = (actual - antes) / antes * 100;
+    if (Math.abs(p) < 0.05) return { clase: 'delta igual', txt: '= igual' };
+    return { clase: 'delta ' + (p > 0 ? 'sube' : 'baja'), txt: (p > 0 ? '▲ +' : '▼ −') + B.fmtNum(Math.abs(p), 1) + ' %' };
+  }
+
+  function pintar() {
+    seg('agrupar', [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']], 'como');
+    seg('medida', [['ventas', 'Ventas'], ['cuentas', 'Cuentas'], ['ticket', 'Ticket'], ['litros', 'Litros']], 'medida');
+    $('libres').style.display = st.atajo === 'libre' ? 'flex' : 'none';
+    const R = B.rango(st.atajo, st.desde, st.hasta);
+    const lista = B.entre(R.desde, R.hasta);
+    const antes = B.entre(R.antDesde, R.antHasta);
+    const M = B.MEDIDAS[st.medida];
+    const cont = $('contenido');
+    cont.textContent = '';
+
+    if (!lista.length || R.desde > R.hasta) {
+      cont.appendChild(nodo('div', 'vacio', R.desde > R.hasta ? 'La fecha "desde" es posterior a "hasta".' : 'No hubo jornadas entre el ' + corto(R.desde) + ' y el ' + corto(R.hasta) + '. No hay nada para mostrar.'));
+      return;
+    }
+
+    // ---- Comparación con el período anterior ----
+    const tA = B.totales(lista), tB = B.totales(antes);
+    const comp = nodo('section', 'tarjeta-g');
+    comp.setAttribute('aria-labelledby', 'comp-t');
+    const h = nodo('h2', null, 'Comparación con el período anterior'); h.id = 'comp-t'; comp.appendChild(h);
+    comp.appendChild(nodo('p', 'sub', corto(R.desde) + ' al ' + corto(R.hasta) + ' (' + tA.dias + ' días con jornada) contra ' + corto(R.antDesde) + ' al ' + corto(R.antHasta) + (antes.length ? ' (' + tB.dias + ' días)' : ' (sin jornadas)') + '.'));
+    const kp = nodo('div', 'tarjetas-kpi');
+    Object.keys(B.MEDIDAS).forEach((k) => {
+      const MM = B.MEDIDAS[k];
+      const a = MM.val(tA), b = MM.val(tB);
+      const d = delta(a, b, antes.length > 0);
+      const t = nodo('div', 'kpi' + (k === st.medida ? ' elegida' : ''));
+      t.appendChild(nodo('span', 'rotulo-k', MM.nombre));
+      const fr = (v) => (MM.fmt === B.fmtPesos ? B.fmtRecuadro(v) : MM.fmt(v));
+      const val = nodo('span', 'valor', fr(a)); val.title = MM.fmt(a); t.appendChild(val);
+      t.appendChild(nodo('span', d.clase, d.txt));
+      if (antes.length) t.appendChild(nodo('span', 'antes', 'Antes: ' + fr(b)));
+      kp.appendChild(t);
+    });
+    comp.appendChild(kp);
+    cont.appendChild(comp);
+
+    // ---- Evolución ----
+    const grupos = B.agrupar(lista, st.como);
+    // Semana o mes que el rango corta: se aclara, para que no se lea como una semana floja.
+    const incompleto = (g) => {
+      if (st.como === 'dia') return false;
+      const ini = st.como === 'semana' ? g.clave : g.clave + '-01';
+      const fin = st.como === 'semana' ? B.sumar(g.clave, 6) : B.iso(new Date(Number(g.clave.slice(0, 4)), Number(g.clave.slice(5, 7)), 0));
+      return ini < R.desde || fin > R.hasta;
+    };
+    const puntos = grupos.map((g) => { const v = M.val(B.totales(g.items)); return { etiqueta: g.etiqueta, largo: g.largo + (incompleto(g) ? (st.como === 'semana' ? ' (incompleta: el rango corta la semana)' : ' (incompleto: el rango corta el mes)') : ''), valor: v, texto: M.fmt(v), corto: M.eje(v) }; });
+    const nomAg = { dia: 'día', semana: 'semana', mes: 'mes' }[st.como];
+    const ev = nodo('section', 'tarjeta-g');
+    ev.setAttribute('aria-labelledby', 'ev-t');
+    const h2 = nodo('h2', null, M.nombre + ' por ' + nomAg); h2.id = 'ev-t'; ev.appendChild(h2);
+    ev.appendChild(nodo('p', 'sub', 'Del ' + corto(R.desde) + ' al ' + corto(R.hasta) + '. ' + (st.como === 'dia' ? 'Solo los días con jornada. ' : st.como === 'semana' ? 'Semanas de lunes a domingo. ' : '') + (puntos.length > 40 ? 'Con muchos valores, se muestra como línea.' + (st.como === 'dia' ? ' Los jueves venden menos que los sábados, así que la línea sube y baja cada semana: para ver la tendencia, agrupá por semana.' : '') : 'Pasá el dedo o el mouse por una barra para ver su valor.')));
+    const gEv = nodo('div'); ev.appendChild(gEv);
+    const tEv = nodo('div'); ev.appendChild(tEv);
+    cont.appendChild(ev);
+    G.grafico(gEv, puntos, { titulo: M.nombre + ' por ' + nomAg, eje: M.eje });
+    G.tablaValores(tEv, M.nombre + ' por ' + nomAg, [st.como === 'dia' ? 'Día' : st.como === 'semana' ? 'Semana' : 'Mes', M.nombre], puntos.map((p) => [p.largo, p.texto]));
+
+    // ---- Promedio por día de la semana ----
+    const porDia = [1, 2, 3, 4, 5, 6, 0].map((wd) => {
+      const ds = lista.filter((x) => B.deIso(x.fecha).getDay() === wd);
+      if (!ds.length) return null;
+      const t = B.totales(ds);
+      const v = st.medida === 'ticket' ? t.ticket : M.val(t) / ds.length;
+      return { etiqueta: B.DIAS_C[wd], largo: 'Promedio de los ' + B.DIAS_L[wd] + (wd === 6 ? '' : 'es').replace('ses', 's') + ' (' + ds.length + ')', nombre: B.DIAS_L[wd], valor: v, texto: M.fmt(v), corto: M.eje(v), n: ds.length };
+    }).filter(Boolean);
+    porDia.forEach((p) => { p.largo = 'Promedio de ' + p.n + ' ' + (p.n === 1 ? p.nombre : (p.nombre.endsWith('s') ? p.nombre : p.nombre + 's')); });
+    const pd = nodo('section', 'tarjeta-g');
+    pd.setAttribute('aria-labelledby', 'pd-t');
+    const h3 = nodo('h2', null, M.nombre + ': promedio por día de la semana'); h3.id = 'pd-t'; pd.appendChild(h3);
+    pd.appendChild(nodo('p', 'sub', porDia.map((p) => p.n + ' ' + (p.n === 1 ? p.nombre : (p.nombre.endsWith('s') ? p.nombre : p.nombre + 's'))).join(', ') + ' en el rango. Los días sin jornada no cuentan.' + (st.medida === 'ticket' ? ' El ticket es ventas ÷ cuentas de esos días.' : '')));
+    const gPd = nodo('div'); pd.appendChild(gPd);
+    const tPd = nodo('div'); pd.appendChild(tPd);
+    cont.appendChild(pd);
+    G.grafico(gPd, porDia, { titulo: 'Promedio por día de la semana', eje: M.eje, forma: 'barras', etiquetarTodas: porDia.length <= 7, alto: 220 });
+    G.tablaValores(tPd, 'Promedio por día de la semana', ['Día', 'Días con jornada', 'Promedio'], porDia.map((p) => [p.nombre[0].toUpperCase() + p.nombre.slice(1), String(p.n), p.texto]));
+  }
+  pintar();
+})();
+</script>
+</body>
+</html>

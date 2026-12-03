@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventas por día · Juan Griego (prototipo, segunda entrega)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="reportes.css">
+</head>
+<body>
+<main class="pagina">
+  <div>
+    <h1 class="titulo">Ventas por día</h1>
+    <p class="bajada">Cada día junta todas sus jornadas: una jornada abierta antes de las 06:00 cuenta para el día anterior. Tocá un día para ver qué se vendió.</p>
+  </div>
+
+  <section class="filtros" aria-label="Filtros">
+    <label class="campo">Rango
+      <select class="input" id="atajo"></select>
+    </label>
+    <span id="libres" style="display: none; gap: 10px">
+      <label class="campo">Desde <input class="input" type="date" id="desde"></label>
+      <label class="campo">Hasta <input class="input" type="date" id="hasta"></label>
+    </span>
+  </section>
+
+  <div id="contenido" style="display: flex; flex-direction: column; gap: 16px"></div>
+</main>
+<script src="datos.js"></script>
+<script src="comun.js"></script>
+<script>
+(function () {
+  'use strict';
+  cabecera('Ventas por día');
+  const B = window.BH;
+  const q = new URLSearchParams(location.search);
+  const st = { atajo: q.get('rango') || '30', desde: q.get('desde') || '2026-11-01', hasta: q.get('hasta') || B.HOY };
+  const $ = (id) => document.getElementById(id);
+  const nodo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const corto = (s) => s.slice(8) + '/' + s.slice(5, 7);
+  B.ATAJOS.forEach(([v, t]) => { const o = nodo('option', null, t); o.value = v; $('atajo').appendChild(o); });
+  $('atajo').value = st.atajo; $('desde').value = st.desde; $('hasta').value = st.hasta;
+  $('atajo').addEventListener('change', (e) => { st.atajo = e.target.value; pintar(); });
+  $('desde').addEventListener('change', (e) => { st.desde = e.target.value; pintar(); });
+  $('hasta').addEventListener('change', (e) => { st.hasta = e.target.value; pintar(); });
+
+  const jornadasTxt = (d) => d.jornadas.map((j) => j.abre + ' a ' + j.cierra + (j.fechaAbre !== d.fecha ? ' (abrió el ' + B.DIAS_L[B.deIso(j.fechaAbre).getDay()] + ')' : '')).join(' · ');
+  const irA = (d) => { location.href = 'DetalleDia.html?dia=' + d.fecha; };
+
+  function pintar() {
+    $('libres').style.display = st.atajo === 'libre' ? 'flex' : 'none';
+    const R = B.rango(st.atajo, st.desde, st.hasta);
+    const lista = B.entre(R.desde, R.hasta).slice().reverse();
+    const cont = $('contenido');
+    cont.textContent = '';
+    if (!lista.length) { cont.appendChild(nodo('div', 'vacio', 'No hubo jornadas entre el ' + corto(R.desde) + ' y el ' + corto(R.hasta) + '.')); return; }
+    const T = B.totales(lista);
+
+    const kp = nodo('div', 'tarjetas-kpi');
+    [['Ventas netas', B.fmtRecuadro(T.ventas), B.fmtPesos(T.ventas)], ['Cuentas cerradas', B.fmtNum(T.cuentas)], ['Ticket promedio', B.fmtPesos(T.ticket)], ['Descuentos', B.fmtRecuadro(T.descuentos), B.fmtPesos(T.descuentos)]].forEach(([r, v, completo]) => {
+      const t = nodo('div', 'kpi'); t.appendChild(nodo('span', 'rotulo-k', r)); const e = nodo('span', 'valor', v); if (completo) e.title = completo; t.appendChild(e); kp.appendChild(t);
+    });
+    cont.appendChild(kp);
+    cont.appendChild(nodo('p', 'suave chico', T.dias + ' días con jornada (' + T.jornadas + ' jornadas) del ' + corto(R.desde) + ' al ' + corto(R.hasta) + '. Los días sin jornada no aparecen.'));
+
+    // ---- Tabla (notebook) ----
+    const env = nodo('div', 'tabla-env solo-desk');
+    const t = nodo('table');
+    const cap = nodo('caption', 'sr', 'Ventas por día del ' + corto(R.desde) + ' al ' + corto(R.hasta)); t.appendChild(cap);
+    const cols = ['Día', 'Jornadas', 'Ventas netas', 'Cuentas', 'Ticket', 'Descuentos'].concat(B.MEDIOS.map((m) => m[0]));
+    const trh = nodo('tr'); cols.forEach((c, i) => { const th = nodo('th', i > 1 ? 'num' : null, c); th.scope = 'col'; trh.appendChild(th); });
+    const th_ = nodo('thead'); th_.appendChild(trh); t.appendChild(th_);
+    const tb = nodo('tbody');
+    lista.forEach((d) => {
+      const tr = nodo('tr', 'fila-link');
+      const c0 = nodo('th'); c0.scope = 'row';
+      const a = nodo('a', null, B.fechaCorta(d.fecha)); a.href = 'DetalleDia.html?dia=' + d.fecha; a.style.color = 'var(--texto)'; a.style.fontWeight = '700';
+      c0.appendChild(a); tr.appendChild(c0);
+      const cj = nodo('td'); cj.appendChild(document.createTextNode(jornadasTxt(d)));
+      if (d.jornadas.length > 1) cj.appendChild(nodo('span', 'marca-j', d.jornadas.length + ' jornadas'));
+      cj.style.fontSize = '13px'; cj.style.color = 'var(--texto-2)'; tr.appendChild(cj);
+      [B.fmtPesos(d.ventas), B.fmtNum(d.cuentas), B.fmtPesos(d.ventas / d.cuentas), B.fmtPesos(d.descuentos)].concat(d.medios.map((m) => B.fmtPesos(m[1]))).forEach((v, i) => {
+        const td = nodo('td', 'num', v); if (i === 0) td.style.fontWeight = '700'; tr.appendChild(td);
+      });
+      tr.addEventListener('click', (e) => { if (e.target.tagName !== 'A') irA(d); });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    const tf = nodo('tfoot'); const trf = nodo('tr');
+    const f0 = nodo('th', null, 'Total del rango'); f0.scope = 'row'; trf.appendChild(f0);
+    trf.appendChild(nodo('td', null, T.jornadas + ' jornadas'));
+    [B.fmtPesos(T.ventas), B.fmtNum(T.cuentas), B.fmtPesos(T.ticket), B.fmtPesos(T.descuentos)].concat(T.medios.map((m) => B.fmtPesos(m[1]))).forEach((v) => trf.appendChild(nodo('td', 'num', v)));
+    tf.appendChild(trf); t.appendChild(tf);
+    env.appendChild(t);
+    cont.appendChild(env);
+
+    // ---- Tarjetas (celular) ----
+    const cel = nodo('div', 'solo-cel'); cel.style.flexDirection = 'column'; cel.style.gap = '8px';
+    lista.forEach((d) => {
+      const c = nodo('a', 'dia-card'); c.href = 'DetalleDia.html?dia=' + d.fecha;
+      const l1 = nodo('span', 'l1'); l1.appendChild(nodo('span', null, B.fechaCorta(d.fecha))); l1.appendChild(nodo('span', null, B.fmtPesos(d.ventas)));
+      const l2 = nodo('span', 'l2'); l2.appendChild(nodo('span', null, B.fmtNum(d.cuentas) + ' cuentas · ticket ' + B.fmtPesos(d.ventas / d.cuentas))); l2.appendChild(nodo('span', null, 'desc. ' + B.fmtPesos(d.descuentos)));
+      const l3 = nodo('span', 'l2'); l3.appendChild(nodo('span', null, jornadasTxt(d)));
+      if (d.jornadas.length > 1) l3.appendChild(nodo('span', 'marca-j', d.jornadas.length + ' jornadas'));
+      c.appendChild(l1); c.appendChild(l2); c.appendChild(l3);
+      cel.appendChild(c);
+    });
+    const tot = nodo('div', 'dia-card'); tot.style.background = 'var(--sup-3)';
+    const t1 = nodo('span', 'l1'); t1.appendChild(nodo('span', null, 'Total del rango')); t1.appendChild(nodo('span', null, B.fmtPesos(T.ventas)));
+    const t2 = nodo('span', 'l2'); t2.appendChild(nodo('span', null, B.fmtNum(T.cuentas) + ' cuentas · ticket ' + B.fmtPesos(T.ticket))); t2.appendChild(nodo('span', null, 'desc. ' + B.fmtPesos(T.descuentos)));
+    tot.appendChild(t1); tot.appendChild(t2);
+    T.medios.forEach((m) => { const l = nodo('span', 'l2'); l.appendChild(nodo('span', null, m[0])); l.appendChild(nodo('span', null, B.fmtPesos(m[1]))); tot.appendChild(l); });
+    cel.appendChild(tot);
+    cont.appendChild(cel);
+  }
+  pintar();
+})();
+</script>
+</body>
+</html>

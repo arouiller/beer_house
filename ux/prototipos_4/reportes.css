@@ -1,0 +1,54 @@
+/* Reportes de la segunda entrega (prototipos 4). Se suma a estilos.css. */
+.filtros { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; padding: 14px; border-radius: 16px; background: var(--sup-1); border: 1px solid var(--borde); }
+.filtros .campo { font-size: 13px; }
+.filtros select.input, .filtros input.input { height: 46px; font-size: 15px; }
+.filtros input[type=date] { color-scheme: dark; }
+.seg button { white-space: nowrap; }
+
+.tarjetas-kpi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 10px; }
+@media (max-width: 560px) { .tarjetas-kpi { grid-template-columns: 1fr 1fr; } .kpi { padding: 12px; } .kpi .valor { font-size: 21px; } }
+.tabla-env tbody th:first-child a { white-space: nowrap; }
+.kpi { padding: 14px 16px; border-radius: 14px; background: var(--sup-2); border: 2px solid var(--sup-2); display: flex; flex-direction: column; gap: 4px; }
+.kpi.elegida { border-color: #5A4220; }
+.kpi .rotulo-k { font-size: 13px; color: var(--suave); }
+.kpi .valor { font-size: 24px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.kpi .antes { font-size: 13px; color: var(--suave); }
+.delta { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; }
+.delta.sube { color: var(--ok); }
+.delta.baja { color: var(--peligro); }
+.delta.igual, .delta.sin { color: var(--suave); font-weight: 600; }
+
+.tarjeta-g { padding: 16px; border-radius: 18px; background: var(--sup-1); border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 10px; }
+.tarjeta-g h2 { margin: 0; font-size: 18px; }
+.tarjeta-g .sub { margin: 0; font-size: 13px; color: var(--suave); }
+.grafico { position: relative; width: 100%; }
+.grafico g:focus-visible path, .grafico rect:focus-visible { outline: none; }
+.grafico g:focus-visible { filter: drop-shadow(0 0 2px #F2A93B); }
+.tt { position: absolute; display: none; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--texto); color: var(--fondo); pointer-events: none; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.5); z-index: 5; }
+.tt b { font-size: 16px; }
+.tt span { font-size: 12px; color: #4A3F35; }
+
+details.valores summary { cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; color: var(--acento); font-weight: 600; font-size: 14px; }
+.tabla-env { overflow-x: auto; border-radius: 14px; border: 1px solid var(--borde); background: var(--sup-1); }
+table.rep, .tabla-env table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabla-env th, .tabla-env td { padding: 10px 12px; border-top: 1px solid var(--borde); text-align: left; }
+.tabla-env thead th { border-top: 0; font-size: 12px; color: var(--suave); font-weight: 700; }
+.tabla-env tbody th { font-weight: 600; color: var(--texto); }
+.tabla-env .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabla-env tfoot td, .tabla-env tfoot th { font-weight: 700; border-top: 2px solid var(--borde-2); }
+.tabla-env tr.fila-link { cursor: pointer; }
+.tabla-env tr.fila-link:hover, .tabla-env tr.fila-link:focus-within { background: var(--sup-2); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.vacio { padding: 28px 18px; border-radius: 16px; border: 1px dashed var(--borde-2); color: var(--texto-2); text-align: center; }
+
+.marca-j { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 8px; background: #3D2C12; color: #FFC56B; font-size: 12px; font-weight: 700; }
+
+/* Ventas por día: tabla en notebook, tarjetas en celular */
+.solo-cel { display: none; }
+.dia-card { padding: 12px 14px; border-radius: 14px; background: var(--sup-2); color: var(--texto); text-decoration: none; display: flex; flex-direction: column; gap: 6px; }
+.dia-card .l1 { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
+.dia-card .l2 { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--suave); }
+@media (max-width: 760px) {
+  .solo-desk { display: none; }
+  .solo-cel { display: flex; }
+}

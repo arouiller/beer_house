@@ -17,6 +17,8 @@
 | 2.1.0   | 2026-11-29 | Claude (analista funcional)  | Aplica DV-07 y QA-38, decididos por el dueño: §4 suma "Cerrar sin consumo" por el Mozo o el Gerente; §7 suma "Corregir medio de pago" y "Cerrar cuenta sin consumo" en el detalle de cuenta. §5.1: anular un pago no se permite si sus ítems cambiaron después, y el descuento se reparte al separar un ítem (QA-37). |
 | 2.2.0   | 2026-11-29 | Claude (analista funcional)  | §7: el inicio de sesión es con PIN y avisa si el usuario está bloqueado (01 P-23, RN-25). |
 | 2.3.0   | 2026-11-29 | Claude (analista funcional)  | §7: la pantalla de reportes suma, para la segunda entrega, ventas y detalle por día e historial de rendimiento (01 P-24). |
+| 2.4.0   | 2026-12-03 | Claude (analista funcional)  | Mesas con nombre y alias (01 P-25). "Cuenta de barra" pasa a "mesa con nombre" en todo el documento, salvo en el historial. §3.3: la mesa con nombre sirve también para grupos sin mesa, se asigna a una mesa numerada libre y lleva el nombre como alias; el diagrama suma la asignación. §7: alias en el listado de mesas y acciones nuevas en el detalle de cuenta. |
+| 2.4.1   | 2026-12-03 | Claude (analista funcional)  | §7: el alias de una mesa numerada es 01 RF-ATE-11, no RF-ATE-10. Sin cambios de significado. |
 
 ---
 
@@ -122,9 +124,11 @@ sequenceDiagram
 
 Si dos mozos ven la misma bebida en la franja, se coordinan de palabra. El sistema acepta solo al primero que la marca Entregada y al segundo le informa que otro ya la entregó (RF-COM-12, RF-COM-09).
 
-### 3.3 Cuenta de barra
+### 3.3 Mesa con nombre
 
-La barra funciona con cuentas **individuales** por cliente sentado en la barra, con un nombre amistoso (Q-04, Q-15). Desde la versión 2.0.0 se operan **igual que las cuentas de mesa**: pedidos, bebidas "Ya entregado", pagos a cuenta, crédito y cierre manual (01 P-22).
+La barra funciona con cuentas **individuales** por cliente sentado en la barra (Q-04, Q-15). Desde la 2.5.0 de 01 son **mesas con nombre**: cuentas sin mesa del salón, con un nombre que elige el mozo. Sirven también para un grupo que todavía no tiene mesa (01 P-25). Se operan **igual que una mesa numerada**: pedidos, bebidas "Ya entregado", pagos a cuenta, crédito y cierre manual (01 P-22).
+
+Si el cliente o el grupo pasa a una mesa, el mozo **asigna la mesa con nombre a una mesa numerada libre**. La cuenta se lleva todo lo que tenía, y la mesa muestra su número con el nombre como alias ("Mesa 4 · Lucas"). Una mesa numerada también puede tener un alias que le pone el mozo. El nombre y el alias son temporales: desaparecen al cerrar la cuenta (01 RN-26).
 
 ```mermaid
 sequenceDiagram
@@ -134,7 +138,7 @@ sequenceDiagram
     actor K as Cocinero
 
     C->>M: Pide una pinta
-    M->>S: Abre cuenta de barra con nombre amistoso "Lucas"
+    M->>S: Abre una mesa con nombre: "Lucas"
     M->>S: Carga y confirma con "Ya entregado"
     M->>S: "Cobrar este pedido"
     M->>C: Sirve la pinta
@@ -144,8 +148,12 @@ sequenceDiagram
     K->>S: Listo
     S-->>M: Actualización automática (≤ 30 s): "Lucas" con ítems listos
     M->>C: Entrega y marca entregado
+    C->>M: Se pasa a una mesa
+    M->>S: Asigna "Lucas" a la mesa 4, que está libre
+    S-->>M: "Mesa 4 · Lucas", con la misma cuenta
     C->>M: Se va
     M->>S: Cierra la cuenta y cobra el saldo
+    S-->>M: Mesa 4 libre y sin alias
 ```
 
 ## 4. Ciclo de vida de una cuenta
@@ -229,16 +237,16 @@ stateDiagram-v2
 
 ## 7. Pantallas que se desprenden de los flujos
 
-Todas las pantallas internas tienen un botón **"Actualizar"** grande y siempre visible, y muestran hace cuánto se actualizaron (RF-COM-06). La comanda de cocina y los listados de mesas y de cuentas de barra, con sus franjas, se actualizan además solos cada 30 segundos (RF-COM-10).
+Todas las pantallas internas tienen un botón **"Actualizar"** grande y siempre visible, y muestran hace cuánto se actualizaron (RF-COM-06). La comanda de cocina y los listados de mesas y de mesas con nombre, con sus franjas, se actualizan además solos cada 30 segundos (RF-COM-10).
 
 Lista orientativa para el diseñador. No es un diseño: indica qué necesita ver y hacer cada rol.
 
 | Pantalla | Rol | Contenido principal |
 |----------|-----|---------------------|
 | Inicio de sesión y elección de rol | Todos | Usuario, PIN, roles disponibles. Aviso de usuario bloqueado (01 RN-25). |
-| Listado de mesas | Mozo, Gerente | Mesas por sector con estado, total consumido, saldo pendiente, crédito si hay, aviso de ítems listos y "pidió la cuenta". En la notebook del gerente se usa el mismo diseño que en el celular en la primera versión (D-2). Arriba, dos franjas que solo aparecen cuando tienen algo: **"Para preparar en barra"**, con las bebidas pendientes que tiene que preparar algún mozo (RF-COM-12), y **"Para entregar"**, con los ítems listos de cuentas ya cerradas (RF-COM-11). |
-| Cuentas de barra | Mozo, Gerente | Cuentas de barra abiertas, con el mismo nivel de información y las mismas franjas. |
-| Detalle de cuenta | Mozo, Gerente | Ítems con estado y si están pagados o sin pagar; total consumido, pagado, crédito y saldo; pagos registrados. Acciones: agregar pedido, entregar, anular ítem, cobrar, anular pago, corregir medio de pago, descuento por ítem, dividir, cerrar cuenta, y "Cerrar cuenta sin consumo" cuando no hay ítems vigentes ni dinero cobrado (DV-07). |
+| Listado de mesas | Mozo, Gerente | Mesas por sector con número y alias si tienen (01 RF-ATE-11), estado, total consumido, saldo pendiente, crédito si hay, aviso de ítems listos y "pidió la cuenta". En la notebook del gerente se usa el mismo diseño que en el celular en la primera versión (D-2). Arriba, dos franjas que solo aparecen cuando tienen algo: **"Para preparar en barra"**, con las bebidas pendientes que tiene que preparar algún mozo (RF-COM-12), y **"Para entregar"**, con los ítems listos de cuentas ya cerradas (RF-COM-11). |
+| Mesas con nombre | Mozo, Gerente | Mesas con nombre abiertas (clientes de la barra y grupos sin mesa), con el mismo nivel de información y las mismas franjas, y el botón "Nueva mesa con nombre". |
+| Detalle de cuenta | Mozo, Gerente | Ítems con estado y si están pagados o sin pagar; total consumido, pagado, crédito y saldo; pagos registrados. Acciones: agregar pedido, entregar, anular ítem, mover de mesa, cambiar el nombre o "Asignar a una mesa" (mesa con nombre), poner o cambiar el alias (mesa numerada), cobrar, anular pago, corregir medio de pago, descuento por ítem, dividir, cerrar cuenta, y "Cerrar cuenta sin consumo" cuando no hay ítems vigentes ni dinero cobrado (DV-07). |
 | Toma de pedido | Mozo | Categorías, búsqueda, presentaciones, cantidad, observación, resumen del borrador. Al confirmar, la opción "Ya entregado" (marcada por defecto si hay bebidas). Después de confirmar, "Cobrar este pedido". |
 | Comandas de cocina | Cocinero | Ítems por pedido, tiempo de espera, cambio de estado, ítems nuevos resaltados, avisos de anulación. Pensada para tablet fija y lectura a distancia. Desde la versión 2.0.0 no hay comandas de barra. |
 | División del saldo | Mozo | Cantidad de personas y cuánto paga cada una del saldo pendiente. Solo informativa. |
@@ -260,7 +268,7 @@ Con el hosting compartido (P-14) no hay actualización instantánea. Se resolvi�
 |----------|-------------------|
 | Comandas de cocina | Sola, cada 30 segundos. Los ítems nuevos aparecen resaltados (RF-COM-08). Se puede tocar "Actualizar" para no esperar. |
 | Listado de mesas | Sola, cada 30 segundos: el mozo ve las mesas con ítems listos y las franjas "Para preparar en barra" y "Para entregar" sin hacer nada. |
-| Listado de cuentas de barra | Sola, cada 30 segundos, con la misma información y las mismas franjas. |
+| Listado de mesas con nombre | Sola, cada 30 segundos, con la misma información y las mismas franjas. |
 | Detalle de cuenta y demás pantallas | Al abrirlas, al tocar "Actualizar" y después de cada operación propia. |
 
 Situaciones que siguen requiriendo atención:

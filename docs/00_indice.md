@@ -48,6 +48,11 @@
 | 1.2.33  | 2026-11-29 | Claude (arquitecto de software) | Actualiza las versiones vigentes de 05 (2.3.0) y 06 (1.7.0) tras aplicar los pedidos del dueño durante la 2.0.0 y sus decisiones sobre el PIN. |
 | 1.2.34  | 2026-11-29 | Claude (analista funcional)  | Actualiza las versiones vigentes tras agregar los reportes por día y el historial de rendimiento para la segunda entrega, P-24 (01 2.4.0, 02 2.4.0, 03 2.3.0, 04 2.3.0). |
 | 1.2.35  | 2026-11-29 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (2.4.0) tras responder el pedido de reportes por día e historial. |
+| 1.2.36  | 2026-12-03 | Claude (analista funcional)  | Actualiza las versiones vigentes tras agregar las mesas con nombre y el alias de las mesas numeradas, P-25 (01 2.5.0, 02 2.5.0, 03 2.4.0, 04 2.4.0). |
+| 1.2.37  | 2026-12-03 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (2.5.0) tras aplicar las mesas con nombre (P-25). |
+| 1.2.38  | 2026-12-03 | Claude (analista funcional)  | Actualiza las versiones vigentes tras renumerar el alias como RF-ATE-11 y aplicar QA-40 (01 2.6.0, 02 2.6.0, 03 2.4.1). |
+| 1.2.39  | 2026-12-03 | Claude (analista funcional)  | Actualiza las versiones vigentes tras aplicar D-9 y D-10 de la entrega de prototipos 4 (01 2.6.1, 02 2.6.1, 04 2.5.0). |
+| 1.2.40  | 2026-12-03 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (2.5.1) tras aplicar QA-40 y la renumeración de RF-ATE-11. |
 
 ---
 
@@ -92,12 +97,12 @@ La fila más reciente va al final de la tabla. Cada documento versiona por separ
 
 | Documento | Versión vigente |
 |-----------|-----------------|
-| 00 Índice | 1.2.35 |
-| 01 Requerimientos | 2.4.0 |
-| 02 Casos de uso | 2.4.0 |
-| 03 Flujos operativos | 2.3.0 |
-| 04 Modelo conceptual | 2.3.0 |
-| 05 Arquitectura | 2.4.0 |
+| 00 Índice | 1.2.40 |
+| 01 Requerimientos | 2.6.1 |
+| 02 Casos de uso | 2.6.1 |
+| 03 Flujos operativos | 2.4.1 |
+| 04 Modelo conceptual | 2.5.0 |
+| 05 Arquitectura | 2.5.1 |
 | 06 Procedimientos en el hosting | 1.7.0 |
 
 ## 4. Convención de identificadores
