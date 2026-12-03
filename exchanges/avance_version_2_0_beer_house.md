@@ -10,7 +10,7 @@
 | 1.3.0   | 2026-11-29 | Claude (desarrollador) | Pedido del dueño: una cerveza tirada nueva trae precargadas la Pinta y la 1/2 pinta (decisión 32). |
 | 1.4.0   | 2026-11-29 | Claude (desarrollador) | Pedido del dueño: vaciar los datos de prueba desde Administración, solo fuera de producción (decisión 33). |
 | 1.5.0   | 2026-11-29 | Claude (desarrollador) | Pedidos del dueño: código QR de la carta (decisión 34) y PIN numérico con bloqueo (decisión 35). Detalle para el analista y el arquitecto en [pedidos del dueño durante la 2.0.0](pedidos_dueno_2_0_desarrollador.md). |
-| 1.6.0   | 2026-12-03 | Claude (desarrollador) | Etapa B terminada y publicada en testing, con la migración `0005` (DV-12). Ajustes del arquitecto: clave del cierre en la cuenta y contador de ingresos fallidos atómico. VP-02 medido. Decisiones 36 a 43 (§6.2). Lo que sigue: mesas con nombre y valores en 0. |
+| 1.6.0   | 2026-12-03 | Claude (desarrollador) | Etapa B terminada y publicada en testing, con la migración `0005` (DV-12). Ajustes del arquitecto: clave del cierre en la cuenta y contador de ingresos fallidos atómico. VP-02 y VP-05 (parte del servidor) medidos. Decisiones 36 a 43 (§6.2). Lo que sigue: mesas con nombre y valores en 0. |
 
 ---
 
@@ -215,5 +215,6 @@ Siguen la numeración del [avance de la versión funcional](avance_version_funci
 | VP | Resultado (2026-12-03, testing) |
 |----|--------------------------------|
 | VP-02, arranque en frío | Con la app detenida por Hostinger (el diagnóstico mostraba el proceso con 4 s de vida), el primer pedido tardó **3,1 s**, y los siguientes 0,3 s. Cumple (menos de 5 s): **no hace falta el precalentamiento**. No se pudo saber cuánto tiempo inactiva tiene que estar para que la detengan: estuvo varias horas sin uso. |
-| VP-05, carga | Se mide después de publicar la etapa B (ver 1.7.0). |
+| VP-05, carga (parte del servidor) | Con la etapa B publicada: 3 rondas de **60 pedidos simultáneos a `/carta`** más 6 a `/api/salud`, desde una sola red. **Ningún 503** ni otro error. Carta: mediana entre 0,7 y 1,6 s, la más lenta 1,8 s (criterio: menos de 3 s). Salud: la más lenta 1,7 s. El proceso quedó con **11 hilos** (límite del plan: 120) y 120 MB, con el `UV_THREADPOOL_SIZE` por defecto: no hace falta bajarlo. La carta de testing es chica. |
+| VP-05, lo que falta | Las operaciones con sesión (6 dispositivos con la actualización cada 30 s) y la red limitada a 4G en el navegador. Hacen falta los celulares y los usuarios del dueño: se miden en su prueba de los 20 pasos. |
 
