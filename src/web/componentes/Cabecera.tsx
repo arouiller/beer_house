@@ -100,3 +100,15 @@ export function SubnavAdministracion() {
     </div>
   );
 }
+
+/** Submenú de Reportes: anulaciones (RF-REP-05) y growlers (RF-REP-10). */
+export function SubnavReportes() {
+  return (
+    <div className="subnav" aria-label="Reportes">
+      <div className="subnav-in">
+        <NavLink to="/reportes/anulaciones">Anulaciones, devoluciones y descuentos</NavLink>
+        <NavLink to="/reportes/growlers">Growlers</NavLink>
+      </div>
+    </div>
+  );
+}

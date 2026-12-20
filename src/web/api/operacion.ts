@@ -65,18 +65,24 @@ export const useNombrar = () => useOperacion((d: { id: number; nombre: string | 
 export const useEntregar = () => useOperacion((ids: number[]) => enviar<{ entregados: number }>('POST', '/api/items/entregar', { ids }));
 export const useEntregarListos = () => useOperacion((cuentaId: number) => enviar<{ entregados: number }>('POST', `/api/cuentas/${cuentaId}/entregar-listos`));
 export const useAnular = () =>
-  useOperacion((d: { itemId: number; cantidad: number; motivo: string; destino: 'DEVOLUCION' | 'CREDITO' | null }) =>
-    enviar<{ devueltoCentavos: number; acreditadoCentavos: number }>('POST', `/api/items/${d.itemId}/anular`, { cantidad: d.cantidad, motivo: d.motivo, destino: d.destino }),
+  useOperacion((d: { itemId: number; cantidad: number; motivo: string; destino: 'DEVOLUCION' | 'CREDITO' | null; envasesNoLlevados: number | null }) =>
+    enviar<{ devueltoCentavos: number; acreditadoCentavos: number; prestamosAnulados: number }>('POST', `/api/items/${d.itemId}/anular`, {
+      cantidad: d.cantidad,
+      motivo: d.motivo,
+      destino: d.destino,
+      envasesNoLlevados: d.envasesNoLlevados,
+    }),
   );
 export const useEstadoLinea = () => useOperacion((d: { ids: number[]; estado: 'EN_PREPARACION' | 'LISTO' }) => enviar<{ cambiados: number }>('PUT', '/api/comandas/items/estado', d));
 export const useEstadoPedido = () =>
   useOperacion((d: { pedidoId: number; estado: 'EN_PREPARACION' | 'LISTO' }) => enviar<{ cambiados: number }>('PUT', `/api/comandas/pedidos/${d.pedidoId}/estado`, { estado: d.estado }));
 export const useDescartarAviso = () => useOperacion((itemId: number) => enviar<void>('POST', `/api/items/${itemId}/descartar-aviso`));
 
-export type LineaPedido = { presentacionId: number; cantidad: number; observacion: string | null };
+/** `prestados`: en un growler, cuántas unidades van en envase prestado (CU-10 5d). */
+export type LineaPedido = { presentacionId: number; cantidad: number; observacion: string | null; prestados?: number | null };
 export const useConfirmarPedido = () =>
-  useOperacion((d: { cuentaId: number; clave: string; yaEntregado: boolean; items: LineaPedido[] }) =>
-    enviar<PedidoConfirmado>('POST', `/api/cuentas/${d.cuentaId}/pedidos`, { clave: d.clave, yaEntregado: d.yaEntregado, items: d.items }),
+  useOperacion((d: { cuentaId: number; clave: string; yaEntregado: boolean; items: LineaPedido[]; cliente: string | null }) =>
+    enviar<PedidoConfirmado>('POST', `/api/cuentas/${d.cuentaId}/pedidos`, { clave: d.clave, yaEntregado: d.yaEntregado, items: d.items, cliente: d.cliente }),
   );
 
 // ----- Descuentos, pagos y cierre (2.0.0)

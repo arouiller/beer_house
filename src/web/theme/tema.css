@@ -474,3 +474,57 @@ button.elegible.elegido { border-color: var(--acento); }
 .chips-f button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
 .por-usuario td, .por-usuario th { padding: 10px; }
 .por-usuario table { min-width: 620px; }
+
+/* ---------- Growlers y préstamo de envases (P-26, prototipos 3: Mostrador, Prestamos, ReporteGrowlers) */
+.accesos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.accesos .btn-gris { min-height: 48px; font-size: 14px; text-align: center; padding: 0 10px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.paso { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 15px; color: var(--texto-2); }
+.paso button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--borde-2); background: var(--sup-1); color: var(--texto); font-size: 22px; cursor: pointer; }
+.paso button:disabled { opacity: .35; cursor: not-allowed; }
+.paso b { min-width: 26px; text-align: center; font-size: 20px; color: var(--texto); }
+.var-g { padding: 10px 10px 10px 14px; border-radius: 14px; background: var(--sup-2); border: 2px solid var(--sup-2); display: flex; align-items: center; gap: 10px; }
+.var-g.on { border-color: var(--acento); background: #2A2014; }
+.var-g.agotada { opacity: .55; }
+.envase-g { padding: 12px 14px; border-radius: 14px; background: var(--sup-2); display: flex; flex-direction: column; gap: 6px; }
+.envase-g .fila-e { display: flex; align-items: center; gap: 10px; }
+.stock-l { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--suave); }
+.stock-l b { font-size: 16px; color: var(--texto); }
+.alerta-ambar { padding: 10px 12px; border-radius: 12px; background: #3D2C12; border: 1px solid #7A5A22; color: #F2D29A; font-size: 13px; }
+.alerta-ambar b { color: #FBE0B0; }
+.total-l { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+.total-l b { font-family: var(--titulo); font-size: 38px; color: var(--acento); }
+.resumen-g { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; background: var(--sup-2); text-align: left; width: 100%; }
+.stock-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stock-g div { padding: 10px 12px; border-radius: 12px; background: var(--sup-2); display: flex; flex-direction: column; gap: 2px; }
+.stock-g span { font-size: 12px; color: var(--suave); }
+.stock-g b { font-size: 24px; }
+.stock-g .neg b { color: var(--peligro); }
+.prest { padding: 12px 12px 12px 14px; border-radius: 14px; background: var(--sup-2); display: flex; flex-direction: column; gap: 8px; }
+.prest-l { display: flex; align-items: baseline; gap: 10px; }
+.dias { font-family: var(--titulo); font-size: 26px; line-height: 1; white-space: nowrap; }
+.dias.viejo { color: #FFC56B; }
+.acciones-p { display: flex; gap: 8px; }
+.acciones-p button { flex: 1; min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.b-dev { border: 0; background: #5ED3C3; color: #0E2522; }
+.b-per { border: 1px solid #5A2E27; background: transparent; color: var(--peligro); }
+.hist, .mov { padding: 10px 12px; border-radius: 12px; background: var(--sup-2); display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.mov.anulado { background: transparent; border: 1px dashed var(--borde-2); color: var(--tenue); }
+.mov.anulado b { text-decoration: line-through; }
+.est { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
+.est.PRESTADO { background: #3D2C12; color: #FFC56B; }
+.est.DEVUELTO { background: var(--ok-fondo); color: var(--ok); }
+.est.PERDIDO { background: var(--peligro-fondo); color: var(--peligro); }
+.est.ANULADO { background: var(--sup-3); color: var(--suave); }
+.kpis.fijos .kpi { cursor: default; }
+.kpis.fijos .kpi:hover { border-color: var(--sup-2); }
+.kpi b.chico-b { font-size: 24px; }
+.tabla-env.grw table { min-width: 720px; }
+.tabla-env.grw th.num, .tabla-env.grw td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabla-env.grw .grupo-col { border-left: 1px solid var(--borde); }
+.tabla-env.grw thead th[scope="colgroup"] { text-align: center; padding-bottom: 4px; }
+.tabla-env.grw tfoot th, .tabla-env.grw tfoot td { font-weight: 700; border-top: 2px solid var(--borde-2); }
+.tabla-env.grw tbody th, .tabla-env.grw tfoot th { color: var(--texto); font-size: 14px; border-top: 1px solid var(--borde); }
+.marca-growler { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; font-weight: 600; color: var(--texto-2); cursor: pointer; }
+.marca-growler input { width: 20px; height: 20px; accent-color: var(--acento); }
+.kpis.fijos { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+@media (max-width: 560px) { .kpis.fijos { grid-template-columns: 1fr 1fr; } .kpis.fijos .kpi b { font-size: 24px; } .kpis.fijos .kpi b.chico-b { font-size: 20px; } }

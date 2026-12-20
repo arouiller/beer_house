@@ -186,10 +186,11 @@ async function paraPrepararBarra(db: Db, jornadaId: number): Promise<BebidaParaP
 /** Una sola consulta para la pantalla de inicio del Mozo: mesas, mesas con nombre y las dos franjas (05 §7.1). */
 export async function listadoSalon(db: Db): Promise<ListadoSalon> {
   const base = await datosConsulta(db);
+  const envasesPrestados = Number((await db.selectFrom('prestamo_envase').select((eb) => eb.fn.countAll<number>().as('n')).where('estado', '=', 'PRESTADO').executeTakeFirst())?.n ?? 0);
   const sectores = await db.selectFrom('sector_salon').select(['id', 'nombre']).where('activo', '=', 1).orderBy('orden').execute();
   const mesas = await db.selectFrom('mesa').select(['id', 'nombre', 'sector_id']).where('activa', '=', 1).orderBy('orden').execute();
   if (!base.jornada) {
-    return { ...base, sectores: sectores.map((s) => ({ id: s.id, nombre: s.nombre, mesas: mesas.filter((m) => m.sector_id === s.id).map((m) => ({ id: m.id, nombre: m.nombre, cuenta: null })) })), conNombre: [], paraPrepararBarra: [], paraEntregar: [] };
+    return { ...base, sectores: sectores.map((s) => ({ id: s.id, nombre: s.nombre, mesas: mesas.filter((m) => m.sector_id === s.id).map((m) => ({ id: m.id, nombre: m.nombre, cuenta: null })) })), conNombre: [], paraPrepararBarra: [], paraEntregar: [], envasesPrestados };
   }
   const abiertas = await db
     .selectFrom('cuenta')
@@ -231,6 +232,7 @@ export async function listadoSalon(db: Db): Promise<ListadoSalon> {
     conNombre: abiertas.filter((a) => a.mesa_id === null).map(resumen),
     paraPrepararBarra: await paraPrepararBarra(db, base.jornada.id),
     paraEntregar: await paraEntregar(db, base.jornada.id),
+    envasesPrestados,
   };
 }
 
@@ -364,6 +366,12 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
     (await db.selectFrom('usuario').select(['id', 'nombre']).execute()).map((u) => [u.id, primerNombre(u.nombre)] as const),
   );
   const numeroPago = new Map(f.pagos.map((p) => [p.id, p.numero]));
+  // P-26: a quién se prestaron los envases de cada growler, por su ítem raíz.
+  const raiz = (i: Selectable<ItemTabla>) => i.item_raiz_id ?? i.id;
+  const raices = f.items.filter((i) => i.envase === 'PRESTADO').map(raiz);
+  const clienteDe = new Map(
+    raices.length ? (await db.selectFrom('prestamo_envase').select(['item_id', 'cliente_nombre']).where('item_id', 'in', raices).orderBy('id').execute()).map((p) => [p.item_id, p.cliente_nombre] as const) : [],
+  );
 
   const items: ItemCuenta[] = f.items
     .filter((i) => i.estado !== 'ANULADO')
@@ -384,6 +392,7 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
         descuento: desc ? { id: desc.id, tipo: desc.tipo, valor: desc.valor, importeCentavos: desc.importe_centavos, aCuenta: desc.a_cuenta === 1, motivo: desc.motivo } : null,
         pago: d.pagoId ? { id: d.pagoId, numero: numeroPago.get(d.pagoId)! } : null,
         envase: i.envase,
+        clienteEnvase: i.envase === 'PRESTADO' ? (clienteDe.get(raiz(i)) ?? null) : null,
       };
     });
 

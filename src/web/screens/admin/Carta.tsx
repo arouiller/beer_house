@@ -211,6 +211,12 @@ function FilaProducto({ producto: p, onAbrir, onDisponible }: { producto: Produc
               <span>
                 {r.nombre}
                 {p.esTirada && r.volumenMl ? ` · ${r.volumenMl} ml` : ''}
+                {p.esTirada && r.esGrowler && (
+                  <>
+                    {' · '}
+                    <span className="chip acento">growler</span>
+                  </>
+                )}
                 {p.disponible && !r.disponible && (
                   <>
                     {' · '}
@@ -237,7 +243,8 @@ function FilaProducto({ producto: p, onAbrir, onDisponible }: { producto: Produc
 
 // ---------------------------------------------------------------- Editor de producto
 
-type FilaPres = { id?: number; nombre: string; precio: string; ml: string; activa: boolean; precioAnterior: number | null };
+/** `esGrowler`: RF-CAR-08, se marca en la de 2 litros de una cerveza tirada. */
+type FilaPres = { id?: number; nombre: string; precio: string; ml: string; activa: boolean; precioAnterior: number | null; esGrowler?: boolean };
 
 /** Valores sugeridos para un producto nuevo, según su categoría (prototipos 2, §2.2). */
 function sugerencia(carta: CartaGerente, categoriaId: number): { sector: Sector; esTirada: boolean } {
@@ -290,7 +297,7 @@ function EditorProducto({
   const [activo, setActivo] = useState(producto?.activo ?? true);
   const [pres, setPres] = useState<FilaPres[]>(
     producto
-      ? producto.presentaciones.map((r) => ({ id: r.id, nombre: r.nombre, precio: importeParaEditar(r.precioCentavos), ml: r.volumenMl ? String(r.volumenMl) : '0', activa: r.activa, precioAnterior: r.precioCentavos }))
+      ? producto.presentaciones.map((r) => ({ id: r.id, nombre: r.nombre, precio: importeParaEditar(r.precioCentavos), ml: r.volumenMl ? String(r.volumenMl) : '0', activa: r.activa, precioAnterior: r.precioCentavos, esGrowler: r.esGrowler }))
       : inicial!.esTirada
         ? PRESENTACIONES_TIRADA
         : PRESENTACION_SIMPLE,
@@ -351,6 +358,8 @@ function EditorProducto({
         precioCentavos: r.activa ? leerImporte(r.precio)! : (r.precioAnterior ?? leerImporte(r.precio) ?? 1),
         volumenMl: esTirada ? leerMl(r.ml) : null,
         activa: r.activa,
+        // Decisión 62: si deja de ser tirada, sus presentaciones dejan de ser growlers.
+        esGrowler: esTirada ? !!r.esGrowler : false,
       })),
     };
     const texto = hayCambioPrecio ? 'Guardado. Los precios nuevos rigen para lo que se pida desde ahora.' : producto ? 'Cambios guardados.' : `${datos.nombre} quedó en la carta.`;
@@ -441,9 +450,15 @@ function EditorProducto({
             />
             <span className="pista" />
             <span>
-              Es cerveza tirada<small>Cada presentación lleva su volumen en ml, para el reporte de litros.</small>
+              Es cerveza tirada
+              <small>Cada presentación lleva su volumen en ml, para el reporte de litros. Marcá “Growler” en la de 2 litros: es la que se vende en el mostrador y pregunta por el envase.</small>
             </span>
           </label>
+          {!esTirada && pres.some((r) => r.esGrowler) && (
+            <p className="nota acento" style={{ margin: 0 }}>
+              Si deja de ser cerveza tirada, sus presentaciones dejan de ser growlers y no se pueden vender en el mostrador.
+            </p>
+          )}
 
           <div className="campo" role="group" aria-labelledby="pres-t">
             <span id="pres-t">Presentaciones</span>
@@ -501,6 +516,12 @@ function EditorProducto({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     {err && <span className="error-msj">{err}</span>}
                     {cambiosPrecio[i] && <span className="chip acento">{cambiosPrecio[i]}</span>}
+                    {esTirada && (
+                      <label className="marca-growler">
+                        <input type="checkbox" checked={!!r.esGrowler} disabled={baja} onChange={(e) => actualizar(i, { esGrowler: e.target.checked })} aria-label={`${r.nombre || 'Presentación'}: growler`} />
+                        Growler
+                      </label>
+                    )}
                     {baja && <span className="chip borde">Dada de baja: no se ve ni se puede pedir</span>}
                     <button
                       type="button"

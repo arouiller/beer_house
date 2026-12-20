@@ -14,6 +14,7 @@
 | 1.7.0   | 2026-12-03 | Claude (desarrollador) | Mesas con nombre (P-25) terminadas y publicadas en testing, con la migración `0006`. Decisiones 44 a 49 (§7). |
 | 1.8.0   | 2026-12-20 | Claude (desarrollador) | Valores en 0 terminados y publicados en testing, sin cambios en el servidor ni en la base. Decisiones 50 a 53 (§8). Lo que sigue: growlers y préstamo de envases (P-26). |
 | 1.9.0   | 2026-12-20 | Claude (desarrollador) | Growlers (P-26): la base (migración `0007`) y el servidor, terminados y publicados en testing. Las pantallas esperan los prototipos del diseñador. Decisiones 54 a 62 (§9). |
+| 1.10.0  | 2026-12-20 | Claude (desarrollador) | Growlers (P-26): pantallas terminadas según la [entrega de diseño](entrega_prototipos3_diseno_beer_house.md) (1.3.1), §8, y publicadas en testing. Tres datos nuevos en la API. Decisiones 63 a 67 (§9.4 y §9.5). |
 
 ---
 
@@ -34,7 +35,7 @@ Seguimiento del [pedido de la versión 2.0.0](pedido_version_2_0_beer_house.md) 
 | B. Resto | **Terminada**, publicada en testing para que la valide el dueño | Pasos 8 a 13, 15 y 19, y la prueba completa de los 20 pasos. |
 | Mesas con nombre (P-25) | **Terminada**, publicada en testing | §7.3. |
 | Valores en 0 (pedido del dueño) | **Terminada**, publicada en testing | §8.3. |
-| Growlers y préstamo de envases (P-26) | **Base y servidor terminados**, publicados en testing. Faltan las pantallas, que esperan los prototipos del diseñador. | Nada en pantalla todavía (§9.3). |
+| Growlers y préstamo de envases (P-26) | **Terminado** y publicado en testing: base, servidor y pantallas. | §9.6 |
 
 ## 3. Etapa A: núcleo (bloques 1 a 5)
 
@@ -299,7 +300,7 @@ Según el [pedido](pedido_cero_por_defecto_beer_house.md) (1.1.0). Cambian solo 
 
 Según el [pedido](pedido_growlers_beer_house.md) (1.0.1), la [respuesta del arquitecto](respuestas_arquitecto_growlers_beer_house.md) §1 y §2, y 05 (2.6.0): DA-30, §6.2, §6.3, §7.2 y §7.6.
 
-**Qué se construyó:** la base y el servidor. Las pantallas esperan los prototipos del diseñador (pedido de growlers, §5). Hasta que existan, ninguna presentación se puede marcar como growler desde la carta, y la operación sigue igual que antes.
+**Qué se construyó:** primero la base y el servidor (1.9.0). Después, las pantallas, según los prototipos del diseñador (1.10.0, §9.4).
 
 ### 9.1 Pruebas
 
@@ -333,6 +334,41 @@ Según el [pedido](pedido_growlers_beer_house.md) (1.0.1), la [respuesta del arq
 | 61 | **Búsqueda por nombre:** sin mayúsculas ni acentos, y con un solo espacio entre palabras. La ñ cuenta como n, así que "Muñoz" se encuentra también escribiendo "munoz". Los signos `%` y `_` se buscan tal cual. | RF-GRW-07. | — |
 | 62 | **Carta:** si al editar un producto no se manda la marca de growler, queda como estaba. Así la pantalla actual, que no la conoce, no la borra. Un producto que deja de ser tirada pierde sus growlers. | RF-CAR-08: solo en cerveza tirada. | — |
 
-### 9.3 Qué se puede probar en testing
+### 9.3 Qué se podía probar con la 1.9.0
 
-Todavía nada en pantalla: la operación tiene que seguir igual que antes. La migración `0007` ya está aplicada en testing, así que la base está lista para cuando lleguen los prototipos.
+Nada en pantalla: la operación seguía igual que antes. Reemplazado por §9.6.
+
+### 9.4 Pantallas (1.10.0)
+
+Según la [entrega de diseño](entrega_prototipos3_diseno_beer_house.md) (1.3.1), §8:
+
+- **Venta de mostrador** (`/app/mostrador`): growlers con [−] [+], envases prestados por línea que arrancan en 0, un solo nombre, el stock de envases con el aviso ámbar si no alcanzan, el cobro con los mismos medios de la cuenta pero sin crédito, y la pantalla final con el vuelto. Usa la misma clave si se corta la conexión.
+- **Growlers prestados** (`/app/prestamos`): pestañas "Prestados · N" y "Envases", estado de los envases arriba, tarjetas agrupadas por venta con los días (en ámbar desde los 31), hoja de devolución o pérdida con "¿Cuántos?", aviso con "Deshacer", búsqueda con historial y deshacer desde ahí, y altas y bajas con su lista y "Anular".
+- **Reporte de growlers** (`/app/reportes/growlers`): pestaña nueva de Reportes, con la jornada, el mes en curso o el anterior.
+- **Cambios:**
+  - el listado de mesas suma "Venta de mostrador" y "Growlers prestados · N";
+  - la carta suma la casilla "Growler" en las presentaciones de una tirada, la marca "growler" en la lista y la nota de decisión 62;
+  - al confirmar un pedido con growlers aparece "Envases de los growlers";
+  - en la cuenta, el ítem muestra "Envase prestado a …", y al anularlo se pregunta por el envase.
+
+### 9.5 Decisiones técnicas de las pantallas
+
+| # | Decisión | Por qué | Afecta a |
+|---|----------|---------|----------|
+| 63 | **Tres datos nuevos en la API**, que pedían los prototipos:<ul><li>`envasesPrestados` en el listado de mesas, para el botón "Growlers prestados · N";</li><li>`clienteEnvase` en cada ítem de la cuenta, para "Envase prestado a Ana Muñoz";</li><li>`prestadoEn` en los perdidos del reporte, para la columna "Prestado el".</li></ul>No cambian la base. | Entrega de diseño, §8.1, §8.4 y §8.5. | 05 §6.3 |
+| 64 | **El préstamo agrupado por venta** se arma en la pantalla. Se juntan los envases de la misma cuenta, el mismo nombre, el mismo momento de préstamo y el mismo estado. La devolución de *k* de *n* manda los *k* primeros. La base sigue con un préstamo por envase. | Entrega de diseño, §8.6. RN-27. | — |
+| 65 | **"Deshacer"** llama al deshacer de cada envase registrado. Si otro ya lo cambió, se ve el aviso del servidor. Si otro registró antes la devolución (CU-26 3a), la hoja muestra el mensaje del servidor, con quién y a qué hora, y el botón pasa a "Entendido". | CU-26 3a y 3b. | — |
+| 66 | **Anular un movimiento de envases pide un motivo**, como pide el servidor. El prototipo no tenía esa hoja. | Auditoría (05 §6.3). | Diseñador |
+| 67 | **El rango "Jornada" del reporte** es la última jornada, la abierta o la más reciente. "Mes en curso" va del 1 a hoy, y "mes anterior" abarca el mes entero. | Entrega de diseño, §8.5. | — |
+
+Pruebas: la integración de growlers suma los tres datos nuevos. Hay un e2e nuevo (`v2d-growlers`) con la carta, el alta de envases, la venta de mostrador, la devolución con deshacer y la búsqueda, el pedido en una mesa con anulación, y el reporte. En total: 40 de punta a punta y 246 de integración y unitarias, todas pasan.
+
+### 9.6 Qué se puede probar en testing
+
+1. **Carta (gerente):** editá una cerveza tirada, agregale la presentación "Growler" de 2000 ml con su precio y marcá la casilla "Growler". En la lista aparece la marca "growler".
+2. **Envases:** en Mesas, entrá a "Growlers prestados · 0", pestaña "Envases", y registrá un alta, por ejemplo de 10. Probá una baja más grande que lo disponible: te pide confirmar.
+3. **Venta de mostrador:** en Mesas, "Venta de mostrador". Elegí dos growlers, prestá un envase y escribí un nombre. Fijate que avisa el stock. Poné un recibido mayor y cobrá: la pantalla final muestra el vuelto y "Envase prestado a …".
+4. **Préstamos:** el botón de Mesas dice "Growlers prestados · 1". Registrá la devolución y probá "Deshacer". Buscá el nombre sin acentos, por ejemplo "juan perez", y mirá el historial.
+5. **Growler en una mesa:** cargá un growler en un pedido. Al confirmar, pide el envase, y el nombre si hay prestados. En la cuenta el ítem dice "Envase prestado a …". Anulalo: pregunta si se llevó el envase.
+6. **Reporte (gerente):** Reportes → Growlers. Probá la jornada y el mes.
+7. **Dos celulares a la vez:** abrí el mismo préstamo en los dos. Registrá la devolución en uno y después en el otro: el segundo avisa quién la registró.

@@ -103,6 +103,10 @@ const TITULOS: Record<string, string> = {
   NOMBRE_EN_USO: 'Ese nombre ya está en uso',
   MISMA_MESA: 'Ya está en esa mesa',
   CLAVE_USADA: 'Ese cierre es de otra cuenta',
+  PRESTAMO_CAMBIO: 'Ya lo registró otra persona',
+  SOLO_GROWLERS: 'Solo growlers',
+  CLIENTE_REQUERIDO: 'Falta el nombre',
+  ENVASE_PREGUNTA: 'Falta el envase',
 };
 
 /**

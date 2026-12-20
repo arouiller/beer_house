@@ -15,6 +15,8 @@ import { CodigoQr } from './screens/admin/CodigoQr.js';
 import { DatosPrueba } from './screens/admin/DatosPrueba.js';
 import { Usuarios } from './screens/admin/Usuarios.js';
 import { Disponibilidad } from './screens/disponibilidad/Disponibilidad.js';
+import { Mostrador } from './screens/growlers/Mostrador.js';
+import { Prestamos } from './screens/growlers/Prestamos.js';
 import { ElegirContrasena } from './screens/ingreso/ElegirContrasena.js';
 import { ElegirRol } from './screens/ingreso/ElegirRol.js';
 import { Ingreso } from './screens/ingreso/Ingreso.js';
@@ -27,6 +29,7 @@ import { Jornada } from './screens/operacion/Jornada.js';
 import { Pedido } from './screens/operacion/Pedido.js';
 import { Salon } from './screens/operacion/Salon.js';
 import { ReporteAnulaciones } from './screens/reportes/Anulaciones.js';
+import { ReporteGrowlers } from './screens/reportes/Growlers.js';
 import './theme/tema.css';
 
 const clienteConsultas = new QueryClient({
@@ -92,6 +95,8 @@ function App() {
         <Route path="/cuentas/:id" element={<Guardia permiso="VER_CUENTA">{(s) => <Cuenta sesion={s} />}</Guardia>} />
         <Route path="/cuentas/:id/pedido" element={<Guardia permiso="CARGAR_PEDIDO">{(s) => <Pedido sesion={s} />}</Guardia>} />
         <Route path="/cuentas/:id/cerrar" element={<Guardia permiso="COBRAR">{(s) => <CerrarCuenta sesion={s} />}</Guardia>} />
+        <Route path="/mostrador" element={<Guardia permiso="VENDER_MOSTRADOR">{(s) => <Mostrador sesion={s} />}</Guardia>} />
+        <Route path="/prestamos" element={<Guardia permiso="GESTIONAR_PRESTAMOS">{(s) => <Prestamos sesion={s} />}</Guardia>} />
         <Route path="/jornada/cierre" element={<Guardia permiso="ABRIR_CERRAR_JORNADA">{(s) => <Cierre sesion={s} />}</Guardia>} />
         <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
         <Route path="/admin/usuarios" element={<Guardia permiso="GESTIONAR_USUARIOS">{(s) => <Usuarios sesion={s} />}</Guardia>} />
@@ -100,6 +105,7 @@ function App() {
         <Route path="/admin/datos-prueba" element={<Guardia permiso="CONFIGURAR_SISTEMA">{(s) => <DatosPrueba sesion={s} />}</Guardia>} />
         <Route path="/reportes" element={<Navigate to="/reportes/anulaciones" replace />} />
         <Route path="/reportes/anulaciones" element={<Guardia permiso="VER_REPORTES">{(s) => <ReporteAnulaciones sesion={s} />}</Guardia>} />
+        <Route path="/reportes/growlers" element={<Guardia permiso="VER_REPORTES">{(s) => <ReporteGrowlers sesion={s} />}</Guardia>} />
         <Route path="/disponibilidad" element={<Guardia permiso="CAMBIAR_DISPONIBILIDAD">{(s) => <Disponibilidad sesion={s} />}</Guardia>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

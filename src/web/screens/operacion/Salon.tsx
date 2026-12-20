@@ -119,6 +119,20 @@ export function Salon({ sesion }: { sesion: EstadoSesion }) {
         </header>
 
         <main className="cuerpo">
+          {d && (puede(sesion.rolActivo, 'VENDER_MOSTRADOR') || puede(sesion.rolActivo, 'GESTIONAR_PRESTAMOS')) && (
+            <nav className="accesos" aria-label="Growlers">
+              {d.jornada && puede(sesion.rolActivo, 'VENDER_MOSTRADOR') && (
+                <Link className="btn-gris" to="/mostrador">
+                  Venta de mostrador
+                </Link>
+              )}
+              {puede(sesion.rolActivo, 'GESTIONAR_PRESTAMOS') && (
+                <Link className="btn-gris" to="/prestamos">
+                  Growlers prestados · {d.envasesPrestados}
+                </Link>
+              )}
+            </nav>
+          )}
           {consulta.isPending && <p className="cargando">Cargando…</p>}
           {d && !d.jornada && <SinJornada onActualizar={() => void actualizar()} />}
           {d?.jornada && (

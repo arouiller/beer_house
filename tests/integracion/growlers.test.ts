@@ -198,11 +198,14 @@ describe('CU-10 5d: growlers en la cuenta de una mesa', () => {
     });
     expect(conPinta.status, JSON.stringify(conPinta.json)).toBe(201);
     const d = await e.cuenta(sofi, cuentaId);
-    expect(d.items.map((i) => [i.nombre, i.cantidad, i.envase])).toEqual([
-      ['Growler IPA', 2, 'PRESTADO'],
-      ['Growler IPA', 1, 'PROPIO'],
-      ['Pinta IPA', 1, null],
+    expect(d.items.map((i) => [i.nombre, i.cantidad, i.envase, i.clienteEnvase])).toEqual([
+      ['Growler IPA', 2, 'PRESTADO', 'Lucía Gómez'],
+      ['Growler IPA', 1, 'PROPIO', null],
+      ['Pinta IPA', 1, null, null],
     ]);
+    // El listado de mesas lleva la cuenta de envases prestados (acceso "Growlers prestados · N").
+    const salon = (await sofi.get('/api/salon')).json as { envasesPrestados: number };
+    expect(salon.envasesPrestados).toBe((await prestamos('')).prestamos.length);
     expect((await prestamos('lucia gomez')).prestamos.map((p) => [p.cliente, p.cuenta])).toEqual([
       ['Lucía Gómez', 'Mesa 4'],
       ['Lucía Gómez', 'Mesa 4'],
@@ -223,8 +226,9 @@ describe('CU-10 5d: growlers en la cuenta de una mesa', () => {
     const lucia = (await prestamos('Lucía')).prestamos;
     expect(lucia.map((p) => p.estado).sort()).toEqual(['ANULADO', 'PRESTADO']);
     expect(lucia.find((p) => p.estado === 'ANULADO')!.motivoAnulacion).toBe('Se arrepintió');
-    // El que queda: se lo llevó, así que su préstamo sigue.
+    // El que queda: se lo llevó, así que su préstamo sigue. La parte separada conserva el cliente.
     const resto = (await e.cuenta(sofi, cuentaId)).items.find((i) => i.envase === 'PRESTADO')!;
+    expect(resto.clienteEnvase).toBe('Lucía Gómez');
     const r2 = await sofi.post(`/api/items/${resto.id}/anular`, { cantidad: 1, motivo: 'Error de carga', envasesNoLlevados: 0 });
     expect(r2.json.prestamosAnulados).toBe(0);
     expect((await prestamos('lucía')).prestamos.filter((p) => p.estado === 'PRESTADO')).toHaveLength(1);
@@ -335,6 +339,7 @@ describe('RF-REP-10: reporte de growlers', () => {
     expect(r.filas).toHaveLength(5);
     expect(r.envases).toEqual({ total: 9, prestados: 2, disponibles: 7 });
     expect(r.perdidos.map((p) => [p.cliente, p.perdidoPor])).toEqual([['Lucía Gómez', 'sofi']]);
+    expect(r.perdidos[0]!.prestadoEn <= r.perdidos[0]!.perdidoEn).toBe(true);
     expect((await sofi.get(`/api/reportes/growlers?desde=${hoy}&hasta=${hoy}`)).status).toBe(403);
   });
 });

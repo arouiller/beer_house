@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import type { CartaPedido, EstadoSesion } from '../../../shared/api.js';
 import { formatearImporte } from '../../../shared/importes.js';
 import { puede } from '../../../shared/permisos.js';
@@ -9,9 +9,12 @@ import { useAviso } from '../../componentes/Aviso.js';
 import { ChipUsuario } from '../../componentes/Cabecera.js';
 import { AvisoConflicto } from '../../componentes/Operacion.js';
 import { claveBorrador, mensajeEnviado } from '../../borrador.js';
+import { BloqueEnvases } from '../../componentes/Envases.js';
 
-type Linea = { presentacionId: number; nombre: string; precioCentavos: number; cantidad: number; observacion: string; sector?: 'BARRA' | 'COCINA' };
-type Borrador = { descripcion: string; clave: string; items: Linea[] };
+/** `prestados`: en un growler, cuántos envases presta el local (CU-10 5d). */
+type Linea = { presentacionId: number; nombre: string; precioCentavos: number; cantidad: number; observacion: string; sector?: 'BARRA' | 'COCINA'; esGrowler?: boolean; prestados?: number };
+/** `cliente`: un solo nombre por pedido para los envases prestados (decisión 56). */
+type Borrador = { descripcion: string; clave: string; items: Linea[]; cliente?: string };
 
 const DOBLE_TOQUE_MS = 350;
 
@@ -64,7 +67,8 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
   const [sinRespuesta, setSinRespuesta] = useState(false);
   // RF-ATE-04: "Ya entregado" viene marcado; solo aparece si el pedido tiene bebidas.
   const [yaEntregado, setYaEntregado] = useState(true);
-  const [confirmado, setConfirmado] = useState<{ pedidoId: number; total: number; lineas: Linea[]; yaEntregado: boolean; repetido: boolean } | null>(null);
+  const [confirmado, setConfirmado] = useState<{ pedidoId: number; total: number; lineas: Linea[]; yaEntregado: boolean; repetido: boolean; prestados: number; cliente: string } | null>(null);
+  const [faltaCliente, setFaltaCliente] = useState(false);
 
   const titulo = cuenta.data?.cuenta.titulo;
   useEffect(() => {
@@ -78,6 +82,11 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
   const unidades = borrador.items.reduce((s, l) => s + l.cantidad, 0);
   const cerrada = cuenta.data && cuenta.data.cuenta.estado !== 'ABIERTA';
   const hayBebidas = borrador.items.some((l) => l.sector === 'BARRA');
+  const growlers = borrador.items.filter((l) => l.esGrowler);
+  const prestadosDe = (l: Linea) => Math.min(l.prestados ?? 0, l.cantidad);
+  const prestados = growlers.reduce((s, l) => s + prestadosDe(l), 0);
+  const cliente = borrador.cliente ?? '';
+  const errCliente = prestados > 0 && !cliente.trim() ? `Escribí el nombre y apellido de quien se lleva ${prestados === 1 ? 'el envase' : 'los envases'}.` : '';
   const destino = (l: Linea) => (l.sector === 'COCINA' ? 'Va a la cocina' : yaEntregado ? 'La servís vos ahora' : 'Va a "Para preparar en barra"');
 
   const cambiar = (f: (items: Linea[]) => Linea[]) => setBorrador((b) => ({ ...b, items: f(b.items) }));
@@ -85,7 +94,7 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
     cambiar((items) =>
       items.some((l) => l.presentacionId === pres.id)
         ? items.map((l) => (l.presentacionId === pres.id ? { ...l, cantidad: Math.min(99, l.cantidad + 1) } : l))
-        : [...items, { presentacionId: pres.id, nombre: nombreLinea(p, pres), precioCentavos: pres.precioCentavos, cantidad: 1, observacion: '', sector: p.sector }],
+        : [...items, { presentacionId: pres.id, nombre: nombreLinea(p, pres), precioCentavos: pres.precioCentavos, cantidad: 1, observacion: '', sector: p.sector, ...(pres.esGrowler ? { esGrowler: true, prestados: 0 } : {}) }],
     );
   const fijar = (id: number, cantidad: number) => cambiar((items) => (cantidad <= 0 ? items.filter((l) => l.presentacionId !== id) : items.map((l) => (l.presentacionId === id ? { ...l, cantidad } : l))));
 
@@ -111,14 +120,17 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
 
   const enviar = () => {
     if (borrador.items.length === 0) return;
+    if (errCliente) return setFaltaCliente(true);
     const lineas = borrador.items;
     const conYa = hayBebidas && yaEntregado;
+    const aQuien = cliente.trim();
     confirmar.mutate(
       {
         cuentaId,
         clave: borrador.clave,
         yaEntregado: conYa,
-        items: borrador.items.map((l) => ({ presentacionId: l.presentacionId, cantidad: l.cantidad, observacion: l.observacion.trim() || null })),
+        items: borrador.items.map((l) => ({ presentacionId: l.presentacionId, cantidad: l.cantidad, observacion: l.observacion.trim() || null, ...(l.esGrowler ? { prestados: prestadosDe(l) } : {}) })),
+        cliente: prestados > 0 ? aQuien : null,
       },
       {
         onSuccess: (r) => {
@@ -127,10 +139,11 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
           } catch {
             // nada
           }
-          setBorrador({ descripcion: 'Pedido', clave: nuevaClave(), items: [] });
+          setBorrador({ descripcion: 'Pedido', clave: nuevaClave(), items: [], cliente: '' });
           setHoja(false);
           if (r.repetido) avisar('El pedido ya había llegado antes del corte: no se cargó dos veces. Revisá la cuenta.');
-          setConfirmado({ pedidoId: r.pedidoId, total: lineas.reduce((s, l) => s + l.cantidad * l.precioCentavos, 0), lineas, yaEntregado: conYa, repetido: r.repetido });
+          setFaltaCliente(false);
+          setConfirmado({ pedidoId: r.pedidoId, total: lineas.reduce((s, l) => s + l.cantidad * l.precioCentavos, 0), lineas, yaEntregado: conYa, repetido: r.repetido, prestados, cliente: aQuien });
         },
         onError: (e) => {
           if (e instanceof ErrorDeApi && e.codigo === 'SIN_CONEXION') {
@@ -162,6 +175,12 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
             {titulo} · {formatearImporte(confirmado.total)}
           </h1>
           <div className="bloque" aria-label="Adónde fue">
+            {confirmado.prestados > 0 && (
+              <div className="tot">
+                <b style={{ color: 'var(--texto)' }}>{confirmado.prestados === 1 ? '1 envase prestado' : `${confirmado.prestados} envases prestados`}</b>
+                <span>a {confirmado.cliente}</span>
+              </div>
+            )}
             {bebidas > 0 && (
               <div className="tot">
                 <b style={{ color: 'var(--texto)' }}>{bebidas === 1 ? '1 bebida' : `${bebidas} bebidas`}</b>
@@ -297,6 +316,26 @@ export function Pedido({ sesion }: { sesion: EstadoSesion }) {
                 />
               </div>
             ))}
+            {growlers.length > 0 && (
+              <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-labelledby="env-t">
+                <h3 className="rotulo" id="env-t" style={{ margin: 0 }}>
+                  Envases de los growlers
+                </h3>
+                <BloqueEnvases
+                  lineas={growlers.map((l) => ({ id: l.presentacionId, nombre: l.nombre, cantidad: l.cantidad }))}
+                  prestados={Object.fromEntries(growlers.map((l) => [l.presentacionId, l.prestados ?? 0]))}
+                  onPrestados={(id, k) => cambiar((items) => items.map((l) => (l.presentacionId === id ? { ...l, prestados: k } : l)))}
+                  cliente={cliente}
+                  onCliente={(v) => setBorrador((b) => ({ ...b, cliente: v }))}
+                  errorCliente={faltaCliente ? errCliente : ''}
+                  placeholder="Ej.: Ana Muñoz"
+                  nota=". Los demás los trae el cliente."
+                />
+                <Link to="/prestamos" style={{ fontSize: 14, fontWeight: 600 }}>
+                  ¿Trae un envase que le prestaron? Registrá antes su devolución
+                </Link>
+              </section>
+            )}
             {sinRespuesta && (
               <p className="nota peligro" role="alert" style={{ margin: 0 }}>
                 Se cortó la conexión y no sabemos si el pedido llegó. Quedó guardado: tocá Reintentar cuando vuelva la conexión. No se va a cargar dos veces.

@@ -149,6 +149,8 @@ export type ListadoSalon = ConsultaOperacion & {
   conNombre: CuentaResumen[];
   paraPrepararBarra: BebidaParaPreparar[];
   paraEntregar: CuentaParaEntregar[];
+  /** Envases prestados sin devolver, para el acceso "Growlers prestados · N" (P-26). */
+  envasesPrestados: number;
 };
 
 export type DescuentoItem = { id: number; tipo: 'PORCENTAJE' | 'IMPORTE'; valor: number; importeCentavos: number; aCuenta: boolean; motivo: string };
@@ -170,6 +172,8 @@ export type ItemCuenta = {
   pago: { id: number; numero: number } | null;
   /** Growler: envase del cliente o prestado (RF-GRW-02); null si no es growler. */
   envase: Envase | null;
+  /** Growler prestado: a quién ("Envase prestado a Ana Muñoz"). */
+  clienteEnvase: string | null;
 };
 
 export type ItemAnulado = { id: number; cantidad: number; nombre: string; motivo: string; anuladoEn: string; usuario: string; estadoAlAnular: EstadoItem | null; envase: Envase | null };
@@ -461,5 +465,5 @@ export type ReporteGrowlers = {
   /** Growlers vendidos por variedad, envase y lugar, de cuentas cerradas y ventas de mostrador (04 §3). */
   filas: { variedad: string; envase: Envase; lugar: 'MOSTRADOR' | 'CUENTA'; cantidad: number; importeCentavos: number; volumenMl: number }[];
   envases: EstadoEnvases;
-  perdidos: { id: number; cliente: string; perdidoEn: string; perdidoPor: string; observacion: string | null }[];
+  perdidos: { id: number; cliente: string; prestadoEn: string; perdidoEn: string; perdidoPor: string; observacion: string | null }[];
 };

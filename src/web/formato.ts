@@ -5,6 +5,11 @@ export function hora(iso: string): string {
   return new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
 }
 
+/** "28/10": el día y el mes de un momento, en la zona del local. */
+export function diaMes(iso: string): string {
+  return new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, day: '2-digit', month: '2-digit' }).format(new Date(iso));
+}
+
 /** "jueves 26/11" para la jornada (fecha local guardada como YYYY-MM-DD). */
 export function fechaJornada(fecha: string): string {
   const [a, m, d] = fecha.split('-').map(Number);

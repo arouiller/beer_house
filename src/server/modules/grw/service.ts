@@ -393,7 +393,7 @@ export async function reporteGrowlers(db: Db, desde: string, hasta: string): Pro
   const fin = new Date(inicioDelDia(hasta).getTime() + 86_400_000);
   const perdidos = await db
     .selectFrom('prestamo_envase')
-    .select(['id', 'cliente_nombre', 'perdido_en', 'perdido_por', 'observacion_perdida'])
+    .select(['id', 'cliente_nombre', 'prestado_en', 'perdido_en', 'perdido_por', 'observacion_perdida'])
     .where('estado', '=', 'PERDIDO')
     .where('perdido_en', '>=', inicioDelDia(desde))
     .where('perdido_en', '<', fin)
@@ -413,6 +413,6 @@ export async function reporteGrowlers(db: Db, desde: string, hasta: string): Pro
       volumenMl: Number(f.ml),
     })),
     envases: await envasesDelLocal(db),
-    perdidos: perdidos.map((p) => ({ id: p.id, cliente: p.cliente_nombre, perdidoEn: p.perdido_en!.toISOString(), perdidoPor: usuarios.get(p.perdido_por!) ?? '', observacion: p.observacion_perdida })),
+    perdidos: perdidos.map((p) => ({ id: p.id, cliente: p.cliente_nombre, prestadoEn: p.prestado_en.toISOString(), perdidoEn: p.perdido_en!.toISOString(), perdidoPor: usuarios.get(p.perdido_por!) ?? '', observacion: p.observacion_perdida })),
   };
 }

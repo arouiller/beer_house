@@ -148,6 +148,7 @@ export function Cuenta({ sesion }: { sesion: EstadoSesion }) {
             </span>
           </span>
           {i.observacion && <span className="obs">“{i.observacion}”</span>}
+          {i.envase === 'PRESTADO' && <span className="obs">Envase prestado{i.clienteEnvase ? ` a ${i.clienteEnvase}` : ''}</span>}
           {i.descuento && (
             <span className="desc-i">
               {etiquetaDescuento(i.descuento)} · − {formatearImporte(i.descuento.importeCentavos)}
@@ -711,6 +712,21 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
   const [otro, setOtro] = useState('');
   const [falta, setFalta] = useState(false);
   const [destino, setDestino] = useState<'DEVOLUCION' | 'CREDITO' | null>(null);
+  // CU-13 3b: un growler con envase prestado pregunta cuántos envases se llevó; los que no, anulan su préstamo.
+  const conEnvase = item.envase === 'PRESTADO';
+  const [llevoElegido, setLlevo] = useState<number | null>(null);
+  const llevo = llevoElegido === null ? null : Math.min(llevoElegido, cantidad);
+  const noLlevados = conEnvase && llevo !== null ? cantidad - llevo : 0;
+  const aQuien = item.clienteEnvase ?? 'el cliente';
+  const efectoEnvase =
+    !conEnvase || llevo === null
+      ? ''
+      : [
+          noLlevados ? `${noLlevados === 1 ? 'Se anula 1 préstamo' : `Se anulan ${noLlevados} préstamos`} a ${aQuien}.` : '',
+          llevo ? `${llevo === 1 ? '1 envase sigue prestado' : `${llevo} envases siguen prestados`} a ${aQuien}.` : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
   const pagado = !!item.pago;
   const monto = pagado ? aDevolverParte(item, cantidad) : 0;
   const texto = motivo === 'Otro' ? otro.trim() : motivo;
@@ -725,18 +741,18 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
 
   const confirmar = (e: FormEvent) => {
     e.preventDefault();
-    if (!texto || (pagado && !destino)) return setFalta(true);
+    if (!texto || (pagado && !destino) || (conEnvase && llevo === null)) return setFalta(true);
     anular.mutate(
-      { itemId: item.id, cantidad, motivo: texto, destino: pagado ? destino : null },
+      { itemId: item.id, cantidad, motivo: texto, destino: pagado ? destino : null, envasesNoLlevados: conEnvase ? noLlevados : null },
       {
         onSuccess: (r) => {
           onCerrar();
           avisar(
-            r.devueltoCentavos > 0
+            (r.devueltoCentavos > 0
               ? `Anulado: ${cantidad} × ${item.nombre}. Devolvé ${formatearImporte(r.devueltoCentavos)} en efectivo.`
               : r.acreditadoCentavos > 0
                 ? `Anulado: ${cantidad} × ${item.nombre}. Quedaron ${formatearImporte(r.acreditadoCentavos)} a favor del cliente.`
-                : `Anulado: ${cantidad} × ${item.nombre}.`,
+                : `Anulado: ${cantidad} × ${item.nombre}.`) + (efectoEnvase ? ` ${efectoEnvase}` : ''),
           );
         },
         onError: (err) => {
@@ -780,6 +796,53 @@ function DialogoAnular({ item, onCerrar, onError }: { item: ItemCuenta; onCerrar
           {motivo === 'Otro' && <input className={`input${falta && !texto ? ' error' : ''}`} value={otro} onChange={(e) => setOtro(e.target.value)} placeholder="Escribí el motivo" aria-label="Otro motivo" autoFocus />}
           {falta && !texto && <span className="error-msj">El motivo es obligatorio.</span>}
         </div>
+        {conEnvase && (
+          <div className="campo" role="group" aria-label="Envase prestado">
+            <span>Envase prestado a {aQuien}</span>
+            {cantidad === 1 ? (
+              <>
+                <button type="button" role="radio" aria-checked={llevo === 0} className={`elegible${llevo === 0 ? ' elegido' : ''}`} style={{ flexDirection: 'column', alignItems: 'flex-start' }} onClick={() => setLlevo(0)}>
+                  <b>No se lo llevó</b>
+                  <span className="suave chico">El envase quedó en el local: se anula su préstamo.</span>
+                </button>
+                <button type="button" role="radio" aria-checked={llevo === 1} className={`elegible${llevo === 1 ? ' elegido' : ''}`} style={{ flexDirection: 'column', alignItems: 'flex-start' }} onClick={() => setLlevo(1)}>
+                  <b>Sí, se lo llevó</b>
+                  <span className="suave chico">Sigue prestado hasta que lo devuelva.</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="contador">
+                  <span className="crece" style={{ fontWeight: 400 }}>
+                    ¿Cuántos envases se llevó?
+                  </span>
+                  <button type="button" className="btn-icono" aria-label="Uno menos" disabled={(llevo ?? 0) <= 0} onClick={() => setLlevo(Math.max(0, (llevo ?? 0) - 1))}>
+                    −
+                  </button>
+                  <b aria-live="polite">{llevo ?? 0}</b>
+                  <button type="button" className="btn-icono" aria-label="Uno más" disabled={(llevo ?? 0) >= cantidad} onClick={() => setLlevo(Math.min(cantidad, (llevo ?? 0) + 1))}>
+                    +
+                  </button>
+                  <span className="suave chico">de {cantidad}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" className="chip-btn" aria-pressed={llevo === 0} onClick={() => setLlevo(0)}>
+                    Ninguno
+                  </button>
+                  <button type="button" className="chip-btn" aria-pressed={llevo === cantidad} onClick={() => setLlevo(cantidad)}>
+                    Todos
+                  </button>
+                </div>
+              </>
+            )}
+            {efectoEnvase && (
+              <span className="ayuda" style={{ color: 'var(--texto-2)' }}>
+                {efectoEnvase}
+              </span>
+            )}
+            {falta && llevo === null && <span className="error-msj">{cantidad === 1 ? 'Indicá si se llevó el envase.' : 'Indicá cuántos envases se llevó.'}</span>}
+          </div>
+        )}
         {efecto && (
           <p className="suave chico" style={{ margin: 0 }}>
             {efecto}

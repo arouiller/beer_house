@@ -3,7 +3,7 @@ import type { EstadoSesion, RegistroControl, TipoRegistroControl } from '../../.
 import { formatearImporte } from '../../../shared/importes.js';
 import { NOMBRE_ROL } from '../../../shared/permisos.js';
 import { useReporteAnulaciones } from '../../api/operacion.js';
-import { Cabecera } from '../../componentes/Cabecera.js';
+import { Cabecera, SubnavReportes } from '../../componentes/Cabecera.js';
 import { fechaJornada, hora } from '../../formato.js';
 
 const TIPO: Record<TipoRegistroControl, string> = {
@@ -63,15 +63,7 @@ export function ReporteAnulaciones({ sesion }: { sesion: EstadoSesion }) {
       <Cabecera
         sesion={sesion}
         titulo="Reportes"
-        subnav={
-          <div className="subnav" aria-label="Reportes">
-            <div className="subnav-in">
-              <a href="/app/reportes/anulaciones" aria-current="page">
-                Anulaciones, devoluciones y descuentos
-              </a>
-            </div>
-          </div>
-        }
+        subnav={<SubnavReportes />}
       />
       <main className="pagina">
         <div className="encabezado">
