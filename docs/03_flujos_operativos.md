@@ -19,6 +19,7 @@
 | 2.3.0   | 2026-11-29 | Claude (analista funcional)  | §7: la pantalla de reportes suma, para la segunda entrega, ventas y detalle por día e historial de rendimiento (01 P-24). |
 | 2.4.0   | 2026-12-03 | Claude (analista funcional)  | Mesas con nombre y alias (01 P-25). "Cuenta de barra" pasa a "mesa con nombre" en todo el documento, salvo en el historial. §3.3: la mesa con nombre sirve también para grupos sin mesa, se asigna a una mesa numerada libre y lleva el nombre como alias; el diagrama suma la asignación. §7: alias en el listado de mesas y acciones nuevas en el detalle de cuenta. |
 | 2.4.1   | 2026-12-03 | Claude (analista funcional)  | §7: el alias de una mesa numerada es 01 RF-ATE-11, no RF-ATE-10. Sin cambios de significado. |
+| 2.5.0   | 2026-12-20 | Claude (analista funcional)  | Venta de growlers y préstamo de envases (01 P-26). Nueva §3.4, con la venta en el mostrador o en una cuenta, un diagrama de secuencia y el ciclo de vida de un préstamo. §7: pantallas Venta de mostrador y Growlers prestados, y reporte de growlers. |
 
 ---
 
@@ -156,6 +157,49 @@ sequenceDiagram
     S-->>M: Mesa 4 libre y sin alias
 ```
 
+### 3.4 Venta de growlers
+
+El local vende cerveza para llevar en **growlers** de 2 litros (01 P-26). Lo habitual es que el cliente traiga su envase. Si no tiene, el local le **presta** uno, gratis y sin plazo, y anota su nombre y apellido. El growler lo llena quien lo vende, en el momento.
+
+- **En el mostrador**, que es lo más común: una venta rápida solo de growlers, que se cobra en el acto y queda cerrada (01 RF-GRW-01).
+- **En la cuenta de una mesa**: el growler es un ítem más, y el cliente se lo lleva al irse (01 RF-GRW-02).
+
+En los dos casos, al confirmar, el sistema pregunta por cada growler si el envase es del cliente o prestado.
+
+```mermaid
+sequenceDiagram
+    actor C as Cliente
+    actor M as Mozo
+    participant S as Sistema
+
+    C->>M: Quiere un growler de IPA y no trajo envase
+    M->>S: Venta de mostrador: 1 growler IPA, envase prestado a "Juan Pérez"
+    M->>S: Cobra en el momento
+    S-->>M: Venta cerrada y préstamo registrado
+    M->>C: Llena el growler y se lo da
+    Note over C,S: Días después
+    C->>M: Vuelve con el envase prestado para llenarlo
+    M->>S: Registra la devolución del préstamo de "Juan Pérez"
+    M->>S: Venta de mostrador: 1 growler Honey, envase prestado a "Juan Pérez"
+    S-->>M: Préstamo nuevo; los días se cuentan desde hoy
+```
+
+**Ciclo de vida de un préstamo de envase:**
+
+```mermaid
+stateDiagram-v2
+    [*] --> Prestado: se vende un growler con envase del local
+    Prestado --> Devuelto: el cliente trae el envase
+    Prestado --> Perdido: no lo devuelve o lo devuelve roto
+    Prestado --> [*]: se anula el ítem y el cliente no se llevó el envase
+    Devuelto --> [*]
+    Perdido --> [*]
+```
+
+- **Sin canje:** si el cliente trae el envase prestado para llenarlo, es una devolución más un préstamo nuevo (01 RN-27).
+- **Pérdida:** se registra sin cobrarle nada al cliente, y el envase sale del inventario.
+- **Seguimiento:** todos los mozos ven quién tiene envases y hace cuántos días (01 RF-GRW-07).
+
 ## 4. Ciclo de vida de una cuenta
 
 ```mermaid
@@ -257,7 +301,9 @@ Lista orientativa para el diseñador. No es un diseño: indica qué necesita ver
 | Movimiento de caja | Gerente | Tipo (retiro o gasto), importe, motivo; listado de movimientos de la jornada. |
 | Arqueo | Gerente | Esperado, contado, diferencia por medio; observación. |
 | Administración | Gerente | Usuarios, carta, mesas, medios de pago, QR. |
-| Reportes | Gerente | Ventas, productos más vendidos, litros por variedad, y anulaciones, devoluciones y descuentos. En la segunda entrega: ventas por día, detalle por día e historial de rendimiento con gráficos (01 RF-REP-07 a 09). |
+| Reportes | Gerente | Ventas, productos más vendidos, litros por variedad, y anulaciones, devoluciones y descuentos. En la segunda entrega: ventas por día, detalle por día e historial de rendimiento con gráficos (01 RF-REP-07 a 09). Growlers vendidos, envases y pérdidas (01 RF-REP-10). |
+| Venta de mostrador | Mozo, Gerente | Growlers por variedad y cantidad, envase propio o prestado con el nombre y apellido del cliente, total, medios de pago y vuelto (01 RF-GRW-01). |
+| Growlers prestados | Mozo, Gerente | Préstamos sin devolver, con cliente, envases, fecha y días que pasaron; búsqueda por nombre e historial del cliente; acciones "Devuelto" y "Perdido". Estado de los envases: total, prestados y disponibles, con altas y bajas (01 RF-GRW-04 a 07). |
 | Carta QR | Cliente | Carta pública con precios, disponibilidad e identidad del local. |
 
 ## 8. Cómo se actualizan las pantallas

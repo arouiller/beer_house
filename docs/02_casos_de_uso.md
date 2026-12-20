@@ -27,6 +27,7 @@
 | 2.5.0   | 2026-12-03 | Claude (analista funcional)  | Mesas con nombre y alias (01 P-25). La mesa con nombre reemplaza a la cuenta de barra en todo el documento, salvo en el historial. CU-09: flujo de mesa con nombre, 2a con nombres y alias únicos, nuevo 3b (alias de una mesa numerada) y regla de nombre y alias temporales. CU-14 pasa a "Mover cuenta de mesa o asignar una mesa con nombre", con el nuevo 1a. |
 | 2.6.0   | 2026-12-03 | Claude (analista funcional)  | El alias de una mesa numerada es RF-ATE-11 (CU-09, observación del arquitecto). Aplica QA-40, decisión del dueño: CU-17, paso 3 de reabrir, la cuenta recupera su mesa y su nombre, o queda como mesa con nombre; nuevos alternativos 2a y 2b, que piden un nombre con una sugerencia. |
 | 2.6.1   | 2026-12-03 | Claude (analista funcional)  | CU-19 2a: el período anterior del historial sigue 01 RF-REP-09 y 04 §3 (D-9), y se muestran las fechas de los dos períodos. |
+| 2.7.0   | 2026-12-20 | Claude (analista funcional)  | Venta de growlers y préstamo de envases (01 P-26). Nuevos **CU-25 Vender growlers en el mostrador**, **CU-26 Registrar la devolución o la pérdida de un envase** y **CU-27 Gestionar el inventario de envases**. CU-04 4d (presentación growler), CU-10 5d (growler en una cuenta, con el envase), CU-13 3b (anular un growler prestado) y CU-19 (reporte de growlers). |
 
 ---
 
@@ -54,13 +55,13 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 | CU-01 | Iniciar sesión y elegir rol | Usuario | RF-ACC-01 a 03 |
 | CU-02 | Cambiar de rol activo | Usuario | RF-ACC-04 |
 | CU-03 | Gestionar usuarios | Gerente | RF-ACC-06, 07 |
-| CU-04 | Gestionar carta | Gerente | RF-CAR-01 a 05, 07 |
+| CU-04 | Gestionar carta | Gerente | RF-CAR-01 a 05, 07, 08 |
 | CU-05 | Cambiar disponibilidad de un producto | Gerente, Mozo, Cocinero | RF-CAR-06 |
 | CU-06 | Consultar carta QR | Cliente | RF-QR-01 a 05 |
 | CU-07 | Gestionar mesas y sectores | Gerente | RF-SAL-01, 04 |
 | CU-08 | Abrir jornada | Gerente | RF-CAJ-01, 02 |
 | CU-09 | Abrir cuenta | Mozo | RF-ATE-01, 02, 11 |
-| CU-10 | Cargar pedido | Mozo | RF-ATE-03 a 05, RF-COM-01 |
+| CU-10 | Cargar pedido | Mozo | RF-ATE-03 a 05, RF-COM-01, RF-GRW-02 |
 | CU-11 | Preparar comanda de cocina | Cocinero | RF-COM-02, 03, 04 |
 | CU-12 | Entregar ítems | Mozo | RF-COM-04, 05, 11, 12 |
 | CU-13 | Anular ítem | Mozo, Gerente | RF-ATE-07, RF-COM-07, RF-COB-13, 15 |
@@ -69,12 +70,15 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 | CU-16 | Registrar un pago | Gerente, Mozo | RF-COB-01 a 04, 09 a 11, 14 |
 | CU-17 | Anular o reabrir cuenta | Gerente | RF-COB-07, 08 |
 | CU-18 | Cerrar jornada con arqueo | Gerente | RF-CAJ-03 a 07 |
-| CU-19 | Consultar reportes | Gerente | RF-REP-01 a 09, RF-CAJ-08 |
+| CU-19 | Consultar reportes | Gerente | RF-REP-01 a 10, RF-CAJ-08 |
 | CU-20 | Registrar movimiento de caja | Gerente | RF-CAJ-07 |
 | CU-21 | Configurar parámetros del sistema | Gerente | RF-ACC-08, RF-ACC-11, RF-COM-10 |
 | CU-22 | Cerrar cuenta | Gerente, Mozo | RF-COB-03 a 07, 10, 14, 15 |
 | CU-23 | Anular un pago | Gerente, Mozo | RF-COB-12 |
 | CU-24 | Corregir el medio de pago | Gerente, Mozo | RF-COB-16 |
+| CU-25 | Vender growlers en el mostrador | Gerente, Mozo | RF-GRW-01 a 03 |
+| CU-26 | Registrar la devolución o la pérdida de un envase | Gerente, Mozo | RF-GRW-04, 05, 07 |
+| CU-27 | Gestionar el inventario de envases | Gerente, Mozo | RF-GRW-06 |
 
 ---
 
@@ -141,6 +145,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   - 4a. Cerveza tirada sin volumen en alguna presentación: el sistema lo rechaza.
   - 4b. Cambio de precio: aplica solo a pedidos futuros (RN-06).
   - 4c. Quitar una presentación ya guardada: se desactiva, no se borra, y puede reactivarse. Una presentación agregada y todavía no guardada se descarta (RN-15, D-5).
+  - 4d. Presentación de growler, en una cerveza tirada: el gerente la marca como **growler** (por ejemplo, "Growler", 2.000 ml). Desde ese momento se puede vender en el mostrador, y al pedirla se pregunta por el envase (RF-CAR-08, CU-25).
 - **Postcondición**: cambio de precio auditado.
 
 ### CU-05 Cambiar disponibilidad de un producto
@@ -234,6 +239,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   - 5a. Un producto pasó a no disponible mientras se armaba el borrador: el sistema lo informa, lo quita del borrador y pide confirmar de nuevo.
   - 5b. Se perdió la conexión: el sistema avisa que el pedido no se envió y conserva el borrador para reintentar (RNF-02).
   - 5c. El usuario no sabe tirar cerveza, o no puede preparar la bebida en el momento: desmarca "Ya entregado". En el paso 6, las bebidas quedan **Pendientes** en la franja "Para preparar en barra", para que las prepare otro mozo (RF-COM-12, CU-12). El usuario no hace el paso 8.
+  - 5d. El pedido tiene growlers (01 P-26): antes de confirmar, el sistema pide para cada uno si el envase es **del cliente** o **prestado**. Para los prestados pide el nombre y apellido de quien se lo lleva, y al confirmar registra un préstamo por envase (RF-GRW-02). Si el cliente trae un envase prestado para llenarlo, el usuario registra antes su devolución (CU-26).
 - **Regla operativa**: la bebida se carga **en el momento**, al servirla, no después (01 P-20).
 - **Postcondición**: ítems confirmados. La comida está visible en la cocina, y las bebidas están entregadas o en la franja "Para preparar en barra".
 
@@ -282,6 +288,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 - **Alternativos**:
   - 1b. Si el ítem tiene cantidad mayor que 1, el usuario puede anular solo una parte de la cantidad. Si tiene descuento, el sistema lo reparte entre la parte anulada y la que sigue, en proporción a la cantidad (RF-COB-10, QA-37).
   - 3a. El ítem, o la parte anulada, ya está **pagado**: antes de confirmar, el usuario elige **"Devolver en efectivo"** o **"Dejar a cuenta"** (RF-COB-13). Con la primera, el sistema registra una devolución en efectivo, que resta de la caja (RF-COB-15). Con la segunda, suma el importe al crédito de la cuenta (RF-COB-14). El importe es lo que se pagó por el ítem menos lo que ya se le acreditó por un descuento a cuenta: una pinta de $ 5.000 pagada, con $ 1.000 de descuento a cuenta, devuelve o acredita $ 4.000 (QA-36).
+  - 3b. El ítem es un growler con envase prestado: el sistema pregunta si el cliente se llevó el envase. Si no se lo llevó, el préstamo se anula; si se lo llevó, sigue Prestado (01 RN-27).
 - **Postcondición**: anulación auditada, y la devolución o el crédito, si hubo. Todo figura en el reporte de anulaciones (RF-REP-05).
 
 ### CU-14 Mover cuenta de mesa o asignar una mesa con nombre
@@ -369,7 +376,7 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
 
 - **Actor**: Gerente.
 - **Flujo principal**:
-  1. El gerente elige un reporte: Ventas, Productos más vendidos, Litros por variedad, o Anulaciones, devoluciones y descuentos (RF-REP-05). En la segunda entrega se suman: Franja horaria, con dos vistas (importes por hora de pago y cantidad de ítems por hora de pedido, RF-REP-04); Ventas por día (RF-REP-07); Detalle por día (RF-REP-08), e Historial de rendimiento (RF-REP-09).
+  1. El gerente elige un reporte: Ventas, Productos más vendidos, Litros por variedad, o Anulaciones, devoluciones y descuentos (RF-REP-05). En la segunda entrega se suman: Franja horaria, con dos vistas (importes por hora de pago y cantidad de ítems por hora de pedido, RF-REP-04); Ventas por día (RF-REP-07); Detalle por día (RF-REP-08), e Historial de rendimiento (RF-REP-09). En la versión en curso se suma Growlers (RF-REP-10).
   2. Elige la jornada o el rango de jornadas. En los reportes por día elige un día de operación o un rango de fechas, y el sistema junta las jornadas de cada día (01 RN-03).
   3. El sistema muestra el reporte con totales y, donde aplique, un gráfico.
   4. Opcionalmente, lo exporta (segunda entrega, RF-REP-06).
@@ -468,3 +475,56 @@ Los permisos de cada operación siguen la matriz aprobada en [01_requerimientos.
   - 1a. La cuenta ya está cerrada: el medio no se corrige desde aquí. Se reabre la cuenta (CU-17).
 - **Regla**: sirve aunque alguno de los ítems del pago se haya anulado o tenga descuento a cuenta, porque no toca los ítems (QA-38).
 - **Postcondición**: corrección auditada, con los medios anteriores y los nuevos; figura en el reporte de anulaciones (RF-REP-05).
+
+### CU-25 Vender growlers en el mostrador
+
+- **Actor**: Gerente o Mozo.
+- **Precondición**: jornada abierta (01 RN-28).
+- **Flujo principal**:
+  1. El usuario elige "Venta de mostrador".
+  2. Elige los growlers: variedad y cantidad. Solo aparecen las presentaciones marcadas como growler (RF-CAR-08).
+  3. Para cada growler indica el envase: **del cliente** o **prestado**. Para los prestados escribe el nombre y apellido de quien se lo lleva (RF-GRW-02).
+  4. El sistema muestra el total.
+  5. El usuario registra el pago con uno o más medios y, si es en efectivo, el monto entregado para calcular el vuelto (RF-COB-03, RF-COB-04).
+  6. Confirma. El sistema registra la venta, ya cerrada, con los growlers Entregados, y un préstamo por cada envase prestado (RF-GRW-03).
+  7. El usuario llena los growlers y se los da al cliente.
+- **Alternativos**:
+  - 1a. No hay jornada abierta: el sistema no permite vender (RN-01).
+  - 2a. El cliente quiere además algo que no es un growler: no se puede agregar a la venta de mostrador. El usuario abre una mesa con nombre (CU-09) y carga todo en esa cuenta, con el growler como un ítem más (CU-10 5d).
+  - 3a. El cliente trae un envase que le prestaron para llenarlo otra vez: el usuario registra primero su devolución (CU-26) y, en el paso 3, lo indica como prestado, lo que genera un préstamo nuevo (RN-27).
+  - 3b. No queda ningún envase disponible en el inventario: el sistema avisa y permite seguir (RF-GRW-06).
+  - 5a. La suma de los medios no es igual al total: el sistema no permite confirmar.
+  - 6a. Un growler pasó a no disponible mientras se armaba la venta: el sistema lo informa, lo quita y pide confirmar de nuevo (RN-11).
+- **Regla**: la venta no queda abierta. Para corregirla, el gerente la reabre como una cuenta cerrada (CU-17), y el sistema le pide un nombre (01 RN-28).
+- **Postcondición**: venta y préstamos auditados. La venta suma a la caja de la jornada y a los reportes, aparte de las cuentas (RF-REP-01, RF-REP-10).
+
+### CU-26 Registrar la devolución o la pérdida de un envase
+
+- **Actor**: Gerente o Mozo.
+- **Flujo principal (devolución)**:
+  1. El usuario abre "Growlers prestados". El sistema muestra los préstamos sin devolver: cliente, envases, fecha y días que pasaron, del más antiguo al más nuevo (RF-GRW-07).
+  2. Busca al cliente por nombre.
+  3. Elige el préstamo y "Devuelto". Si el cliente tiene varios envases prestados, marca solo los que devuelve.
+  4. El sistema registra la devolución con fecha, hora y quién la registró, y el envase vuelve a estar disponible.
+- **Flujo principal (pérdida)**:
+  1. Igual que los pasos 1 y 2 de la devolución.
+  2. Elige el préstamo y "Perdido", con una observación opcional (por ejemplo, "lo devolvió roto").
+  3. El sistema registra la pérdida, sin cobrarle nada al cliente, y el envase sale del inventario (RF-GRW-05, RN-27).
+- **Alternativos**:
+  - 2a. Historial de un cliente: el usuario busca un nombre y el sistema muestra sus préstamos devueltos, perdidos y sin devolver. La búsqueda no distingue mayúsculas ni acentos; como no hay registro de clientes, dos personas con el mismo nombre aparecen juntas.
+  - 3a. Otro usuario ya registró la devolución o la pérdida después de la última actualización: el sistema lo informa y muestra el estado vigente (FA-DESACT).
+  - 3b. Se registró una devolución o una pérdida por error: el usuario la deshace, y el préstamo vuelve a Prestado. Queda auditado.
+- **Regla**: la devolución puede hacerla otra persona, en cualquier jornada, y la registra cualquier mozo (01 P-26).
+- **Postcondición**: préstamo Devuelto o Perdido, auditado.
+
+### CU-27 Gestionar el inventario de envases
+
+- **Actor**: Gerente o Mozo.
+- **Flujo principal**:
+  1. El usuario abre "Envases". El sistema muestra el total de envases del local, cuántos están prestados y cuántos disponibles (RF-GRW-06).
+  2. Registra un **alta** (envases nuevos) o una **baja** (envases rotos o perdidos en el local, sin préstamo), con cantidad y motivo.
+  3. El sistema actualiza el total.
+- **Alternativos**:
+  - 2a. La baja dejaría menos envases que los prestados: el sistema avisa y permite seguir, porque los envases todavía no están identificados.
+- **Nota**: más adelante cada envase tendrá un número único. Por ahora el inventario cuenta envases, sin distinguirlos (RF-GRW-03).
+- **Postcondición**: movimiento de inventario auditado.

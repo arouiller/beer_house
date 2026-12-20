@@ -32,6 +32,7 @@
 | 2.5.1   | 2026-12-03 | Claude (analista funcional)  | Observación del arquitecto: el alias de una mesa numerada se había numerado RF-ATE-10, que ya era "pidió la cuenta". Pasa a ser **RF-ATE-11**, y va después de RF-ATE-10 (P-25). Sin cambios de significado. |
 | 2.6.0   | 2026-12-03 | Claude (analista funcional)  | Aplica QA-40, decisión del dueño: al reabrir una cuenta que queda sin mesa y sin nombre, o cuyo nombre o alias ya está en uso, el sistema pide un nombre con una sugerencia (RN-26). |
 | 2.6.1   | 2026-12-03 | Claude (analista funcional)  | Aplica las consultas del diseñador en la entrega de prototipos 4. RF-REP-09 (d): D-9, decisión del dueño, el período anterior de "este mes" y "este año" es el mismo tramo del mes o del año anterior; D-10, el ticket promedio por día de la semana es ventas ÷ cuentas. Aclaraciones; el cálculo está en 04 §3. |
+| 2.7.0   | 2026-12-20 | Claude (analista funcional)  | Pedido del dueño para la versión en curso (P-26): **venta de growlers** y préstamo de envases. Nuevo módulo `GRW` (§3.1, nueva §5.10, RF-GRW-01 a 07), RF-CAR-08 (presentación growler), RF-REP-10 (reporte de growlers) y RF-REP-01 (ventas de mostrador aparte). Nuevas RN-27 (growlers y préstamos) y RN-28 (venta de mostrador). §2, §3.2 (excepción al take away; los préstamos guardan solo el nombre), matriz de §4.3, RNF-10, glosario. |
 
 ---
 
@@ -62,6 +63,7 @@ Reemplazar el cuaderno por un sistema de gestión web que permita:
 4. Controlar la caja de cada noche, con apertura, cierre y arqueo.
 5. Ofrecer a los clientes la carta mediante un código QR.
 6. Dar al gerente reportes de ventas, productos más vendidos y litros vendidos por variedad, por jornada y por día, y el historial de rendimiento del negocio.
+7. Vender growlers fuera de las mesas y saber quién tiene los envases que presta el local, y desde cuándo (P-26).
 
 ## 3. Alcance
 
@@ -80,6 +82,7 @@ Todo lo incluido forma parte de la primera versión (Q-03).
 | Cobro (`COB`) | Pagos por ítem a lo largo de la noche, crédito de la cuenta, devoluciones y cierre de la cuenta. |
 | Caja y jornada (`CAJ`) | Apertura y cierre de la jornada, arqueo. |
 | Reportes (`REP`) | Ventas, productos más vendidos, litros por variedad, anulaciones y descuentos. Ventas y detalle por día, e historial de rendimiento con gráficos (segunda entrega). |
+| Growlers (`GRW`) | Venta de growlers en el mostrador, préstamo de envases del local con su seguimiento, devoluciones, pérdidas e inventario de envases (P-26). |
 
 ### 3.2 Fuera de alcance
 
@@ -88,8 +91,8 @@ Todo lo incluido forma parte de la primera versión (Q-03).
 | Stock de barriles, insumos y productos | Q-02, Q-23 |
 | Compras y proveedores | Q-02, Q-24 |
 | Reservas | Q-02, Q-21 |
-| Take away y delivery | Q-02, Q-20 |
-| Registro de clientes y fidelización | Q-02, Q-22 |
+| Take away y delivery, salvo la venta de growlers (§5.10) | Q-02, Q-20, P-26 |
+| Registro de clientes y fidelización. Los préstamos de growlers guardan solo el nombre y apellido de quien se lleva el envase, sin un registro de clientes (P-26). | Q-02, Q-22 |
 | Control de personal, horarios y asistencia | Q-02, Q-26 |
 | Facturación electrónica y comprobantes fiscales | Q-18 |
 | Impresión de tickets o comandas | Q-14 |
@@ -155,6 +158,9 @@ Matriz **aprobada** por el dueño (Q-11, P-01) y actualizada en la versión 2.0.
 | Registrar movimientos de caja (retiros y gastos) | ✔ | | |
 | Configurar parámetros del sistema (tiempo de inactividad, intervalo de actualización automática) | ✔ | | |
 | Consultar reportes | ✔ | | |
+| Vender growlers en el mostrador (P-26) | ✔ | ✔ | |
+| Prestar un envase, registrar su devolución o su pérdida, y ver los préstamos (P-26) | ✔ | ✔ | |
+| Registrar altas y bajas en el inventario de envases (P-26) | ✔ | ✔ | |
 
 ## 5. Requerimientos funcionales
 
@@ -189,6 +195,7 @@ Los requerimientos que en versiones anteriores eran deseables (**D**) entran tod
 | RF-CAR-05 | Las variedades de cerveza, sus medidas y sus volúmenes deben poder ser modificados por el **Gerente** en cualquier momento, sin intervención técnica, ya que están en etapa de prueba (Q-06, Q-07, P-08). | M |
 | RF-CAR-06 | Los roles habilitados (ver matriz) deben poder marcar un producto o una presentación como **no disponible** temporalmente (por ejemplo, se terminó un barril). Un producto no disponible no puede pedirse y se muestra como tal en la carta QR. **Sigue no disponible hasta que alguien lo vuelve a habilitar**: no se reinicia solo al abrir una jornada (D-3, decisión del dueño). | M |
 | RF-CAR-07 | Un cambio de precio aplica solo a los ítems que se pidan desde ese momento; los ítems ya cargados conservan el precio con que se pidieron (RN-06). | M |
+| RF-CAR-08 | El gerente debe poder marcar una presentación de cerveza tirada como **growler** (hoy, "Growler" de 2 litros en cada variedad, ya cargada en la carta). Tiene precio y volumen como cualquier presentación. El precio es el mismo si el envase es del cliente o prestado. La marca define qué se puede vender en el mostrador (RF-GRW-01) y en qué ítems se pregunta por el envase (RF-GRW-02) (P-26). | M |
 
 ### 5.3 Carta pública por QR (`QR`)
 
@@ -290,7 +297,7 @@ Todos los reportes se calculan sobre **cuentas cerradas** y **excluyen los ítem
 
 | ID | Requerimiento | Prioridad |
 |----|---------------|:---------:|
-| RF-REP-01 | **Ventas**: total vendido, cantidad de cuentas cerradas, ticket promedio por cuenta cerrada, desglose por medio de pago y por jornada. El crédito de la cuenta no figura como medio de pago, y las devoluciones restan del efectivo. | M |
+| RF-REP-01 | **Ventas**: total vendido, cantidad de cuentas cerradas, ticket promedio por cuenta cerrada, desglose por medio de pago y por jornada. El crédito de la cuenta no figura como medio de pago, y las devoluciones restan del efectivo. Las **ventas de mostrador** de growlers (RF-GRW-01) suman al total vendido y a los medios de pago, y se muestran también aparte, con su cantidad y su importe. No cuentan como cuentas cerradas ni entran en el ticket promedio, para no mezclar una venta para llevar con el consumo de una mesa (P-26). | M |
 | RF-REP-02 | **Productos más vendidos**: ranking por cantidad y por importe, filtrable por categoría. | M |
 | RF-REP-03 | **Litros por variedad**: litros vendidos de cada cerveza tirada, calculados como cantidad × volumen de la presentación; también desglosados por presentación. | M |
 | RF-REP-04 | **Ventas por franja horaria** dentro de la jornada, por hora, con dos vistas: (a) importes cobrados según la **hora de cada pago**, coherente con RN-03; (b) cantidad de ítems según la **hora de confirmación del pedido**, para ver la carga de trabajo de barra y cocina (QA-14). | E2 |
@@ -299,6 +306,21 @@ Todos los reportes se calculan sobre **cuentas cerradas** y **excluyen los ítem
 | RF-REP-07 | **Ventas por día**: para cada día de operación de un rango de fechas, juntando todas sus jornadas (RN-03), las mismas medidas que RF-REP-01: ventas netas, cantidad de cuentas cerradas, ticket promedio, total de descuentos y desglose por medio de pago. Muestra también cuántas jornadas agrupa cada día, con su hora de apertura y de cierre. Al pie, el total del rango (P-24). | E2 |
 | RF-REP-08 | **Detalle por día**: para un día de operación, juntando todas sus jornadas (RN-03), la **cantidad vendida de cada producto y presentación** (por ejemplo, IPA Pinta: 40; IPA 1/2 pinta: 12), agrupada por categoría, con su importe bruto como en RF-REP-02 y, en la cerveza tirada, sus litros como en RF-REP-03. Los ítems con descuento del 100 % cuentan en la cantidad. Muestra subtotales por categoría, el total del día, el total de descuentos y las ventas netas del día, que coinciden con RF-REP-07 (P-24). | E2 |
 | RF-REP-09 | **Historial de rendimiento**, con gráficos (P-24): (a) **agrupación** por día de operación, por semana (de lunes a domingo) o por mes; (b) **rango** con atajos (últimos 7 días, últimos 30 días, este mes, mes anterior, este año) o con fechas desde y hasta libres; (c) **medidas**: ventas netas, cantidad de cuentas cerradas, ticket promedio y litros de cerveza tirada, calculados como en RF-REP-01 y RF-REP-03; (d) **gráficos**: **evolución** de cada medida en el rango, en barras o línea; **comparación con el período anterior**, con la diferencia en porcentaje y las fechas de los dos períodos: "este mes" y "este año" se comparan con el mismo tramo del mes o del año anterior, "mes anterior" con el mes completo anterior, y los demás rangos con los días inmediatamente anteriores del mismo largo (04 §3, D-9, decisión del dueño), y **promedio por día de la semana** (cuánto se vende en promedio un jueves, un viernes y un sábado del rango; el ticket promedio, como ventas ÷ cuentas de esos días, D-10). Los días sin jornada no se muestran en la agrupación por día ni cuentan en los promedios. Cada gráfico lleva también los valores en una tabla. | E2 |
+| RF-REP-10 | **Growlers**: en un rango de jornadas, cantidad, importe y litros de growlers vendidos, por variedad, separando los de envase propio y los de envase prestado, y los vendidos en el mostrador y en las cuentas de mesa. Incluye el estado de los envases (RF-GRW-06) y la lista de envases perdidos en el rango, con cliente, fecha y quién registró la pérdida (P-26). | M |
+
+### 5.10 Growlers (`GRW`)
+
+El local vende cerveza en **growlers**, envases de 2 litros, para llevar. Lo habitual es que el cliente traiga su envase; si no tiene, el local le **presta** uno, gratis, sin depósito ni plazo de devolución. La venta suele hacerse **en el mostrador**, por fuera de las mesas, aunque a veces se suma a la cuenta de una mesa (P-26).
+
+| ID | Requerimiento | Prioridad |
+|----|---------------|-----------|
+| RF-GRW-01 | El Gerente o el Mozo debe poder registrar una **venta de mostrador**: una venta de growlers sin mesa ni nombre, con la jornada abierta (RN-01). Elige uno o más growlers (presentaciones marcadas como growler, RF-CAR-08), con su variedad y cantidad, e indica el **envase** de cada uno (RF-GRW-02). El cliente paga **en el momento**, con uno o más medios (RF-COB-03, RF-COB-04), y la venta queda cerrada: no deja ninguna cuenta abierta. Los growlers quedan Entregados, porque los llena quien los vende. Solo admite growlers; si el cliente también consume otra cosa, se abre una mesa con nombre (RN-28). | M |
+| RF-GRW-02 | Al confirmar un growler, en el mostrador o en la cuenta de una mesa (RF-ATE-04), el sistema pide para cada unidad si el envase es **del cliente** o **prestado** por el local. Si es prestado, pide el **nombre y apellido** de quien se lo lleva y registra un **préstamo** por cada envase (RF-GRW-03). Lo cargado en la cuenta de una mesa es un ítem más de esa cuenta. | M |
+| RF-GRW-03 | Cada **préstamo** registra: nombre y apellido del cliente, fecha y hora, quién lo prestó, la venta o el ítem del que salió, y su estado: **Prestado**, **Devuelto** o **Perdido**. Los datos del cliente se cargan en cada préstamo; no hay un registro de clientes. Por ahora los envases no están identificados: el sistema sabe cuántos tiene cada cliente, no cuáles. Más adelante cada envase tendrá un número único (P-26). | M |
+| RF-GRW-04 | El Gerente o el Mozo debe poder registrar la **devolución** de un envase prestado, en cualquier jornada y aunque lo traiga otra persona: busca el préstamo por el nombre del cliente y lo marca como Devuelto, con fecha, hora y quién la registró. Si el cliente trae el envase prestado para llenarlo otra vez, se registra la devolución y la venta del llenado con un **préstamo nuevo** (RN-27). | M |
+| RF-GRW-05 | El Gerente o el Mozo debe poder registrar la **pérdida** de un envase prestado (no lo devolvió, o lo devolvió roto), con una observación opcional. El préstamo queda Perdido y el envase sale del inventario. No se le cobra nada al cliente (RN-27). | M |
+| RF-GRW-06 | El sistema debe mostrar el **estado de los envases** del local: total, prestados y disponibles (04 §3). El Gerente o el Mozo debe poder registrar **altas** (envases nuevos) y **bajas** (envases rotos o perdidos en el local), con cantidad y motivo. Si se presta un envase cuando no queda ninguno disponible, el sistema avisa y permite seguir, porque los envases todavía no están identificados y el inventario puede tener diferencias. | M |
+| RF-GRW-07 | El sistema debe mostrar a todos los mozos y al gerente la lista de **préstamos sin devolver**: cliente, cantidad de envases, fecha del préstamo, **días que pasaron** y quién lo prestó, del más antiguo al más nuevo, con búsqueda por nombre. También el **historial de un cliente**, buscado por nombre: sus préstamos devueltos, perdidos y sin devolver. Como no hay registro de clientes, la búsqueda compara el nombre escrito, sin distinguir mayúsculas ni acentos. | M |
 
 ## 6. Requerimientos no funcionales
 
@@ -313,7 +335,7 @@ Todos los reportes se calculan sobre **cuentas cerradas** y **excluyen los ítem
 | RNF-07 | Concurrencia | Debe soportar sin degradación **hasta 6 dispositivos internos en paralelo**, el máximo confirmado por el dueño (QA-03), y 60 visitantes simultáneos de la carta QR. El máximo de clientes en el local es de unos **53**: 12 mesas × 4 personas + 5 banquetas de barra. No hay noches especiales con más gente (QA-03). |
 | RNF-08 | Consistencia | Como las pantallas pueden estar desactualizadas, el servidor debe validar el estado vigente en cada operación. Dos usuarios no pueden abrir a la vez una cuenta sobre la misma mesa, ni pagar dos veces el mismo ítem, ni cerrar dos veces la misma cuenta, ni entregar dos veces la misma bebida de la franja, ni cambiar el estado de un ítem anulado. |
 | RNF-09 | Seguridad | Acceso por HTTPS. Se ingresa con un **PIN de solo números, de al menos 4**, para todos los usuarios, también el Gerente; quien quiera puede usar más. Reemplaza a la contraseña de al menos 8 caracteres (QA-13) por pedido del dueño, que aceptó el riesgo de un PIN corto (P-23). Ese riesgo lo acotan el **bloqueo** por intentos fallidos seguidos (RN-25) y el límite de intentos por usuario y por dispositivo (05 §8). PIN almacenados con hash seguro. Los permisos se validan en el servidor. La carta QR no expone datos internos. |
-| RNF-10 | Auditoría | Se registra usuario, rol activo, fecha y hora de **toda operación que modifica datos** (QA-15), además del inicio y cierre de sesión y el cambio de rol. Incluye, entre otras: anulaciones, pagos y su anulación, correcciones de medio de pago, devoluciones, créditos de la cuenta, cierres de cuenta, descuentos de cortesía, movimientos de caja, reapertura de cuentas, apertura y cierre de jornada, cambios de usuarios, cambios en la carta (precios, productos, presentaciones, categorías), cambios de disponibilidad, cambios en mesas, sectores y medios de pago, cambios de nombre de mesas con nombre y de alias, mesas con nombre asignadas a una mesa numerada, cuentas movidas de mesa y avisos de anulación descartados. |
+| RNF-10 | Auditoría | Se registra usuario, rol activo, fecha y hora de **toda operación que modifica datos** (QA-15), además del inicio y cierre de sesión y el cambio de rol. Incluye, entre otras: anulaciones, pagos y su anulación, correcciones de medio de pago, devoluciones, créditos de la cuenta, cierres de cuenta, descuentos de cortesía, movimientos de caja, reapertura de cuentas, apertura y cierre de jornada, cambios de usuarios, cambios en la carta (precios, productos, presentaciones, categorías), cambios de disponibilidad, cambios en mesas, sectores y medios de pago, cambios de nombre de mesas con nombre y de alias, mesas con nombre asignadas a una mesa numerada, cuentas movidas de mesa, avisos de anulación descartados, ventas de mostrador, y préstamos, devoluciones, pérdidas y movimientos del inventario de envases de growler. |
 | RNF-11 | Disponibilidad | Disponible durante el horario operativo (jueves a sábado, 19:30 a 02:00). Las tareas de mantenimiento se hacen fuera de ese horario. |
 | RNF-12 | Respaldo | Copia de seguridad automática diaria de la base de datos, con retención de **7 días**, la del plan de hosting (QA-02). Además, **una vez por mes el gerente descarga una copia de la base** desde el panel del hosting y la guarda fuera del hosting (QA-02). Así se cubren los errores que se descubren después de los 7 días. |
 | RNF-13 | Localización | Idioma español (Argentina). Zona horaria `America/Argentina/Buenos_Aires`. Moneda pesos argentinos (ARS), con separador de miles `.` y decimal `,`. Los importes se manejan con precisión de centavos (QA-08). |
@@ -352,6 +374,8 @@ Todos los reportes se calculan sobre **cuentas cerradas** y **excluyen los ítem
 | RN-24 | Una cuenta con **dinero cobrado sin devolver** (pagos vigentes menos devoluciones) no puede anularse. Antes hay que anular sus pagos (RF-COB-12), anular sus ítems con devolución en efectivo (RF-COB-13) o cerrarla (P-22). |
 | RN-25 | Después de **10 intentos fallidos seguidos** de ingreso, el usuario queda **bloqueado**: mientras dura el bloqueo no entra ni con el PIN correcto. Un usuario sin el rol Gerente queda bloqueado hasta que el gerente le restablece el PIN (RF-ACC-07). Un usuario con el rol **Gerente** queda bloqueado **30 minutos** y después puede volver a intentar, para que el único gerente no quede afuera sin nadie que lo desbloquee (DV-13, opción A). Un ingreso correcto vuelve a cero la cuenta de intentos fallidos. La pantalla de ingreso avisa del bloqueo sin revelar si el PIN era correcto. El bloqueo y el desbloqueo quedan auditados (P-23). |
 | RN-26 | El **nombre** de una mesa con nombre y el **alias** de una mesa numerada son de la **cuenta**, no de la mesa, y son una ayuda temporal para que el mozo identifique a los clientes. No se repiten entre las cuentas abiertas: un nombre o alias igual al de otra cuenta abierta, sin distinguir mayúsculas, se rechaza. Una mesa con nombre solo se asigna a una mesa numerada **libre** (RN-02), y conserva su nombre como alias. Al **cerrar o anular** la cuenta, el nombre o alias deja de mostrarse en los listados y en la mesa, que queda libre y sin alias. Solo sigue identificando los ítems sin entregar de esa cuenta en la comanda de cocina y en la franja "Para entregar" (RN-10), y queda en el historial de la cuenta y en la auditoría (RNF-10). Si la cuenta se reabre (RF-COB-08), recupera su nombre o alias (P-25). Si al reabrirla queda sin mesa, porque la mesa tiene otra cuenta abierta, pasa a ser una mesa con nombre. Si en ese caso no tiene nombre, o si su nombre o alias ya lo usa otra cuenta abierta, el sistema pide uno antes de reabrir y sugiere uno que el gerente puede cambiar, como "Mesa 4 (reabierta)" o "Grupo de Ana (2)" (QA-40, decisión del dueño). |
+| RN-27 | **Growlers** (P-26). Hay un solo tamaño, de 2 litros, y cada llenado es de una sola variedad. El precio no cambia si el envase es del cliente o prestado. El local **no vende envases**: solo los presta, **gratis**, sin depósito, sin plazo y sin límite por cliente, aunque tenga otros préstamos sin devolver. Cada envase prestado es un préstamo. **No hay canje**: si el cliente trae el envase prestado para llenarlo, se registra su devolución y un préstamo nuevo, y los días se cuentan desde ese nuevo préstamo. Un envase perdido o roto se registra como pérdida, sin cobrarle nada al cliente. Si se anula el ítem de un growler con envase prestado, el sistema pregunta si el cliente se llevó el envase: si no se lo llevó, el préstamo se anula; si se lo llevó, sigue Prestado. |
+| RN-28 | La **venta de mostrador** solo admite growlers, requiere la jornada abierta y se paga en el acto: se confirma y se cierra en una sola operación, y no queda abierta. Pertenece a la jornada en que se hizo (RN-03). Para corregirla, el gerente la reabre como cualquier cuenta cerrada (RF-COB-08); al no tener mesa ni nombre, el sistema le pide un nombre (RN-26) (P-26). |
 
 ## 8. Supuestos adoptados
 
@@ -401,6 +425,7 @@ Estos supuestos se adoptaron para completar la especificación. Si alguno no es 
 | P-23 | Pedido del dueño al desarrollador durante la 2.0.0, ya en testing: se ingresa con **PIN de solo números, de al menos 4**, para todos, también el Gerente, con **bloqueo** a los 10 intentos fallidos seguidos. Quien tiene el rol Gerente espera 30 minutos en lugar de quedar bloqueado hasta que lo desbloqueen (DV-13, opción A). El dueño aceptó el riesgo de un PIN corto. RN-20 queda sin efecto (RNF-09, RF-ACC-07, RF-ACC-09, RN-25). | 2.3.0 |
 | P-24 | Pedido del dueño para la segunda entrega: **reportes por día**, que juntan las jornadas de un mismo día (las de una caja cerrada por error y vuelta a abrir, o las de distintos turnos), y un **historial de rendimiento** con gráficos. El día de una jornada es la fecha en que se abrió, o el día anterior si se abrió antes de las 06:00. El detalle por día muestra la cantidad vendida de cada producto y presentación. El historial se agrupa por día, semana o mes, con evolución, comparación con el período anterior y promedio por día de la semana; las demás opciones quedan para más adelante (RN-03, RF-REP-07 a 09). | 2.4.0 |
 | P-25 | Pedido del dueño para la versión en curso (2.0.0): **mesas con nombre**, que reemplazan a las cuentas de barra y sirven también para los grupos que todavía no tienen mesa. Tienen toda la operatoria de una mesa numerada, incluido el cierre, y pueden asignarse a una mesa numerada **libre**, que muestra su número y el nombre como alias. Los mozos pueden poner o cambiar el **alias** de una mesa numerada. El nombre y el alias son temporales y desaparecen al cerrar la cuenta (RF-ATE-02, RF-ATE-08, RF-ATE-11, RN-26). | 2.5.0 |
+| P-26 | Pedido del dueño para la versión en curso (2.0.0): **venta de growlers** y seguimiento de los **envases prestados**. Growler único de 2 litros, ya cargado en la carta, al mismo precio con envase propio o prestado. Venta de mostrador solo de growlers, pagada en el momento y solo con la jornada abierta; también se puede cargar en la cuenta de una mesa. Préstamo gratis, sin depósito, plazo ni límite, con nombre y apellido del cliente en cada préstamo, sin registro de clientes. Sin canje: llenar un envase prestado es devolución más préstamo nuevo. Las pérdidas se registran sin cobro. Inventario de envases, todavía sin identificarlos uno por uno. Todo lo hacen el Mozo y el Gerente (§5.10, RF-CAR-08, RF-REP-10, RN-27, RN-28). | 2.7.0 |
 
 ## 10. Glosario
 
@@ -412,6 +437,9 @@ Estos supuestos se adoptaron para completar la especificación. Si alguno no es 
 | Cuenta de mesa | Cuenta asociada a una mesa del salón. |
 | Mesa con nombre | Cuenta sin mesa del salón, identificada por un nombre que elige el mozo: un cliente de la barra o un grupo que todavía no tiene mesa. Se opera igual que una mesa numerada y puede asignarse a una mesa numerada libre. Reemplaza a la "cuenta de barra" de versiones anteriores (P-25). |
 | Alias | Nombre temporal que el mozo le pone a la cuenta abierta de una mesa numerada, o que conserva una mesa con nombre al asignarse a una mesa numerada. Desaparece al cerrar o anular la cuenta (RN-26). |
+| Growler | Envase de 2 litros en el que el local vende cerveza tirada para llevar. Es una presentación de cada cerveza tirada (RF-CAR-08). |
+| Venta de mostrador | Venta de growlers sin mesa ni nombre, que se cobra en el momento y queda cerrada (RF-GRW-01, RN-28). |
+| Préstamo de envase | Registro de un growler del local que se lleva un cliente que no trajo el suyo, con su nombre y apellido. Está Prestado hasta que se registra su devolución o su pérdida (RF-GRW-03). |
 | Pedido | Conjunto de ítems que se confirma de una vez en una cuenta. Una cuenta puede tener varios pedidos (rondas). |
 | Ítem | Línea de un pedido: producto, presentación, cantidad, precio congelado, observación, estado y si está pagado. |
 | Ya entregado | Opción al confirmar un pedido con bebidas, marcada por defecto: las bebidas quedan Entregadas porque las sirve en el momento quien las cargó. |

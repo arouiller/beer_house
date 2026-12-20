@@ -53,6 +53,8 @@
 | 1.2.38  | 2026-12-03 | Claude (analista funcional)  | Actualiza las versiones vigentes tras renumerar el alias como RF-ATE-11 y aplicar QA-40 (01 2.6.0, 02 2.6.0, 03 2.4.1). |
 | 1.2.39  | 2026-12-03 | Claude (analista funcional)  | Actualiza las versiones vigentes tras aplicar D-9 y D-10 de la entrega de prototipos 4 (01 2.6.1, 02 2.6.1, 04 2.5.0). |
 | 1.2.40  | 2026-12-03 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (2.5.1) tras aplicar QA-40 y la renumeración de RF-ATE-11. |
+| 1.2.41  | 2026-12-20 | Claude (analista funcional)  | Actualiza las versiones vigentes tras agregar la venta de growlers y el préstamo de envases, P-26 (01 2.7.0, 02 2.7.0, 03 2.5.0, 04 2.6.0). Agrega el módulo `GRW` a la lista de módulos. |
+| 1.2.42  | 2026-12-20 | Claude (arquitecto de software) | Actualiza la versión vigente de 05 (2.6.0) tras aplicar la venta de growlers y el préstamo de envases (P-26). |
 
 ---
 
@@ -97,12 +99,12 @@ La fila más reciente va al final de la tabla. Cada documento versiona por separ
 
 | Documento | Versión vigente |
 |-----------|-----------------|
-| 00 Índice | 1.2.40 |
-| 01 Requerimientos | 2.6.1 |
-| 02 Casos de uso | 2.6.1 |
-| 03 Flujos operativos | 2.4.1 |
-| 04 Modelo conceptual | 2.5.0 |
-| 05 Arquitectura | 2.5.1 |
+| 00 Índice | 1.2.42 |
+| 01 Requerimientos | 2.7.0 |
+| 02 Casos de uso | 2.7.0 |
+| 03 Flujos operativos | 2.5.0 |
+| 04 Modelo conceptual | 2.6.0 |
+| 05 Arquitectura | 2.6.0 |
 | 06 Procedimientos en el hosting | 1.7.0 |
 
 ## 4. Convención de identificadores
@@ -124,4 +126,4 @@ La fila más reciente va al final de la tabla. Cada documento versiona por separ
 
 Prioridades de los requerimientos funcionales: `M` primera entrega · `E2` segunda entrega.
 
-Módulos: `ACC` acceso y usuarios · `CAR` carta · `QR` carta pública · `SAL` salón (mesas y barra) · `ATE` atención y cuentas · `COM` comandas · `COB` cobro · `CAJ` caja y jornada · `REP` reportes.
+Módulos: `ACC` acceso y usuarios · `CAR` carta · `QR` carta pública · `SAL` salón (mesas y barra) · `ATE` atención y cuentas · `COM` comandas · `COB` cobro · `CAJ` caja y jornada · `REP` reportes · `GRW` growlers.
