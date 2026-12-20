@@ -240,6 +240,13 @@ export async function reabrirCuenta(db: Db, autor: AutorRol, cuentaId: number, d
     }
     // QA-40 (02 CU-17 2a y 2b): sin mesa y sin nombre, o con un nombre que ya usa otra cuenta abierta, se pide uno, con una sugerencia.
     const nombre = limpiarNombre(datos.nombre) ?? c.nombre_amistoso;
+    if (mesaId === null && nombre === null && c.de_mostrador === 1) {
+      // RN-28: una venta de mostrador reabierta queda como mesa con nombre, con la marca de mostrador.
+      throw new ErrorNegocio(409, 'NOMBRE_REQUERIDO', 'Es una venta de mostrador: para reabrirla, elegí un nombre. Queda como mesa con nombre.', {
+        campo: 'nombre',
+        sugerencia: await sugerirNombre(trx, 'Venta de mostrador (reabierta)'),
+      });
+    }
     if (mesaId === null && nombre === null) {
       // Sin nombre y sin mesa solo puede quedar una cuenta que tenía mesa (el CHECK de 0006 exige una de las dos).
       const mesa = await trx.selectFrom('mesa').select('nombre').where('id', '=', c.mesa_id!).executeTakeFirstOrThrow();

@@ -8,6 +8,7 @@ import type { ErrorApi, RespuestaAmbiente } from '../../shared/api.js';
 import { rutasCartaQr } from '../carta/routes.js';
 import { rutasCarta } from '../modules/car/routes.js';
 import { rutasOperacion } from '../modules/ate/routes.js';
+import { rutasGrowlers } from '../modules/grw/routes.js';
 import type { Config } from '../config.js';
 import type { Db } from '../db/conexion.js';
 import { rutasDiagnostico } from '../diagnostico/routes.js';
@@ -90,6 +91,7 @@ export function crearApp({ config, db, build, arranqueEn, carpetaWeb }: Opciones
   app.use(rutasVaciar(db, config.ambiente));
   app.use(rutasQr(config.publicBaseUrl));
   app.use(rutasOperacion(db));
+  app.use(rutasGrowlers(db));
 
   app.use('/api', (_req, res) => {
     const cuerpo: ErrorApi = { codigo: 'NO_ENCONTRADO', mensaje: 'La ruta de la API no existe.' };

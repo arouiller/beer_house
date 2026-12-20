@@ -99,12 +99,14 @@ export async function panelJornada(db: Db): Promise<PanelJornada> {
     .selectFrom('cuenta')
     .leftJoin('mesa', 'mesa.id', 'cuenta.mesa_id')
     .innerJoin('usuario', 'usuario.id', 'cuenta.cerrada_por')
-    .select(['cuenta.id', 'cuenta.nombre_amistoso', 'cuenta.cerrada_en', 'mesa.nombre as mesa', 'usuario.nombre as cerradaPor'])
+    .select(['cuenta.id', 'cuenta.nombre_amistoso', 'cuenta.cerrada_en', 'cuenta.de_mostrador', 'mesa.nombre as mesa', 'usuario.nombre as cerradaPor'])
     .where('cuenta.jornada_id', '=', jornadaId)
     .where('cuenta.estado', '=', 'CERRADA')
     .orderBy('cuenta.cerrada_en', 'desc')
     .execute();
   const filasCerradas = await filasDeCuentas(db, cerradas.map((c) => c.id));
+  // Las ventas de mostrador suman a lo cobrado, pero no son cuentas cerradas (RF-REP-01, 04 §3).
+  const mostrador = cerradas.filter((c) => c.de_mostrador === 1);
 
   const abiertas = await db
     .selectFrom('cuenta')
@@ -125,13 +127,15 @@ export async function panelJornada(db: Db): Promise<PanelJornada> {
       efectivoEsperadoCentavos: caja.efectivoEsperado,
       cobradoPorMedio: caja.medios.map((m) => ({ medioPagoId: m.id, nombre: m.nombre, totalCentavos: m.cobrado })),
       devueltoCentavos: caja.devoluciones,
-      cuentasCerradas: cerradas.length,
+      cuentasCerradas: cerradas.length - mostrador.length,
+      ventasMostrador: { cantidad: mostrador.length, totalCentavos: mostrador.reduce((s, c) => s + filasCerradas.get(c.id)!.dinero.consumidoCentavos, 0) },
       cerradas: cerradas.map((c) => ({
         id: c.id,
         titulo: tituloCuentaCaja(c),
         cerradaEn: c.cerrada_en!.toISOString(),
         cerradaPor: c.cerradaPor,
         consumidoCentavos: filasCerradas.get(c.id)!.dinero.consumidoCentavos,
+        deMostrador: c.de_mostrador === 1,
       })),
       cuentasAbiertas: abiertas.map((c) => ({
         id: c.id,
@@ -190,7 +194,8 @@ async function cajaDeJornada(db: Db | Trx, jornadaId: number, inicial: number) {
 /** Como `tituloCuenta` de la atención (RF-ATE-11), que no se importa para no cruzar los módulos. */
 function tituloCuentaCaja(c: { mesa: string | null; nombre_amistoso: string | null }): string {
   if (c.mesa) return c.nombre_amistoso ? `Mesa ${c.mesa} · ${c.nombre_amistoso}` : `Mesa ${c.mesa}`;
-  return c.nombre_amistoso ?? 'Sin nombre';
+  // Sin mesa ni nombre solo puede estar una venta de mostrador (0007).
+  return c.nombre_amistoso ?? 'Venta de mostrador';
 }
 
 async function movimientosDe(db: Db, jornadaId: number): Promise<MovimientoCaja[]> {

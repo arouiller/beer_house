@@ -41,13 +41,13 @@ async function verificarCredito(trx: Trx, cuentaId: number): Promise<FilasDeCuen
   return f;
 }
 
-type MedioValidado = { tipo: 'MEDIO' | 'CREDITO'; medio_pago_id: number | null; nombre: string; importe_centavos: number; recibido_centavos: number | null };
+export type MedioValidado = { tipo: 'MEDIO' | 'CREDITO'; medio_pago_id: number | null; nombre: string; importe_centavos: number; recibido_centavos: number | null };
 
 /**
  * Los medios de un pago (RF-COB-02 a 04): suman el importe, cada uno una
  * vez, el crédito no supera el disponible y lo recibido va solo en efectivo.
  */
-async function validarMedios(trx: Trx, medios: MedioEnviado[], importe: number, creditoDisponible: number): Promise<{ filas: MedioValidado[]; vuelto: number }> {
+export async function validarMedios(trx: Trx, medios: MedioEnviado[], importe: number, creditoDisponible: number): Promise<{ filas: MedioValidado[]; vuelto: number }> {
   const activos = await trx.selectFrom('medio_pago').select(['id', 'nombre', 'es_efectivo']).where('activo', '=', 1).execute();
   const vistos = new Set<number>();
   const filas: MedioValidado[] = [];
@@ -79,7 +79,7 @@ async function validarMedios(trx: Trx, medios: MedioEnviado[], importe: number, 
   return { filas, vuelto: filas.reduce((s, m) => s + (m.recibido_centavos != null ? m.recibido_centavos - m.importe_centavos : 0), 0) };
 }
 
-async function insertarMedios(trx: Trx, pagoId: number, filas: MedioValidado[]): Promise<void> {
+export async function insertarMedios(trx: Trx, pagoId: number, filas: MedioValidado[]): Promise<void> {
   if (filas.length === 0) return;
   await trx
     .insertInto('pago_medio')

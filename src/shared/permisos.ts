@@ -58,6 +58,10 @@ export const PERMISOS = {
   MOVIMIENTO_CAJA: [G],
   CONFIGURAR_SISTEMA: [G],
   VER_REPORTES: [G],
+  /** Growlers (P-26, 01 §4.3): venta de mostrador, préstamos e inventario de envases. */
+  VENDER_MOSTRADOR: [G, M],
+  GESTIONAR_PRESTAMOS: [G, M],
+  GESTIONAR_ENVASES: [G, M],
 } as const satisfies Record<string, readonly Rol[]>;
 
 export type Operacion = keyof typeof PERMISOS;

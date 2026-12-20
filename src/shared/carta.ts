@@ -43,6 +43,8 @@ export const esquemaPresentacion = z.object({
   precioCentavos: z.number().int('Precio no válido.').positive('El precio tiene que ser mayor que cero.').max(99_999_999_99, 'Precio no válido.'),
   volumenMl: z.number().int().positive('El volumen tiene que ser mayor que cero.').max(10_000, 'Volumen no válido.').nullable(),
   activa: z.boolean(),
+  /** RF-CAR-08: growler, solo en cerveza tirada. Ausente al editar: queda como estaba. */
+  esGrowler: z.boolean().optional(),
 });
 
 export const esquemaProducto = z
@@ -76,6 +78,10 @@ export const esquemaProducto = z
       if (p.esTirada && !x.volumenMl) {
         ctx.addIssue({ code: 'custom', path: ['presentaciones', i, 'volumenMl'], message: 'Falta el volumen en ml: es cerveza tirada.' });
       }
+    });
+    // RF-CAR-08: solo una cerveza tirada se vende en growler.
+    p.presentaciones.forEach((x, i) => {
+      if (x.esGrowler && !p.esTirada) ctx.addIssue({ code: 'custom', path: ['presentaciones', i, 'esGrowler'], message: 'Solo una cerveza tirada se vende en growler.' });
     });
   });
 

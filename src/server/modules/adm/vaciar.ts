@@ -26,6 +26,8 @@ export const PALABRA_CONFIRMACION = 'VACIAR';
 
 /** Tablas que se vacían, en orden: primero las que referencian a otras. */
 const TABLAS = [
+  'prestamo_envase',
+  'movimiento_envases',
   'pago_item',
   'pago_medio',
   'devolucion',
@@ -42,7 +44,7 @@ const TABLAS = [
   'categoria',
 ] as const;
 
-const ENTIDADES_AUDITORIA = [...ENTIDADES_DE_OPERACION, 'categoria', 'producto', 'presentacion'];
+const ENTIDADES_AUDITORIA = [...ENTIDADES_DE_OPERACION, 'categoria', 'producto', 'presentacion', 'prestamo_envase', 'movimiento_envases'];
 
 export function permiteVaciar(ambiente: Ambiente): boolean {
   return ambiente !== 'produccion';

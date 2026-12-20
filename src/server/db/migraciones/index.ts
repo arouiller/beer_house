@@ -6,6 +6,7 @@ import { migracionOperatoria } from './0003_operatoria.js';
 import { migracionPin } from './0004_pin.js';
 import { migracionClaveCierre } from './0005_clave_cierre.js';
 import { migracionMesasConNombre } from './0006_mesas_con_nombre.js';
+import { migracionGrowlers } from './0007_growlers.js';
 
 /**
  * Las migraciones se registran acá, en el código, y no se leen de una carpeta
@@ -26,6 +27,7 @@ export class ProveedorMigraciones implements MigrationProvider {
       '0004_pin': migracionPin,
       '0005_clave_cierre': migracionClaveCierre,
       '0006_mesas_con_nombre': migracionMesasConNombre,
+      '0007_growlers': migracionGrowlers,
     };
   }
 }

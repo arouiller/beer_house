@@ -35,7 +35,7 @@ async function presentacionesPorProducto(db: Db | Trx, productoIds: number[]): P
   const filas = await db.selectFrom('presentacion').selectAll().where('producto_id', 'in', productoIds).orderBy('orden').orderBy('id').execute();
   for (const f of filas) {
     const lista = mapa.get(f.producto_id) ?? [];
-    lista.push({ id: f.id, nombre: f.nombre, precioCentavos: f.precio_centavos, volumenMl: f.volumen_ml, activa: f.activa === 1, disponible: f.disponible === 1 });
+    lista.push({ id: f.id, nombre: f.nombre, precioCentavos: f.precio_centavos, volumenMl: f.volumen_ml, activa: f.activa === 1, disponible: f.disponible === 1, esGrowler: f.es_growler === 1 });
     mapa.set(f.producto_id, lista);
   }
   return mapa;
@@ -188,6 +188,7 @@ export async function crearProducto(db: Db, autor: Autor, p: Producto): Promise<
             orden: i + 1,
             activa: 1,
             disponible: 1,
+            es_growler: p.esTirada && x.esGrowler ? 1 : 0,
           })),
         )
         .execute();
@@ -196,7 +197,7 @@ export async function crearProducto(db: Db, autor: Autor, p: Producto): Promise<
       operacion: 'ALTA_PRODUCTO',
       entidad: 'producto',
       entidadId: id,
-      despues: { ...datosProducto(p), presentaciones: nuevas.map((x) => ({ nombre: x.nombre, precio_centavos: x.precioCentavos, volumen_ml: x.volumenMl })) },
+      despues: { ...datosProducto(p), presentaciones: nuevas.map((x) => ({ nombre: x.nombre, precio_centavos: x.precioCentavos, volumen_ml: x.volumenMl, ...(x.esGrowler ? { es_growler: 1 } : {}) })) },
     });
     await nuevaVersionCarta(trx);
     return id;
@@ -239,18 +240,25 @@ export async function editarProducto(db: Db, autor: Autor, id: number, p: Produc
     const cambiosPres: Record<string, unknown>[] = [];
     for (const x of p.presentaciones.filter((y) => y.id)) {
       const e = existentes.find((y) => y.id === x.id)!;
-      const nuevo = { nombre: x.nombre, precio_centavos: x.precioCentavos, volumen_ml: p.esTirada ? x.volumenMl : null, activa: x.activa ? 1 : 0 };
-      const d = diferencias({ nombre: e.nombre, precio_centavos: e.precio_centavos, volumen_ml: e.volumen_ml, activa: e.activa }, nuevo);
+      // RF-CAR-08: sin el dato, la marca queda como estaba; un producto que deja de ser tirada no tiene growlers.
+      const growler = p.esTirada ? (x.esGrowler ?? e.es_growler === 1) : false;
+      const nuevo = { nombre: x.nombre, precio_centavos: x.precioCentavos, volumen_ml: p.esTirada ? x.volumenMl : null, activa: x.activa ? 1 : 0, es_growler: growler ? 1 : 0 };
+      const d = diferencias({ nombre: e.nombre, precio_centavos: e.precio_centavos, volumen_ml: e.volumen_ml, activa: e.activa, es_growler: e.es_growler }, nuevo);
       if (Object.keys(d.despues).length > 0) {
         await trx.updateTable('presentacion').set(nuevo).where('id', '=', e.id).execute();
         cambiosPres.push({ id: e.id, antes: d.antes, despues: d.despues });
       }
     }
+    // Las que no vienen en la lista y son growler dejan de serlo si el producto deja de ser tirada.
+    if (!p.esTirada) {
+      const sueltas = existentes.filter((e) => e.es_growler === 1 && !p.presentaciones.some((x) => x.id === e.id)).map((e) => e.id);
+      if (sueltas.length) await trx.updateTable('presentacion').set({ es_growler: 0 }).where('id', 'in', sueltas).execute();
+    }
     let orden = existentes.reduce((m, e) => Math.max(m, e.orden), 0);
     for (const x of nuevas) {
       const r = await trx
         .insertInto('presentacion')
-        .values({ producto_id: id, nombre: x.nombre, precio_centavos: x.precioCentavos, volumen_ml: p.esTirada ? x.volumenMl : null, orden: ++orden, activa: 1, disponible: 1 })
+        .values({ producto_id: id, nombre: x.nombre, precio_centavos: x.precioCentavos, volumen_ml: p.esTirada ? x.volumenMl : null, orden: ++orden, activa: 1, disponible: 1, es_growler: p.esTirada && x.esGrowler ? 1 : 0 })
         .executeTakeFirstOrThrow();
       cambiosPres.push({ id: Number(r.insertId), alta: { nombre: x.nombre, precio_centavos: x.precioCentavos, volumen_ml: x.volumenMl } });
     }

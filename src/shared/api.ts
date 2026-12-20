@@ -1,4 +1,5 @@
 import type { Rol } from './permisos.js';
+import type { Envase, EstadoPrestamo } from './growlers.js';
 
 /** Tipos de la API compartidos entre el servidor y el cliente (DA-04). */
 
@@ -41,6 +42,8 @@ export type PresentacionCarta = {
   volumenMl: number | null;
   activa: boolean;
   disponible: boolean;
+  /** RF-CAR-08: se vende en el mostrador y pide el envase al pedirse. */
+  esGrowler: boolean;
 };
 
 export type ProductoCarta = {
@@ -70,7 +73,7 @@ export type Disponibilidad = {
   sector: 'BARRA' | 'COCINA' | null;
   categorias: { id: number; nombre: string }[];
   productos: (Omit<ProductoCarta, 'presentaciones' | 'activo' | 'descripcion'> & {
-    presentaciones: Omit<PresentacionCarta, 'precioCentavos' | 'volumenMl' | 'activa'>[];
+    presentaciones: Omit<PresentacionCarta, 'precioCentavos' | 'volumenMl' | 'activa' | 'esGrowler'>[];
   })[];
 };
 
@@ -165,9 +168,11 @@ export type ItemCuenta = {
   descuento: DescuentoItem | null;
   /** Pago que lo cubre, con su número en la cuenta ("Pago 2"), o null si está sin pagar. */
   pago: { id: number; numero: number } | null;
+  /** Growler: envase del cliente o prestado (RF-GRW-02); null si no es growler. */
+  envase: Envase | null;
 };
 
-export type ItemAnulado = { id: number; cantidad: number; nombre: string; motivo: string; anuladoEn: string; usuario: string; estadoAlAnular: EstadoItem | null };
+export type ItemAnulado = { id: number; cantidad: number; nombre: string; motivo: string; anuladoEn: string; usuario: string; estadoAlAnular: EstadoItem | null; envase: Envase | null };
 
 export type PagoCuenta = {
   id: number;
@@ -209,6 +214,8 @@ export type DetalleCuenta = ConsultaOperacion & {
     /** Versión que manda el cierre (CU-22 6b). */
     version: number;
     pidioCuenta: boolean;
+    /** Venta de mostrador de growlers, o una reabierta (RN-28). */
+    deMostrador: boolean;
     abiertaEn: string;
     abiertaPor: string;
     cerradaEn: string | null;
@@ -235,7 +242,7 @@ export type CartaPedido = {
       sector: 'BARRA' | 'COCINA';
       /** Se puede pedir alguna de sus presentaciones (RN-11). */
       pedible: boolean;
-      presentaciones: { id: number; nombre: string; precioCentavos: number; volumenMl: number | null; pedible: boolean }[];
+      presentaciones: { id: number; nombre: string; precioCentavos: number; volumenMl: number | null; pedible: boolean; esGrowler: boolean }[];
     }[];
   }[];
 };
@@ -316,9 +323,12 @@ export type PanelJornada = ConsultaOperacion & {
     /** Pagos con medios de caja, de cuentas abiertas y cerradas. El crédito no es un medio de caja. */
     cobradoPorMedio: { medioPagoId: number; nombre: string; totalCentavos: number }[];
     devueltoCentavos: number;
+    /** Sin las ventas de mostrador (RF-REP-01). */
     cuentasCerradas: number;
-    /** Las cerradas de la jornada, la última primero: el gerente las puede reabrir (CU-17). */
-    cerradas: { id: number; titulo: string; cerradaEn: string; cerradaPor: string; consumidoCentavos: number }[];
+    /** Ventas de mostrador cerradas: suman a lo cobrado, aparte de las cuentas (RF-REP-01, 04 §3). */
+    ventasMostrador: { cantidad: number; totalCentavos: number };
+    /** Las cerradas de la jornada, la última primero, con las ventas de mostrador: el gerente las puede reabrir (CU-17, RN-28). */
+    cerradas: { id: number; titulo: string; cerradaEn: string; cerradaPor: string; consumidoCentavos: number; deMostrador: boolean }[];
     cuentasAbiertas: { id: number; titulo: string; tipo: TipoCuenta; abiertaEn: string; consumidoCentavos: number; saldoCentavos: number }[];
     movimientos: MovimientoCaja[];
   } | null;
@@ -380,4 +390,76 @@ export type ReporteAnulaciones = {
   jornadas: { id: number; fecha: string; abierta: boolean }[];
   jornadaId: number | null;
   registros: RegistroControl[];
+};
+
+// ---------------------------------------------------------------- Growlers y préstamo de envases (P-26)
+
+/** Total, prestados y disponibles (04 §3). Disponibles puede dar negativo (RF-GRW-06). */
+export type EstadoEnvases = { total: number; prestados: number; disponibles: number };
+
+/** POST /api/mostrador: venta de mostrador, confirmada y cobrada de una vez (CU-25, RN-28). */
+export type PedidoMostrador = {
+  /** Idempotencia: un reintento devuelve la misma venta. */
+  clave: string;
+  /** Cada growler con su cantidad y cuántas unidades van en envase prestado. */
+  items: { presentacionId: number; cantidad: number; prestados: number }[];
+  /** Nombre y apellido de quien se lleva los envases prestados. */
+  cliente: string | null;
+  medios: MedioEnviado[];
+};
+
+export type VentaMostradorRegistrada = {
+  cuentaId: number;
+  totalCentavos: number;
+  medios: { nombre: string; importeCentavos: number }[];
+  vueltoCentavos: number;
+  envasesPrestados: number;
+  /** Después de la venta: si quedaron disponibles en negativo, la pantalla lo muestra. */
+  envases: EstadoEnvases;
+  repetido: boolean;
+};
+
+/** Un envase prestado (RF-GRW-03). */
+export type PrestamoEnvase = {
+  id: number;
+  cliente: string;
+  estado: EstadoPrestamo;
+  prestadoEn: string;
+  /** Días que pasaron desde el préstamo, por fecha de Argentina (RF-GRW-07). */
+  dias: number;
+  prestadoPor: string;
+  /** El growler, como en la cuenta ("Growler IPA"). */
+  growler: string;
+  cuentaId: number;
+  cuenta: string;
+  devueltoEn: string | null;
+  devueltoPor: string | null;
+  perdidoEn: string | null;
+  perdidoPor: string | null;
+  observacionPerdida: string | null;
+  anuladoEn: string | null;
+  motivoAnulacion: string | null;
+};
+
+/**
+ * GET /api/prestamos?buscar=…: sin `buscar`, los préstamos sin devolver, del
+ * más antiguo al más nuevo; con `buscar`, el historial de ese nombre, en todos
+ * los estados (RF-GRW-07).
+ */
+export type ListaPrestamos = { servidor_en: string; buscar: string | null; prestamos: PrestamoEnvase[]; envases: EstadoEnvases };
+
+export type MovimientoEnvases = { id: number; tipo: 'ALTA' | 'BAJA'; cantidad: number; motivo: string; en: string; usuario: string; anulado: boolean; motivoAnulacion: string | null };
+
+/** GET /api/envases: estado de los envases y sus altas y bajas (CU-27). */
+export type InventarioEnvases = EstadoEnvases & { movimientos: MovimientoEnvases[] };
+
+/** GET /api/reportes/growlers?desde=AAAA-MM-DD&hasta=AAAA-MM-DD (RF-REP-10). */
+export type ReporteGrowlers = {
+  desde: string;
+  hasta: string;
+  jornadas: number;
+  /** Growlers vendidos por variedad, envase y lugar, de cuentas cerradas y ventas de mostrador (04 §3). */
+  filas: { variedad: string; envase: Envase; lugar: 'MOSTRADOR' | 'CUENTA'; cantidad: number; importeCentavos: number; volumenMl: number }[];
+  envases: EstadoEnvases;
+  perdidos: { id: number; cliente: string; perdidoEn: string; perdidoPor: string; observacion: string | null }[];
 };

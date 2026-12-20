@@ -1,7 +1,8 @@
 import type { ColumnType, Generated, GeneratedAlways } from 'kysely';
+import type { Envase, EstadoPrestamo } from '../../shared/growlers.js';
 
 /**
- * Tipos de las tablas, para Kysely (migraciones 0001 a 0005). Los TINYINT(1)
+ * Tipos de las tablas, para Kysely (migraciones 0001 a 0007). Los TINYINT(1)
  * llegan como 0 o 1. Las columnas generadas de 05 §6.2 no se escriben.
  */
 
@@ -129,6 +130,8 @@ export interface PresentacionTabla {
   orden: number;
   activa: Bool;
   disponible: Bool;
+  /** 0007: presentación growler de una cerveza tirada (RF-CAR-08). */
+  es_growler: Generated<Bool>;
 }
 
 export interface CartaVersionTabla {
@@ -194,6 +197,8 @@ export interface CuentaTabla {
   mesa_abierta: GeneratedAlways<number | null>;
   /** 0006: nombre único entre las cuentas abiertas (RN-26). */
   nombre_abierto: GeneratedAlways<string | null>;
+  /** 0007: venta de mostrador de growlers (RN-28, DA-30). */
+  de_mostrador: Generated<Bool>;
 }
 
 export interface PedidoTabla {
@@ -234,6 +239,49 @@ export interface ItemTabla {
   aviso_anulacion_descartado_en: Generated<Date | null>;
   item_origen_id: Generated<number | null>;
   item_raiz_id: Generated<number | null>;
+  /** 0007: envase de un growler, congelado al pedir; null si no es growler (RF-GRW-02). */
+  envase: Generated<Envase | null>;
+}
+
+/** 0007: un envase del local que se llevó un cliente (RF-GRW-03, 05 §6.3). */
+export interface PrestamoEnvaseTabla {
+  id: Generated<number>;
+  /** El ítem raíz del growler: `COALESCE(item_raiz_id, id)`, que no cambia si el ítem se separa. */
+  item_id: number;
+  cuenta_id: number;
+  jornada_id: number;
+  cliente_nombre: string;
+  /** El nombre sin mayúsculas ni acentos, para buscar (RF-GRW-07). */
+  cliente_busqueda: string;
+  estado: EstadoPrestamo;
+  prestado_en: Date;
+  prestado_por: number;
+  rol_activo: string;
+  devuelto_en: Generated<Date | null>;
+  devuelto_por: Generated<number | null>;
+  perdido_en: Generated<Date | null>;
+  perdido_por: Generated<number | null>;
+  observacion_perdida: Generated<string | null>;
+  anulado_en: Generated<Date | null>;
+  anulado_por: Generated<number | null>;
+  motivo_anulacion: Generated<string | null>;
+  envase_numero: Generated<string | null>;
+  envase_prestado: GeneratedAlways<string | null>;
+}
+
+/** 0007: altas y bajas del inventario de envases (RF-GRW-06). */
+export interface MovimientoEnvasesTabla {
+  id: Generated<number>;
+  tipo: 'ALTA' | 'BAJA';
+  cantidad: number;
+  motivo: string;
+  usuario_id: number;
+  rol_activo: string;
+  en: Date;
+  anulado: Generated<Bool>;
+  anulado_en: Generated<Date | null>;
+  anulado_por: Generated<number | null>;
+  motivo_anulacion: Generated<string | null>;
 }
 
 export interface DescuentoTabla {
@@ -367,4 +415,6 @@ export interface BaseDatos {
   devolucion: DevolucionTabla;
   movimiento_caja: MovimientoCajaTabla;
   arqueo_detalle: ArqueoDetalleTabla;
+  prestamo_envase: PrestamoEnvaseTabla;
+  movimiento_envases: MovimientoEnvasesTabla;
 }

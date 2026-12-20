@@ -44,7 +44,7 @@ describe('CU-13 3a: anular un ítem pagado (RF-COB-13)', () => {
     expect((await anular(sofi, pinta.id, { cantidad: 1 })).json.codigo).toBe('ITEM_PAGADO');
     const r = await anular(sofi, pinta.id, { cantidad: 1, destino: 'DEVOLUCION' });
     expect(r.status, JSON.stringify(r.json)).toBe(200);
-    expect(r.json).toEqual({ devueltoCentavos: pesos(4000), acreditadoCentavos: 0 });
+    expect(r.json).toEqual({ devueltoCentavos: pesos(4000), acreditadoCentavos: 0, prestamosAnulados: 0 });
     const d = await e.cuenta(sofi, id);
     expect(d.dinero).toMatchObject({ consumidoCentavos: 0, creditoCentavos: pesos(1000), dineroSinDevolverCentavos: pesos(1000) });
     expect(d.devoluciones).toEqual([expect.objectContaining({ origen: 'ANULACION_ITEM', importeCentavos: pesos(4000) })]);
@@ -59,7 +59,7 @@ describe('CU-13 3a: anular un ítem pagado (RF-COB-13)', () => {
     const pintas = await e.item(sofi, id, 'Pinta', { pagado: true });
     // Una de las dos pintas pagadas, a cuenta: se separa el ítem y lo pagado.
     const r = await anular(sofi, pintas.id, { cantidad: 1, destino: 'CREDITO' });
-    expect(r.json).toEqual({ devueltoCentavos: 0, acreditadoCentavos: pesos(5000) });
+    expect(r.json).toEqual({ devueltoCentavos: 0, acreditadoCentavos: pesos(5000), prestamosAnulados: 0 });
     let d = await e.cuenta(sofi, id);
     expect(d.dinero.creditoCentavos).toBe(pesos(5000));
     expect(d.items.find((i) => i.nombre === 'Pinta')!.cantidad).toBe(1);

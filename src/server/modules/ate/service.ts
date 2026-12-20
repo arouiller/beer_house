@@ -5,10 +5,12 @@ import { ordenarProductos } from '../../../shared/orden.js';
 import type { Rol } from '../../../shared/permisos.js';
 import { importeADevolver, repartirDescuento } from '../../../shared/saldo.js';
 import { auditar, type Autor } from '../../audit/auditoria.js';
+import { limpiarCliente, type Envase } from '../../../shared/growlers.js';
 import type { BaseDatos, EstadoItem, ItemTabla } from '../../db/esquema.js';
 import { ErrorNegocio, esClaveDuplicada, noEncontrado } from '../../errores.js';
 import { bloquearJornadaAbierta, datosConsulta } from '../caj/service.js';
 import { filasDeCuenta, filasDeCuentas } from '../cob/filas.js';
+import { anularPrestamos, insertarPrestamos } from '../grw/prestamos.js';
 
 type Db = Kysely<BaseDatos>;
 type Trx = Transaction<BaseDatos>;
@@ -56,8 +58,12 @@ export async function variasPresentaciones(db: Db | Trx, presentacionIds: number
  */
 export function tituloCuenta(c: { mesa: string | null; nombre_amistoso: string | null }): string {
   if (c.mesa) return c.nombre_amistoso ? `Mesa ${c.mesa} · ${c.nombre_amistoso}` : `Mesa ${c.mesa}`;
-  return c.nombre_amistoso ?? 'Sin nombre';
+  // Sin mesa ni nombre solo puede estar una venta de mostrador (CHECK cuenta_mesa_o_nombre de la 0007).
+  return c.nombre_amistoso ?? TITULO_MOSTRADOR;
 }
+
+/** Título de una venta de mostrador, que no tiene mesa ni nombre (RN-28). */
+export const TITULO_MOSTRADOR = 'Venta de mostrador';
 
 export const tipoCuenta = (c: { mesa_id: number | null }): TipoCuenta => (c.mesa_id === null ? 'NOMBRE' : 'MESA');
 
@@ -332,6 +338,7 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
       'cuenta.estado',
       'cuenta.version',
       'cuenta.pidio_cuenta',
+      'cuenta.de_mostrador',
       'cuenta.abierta_en',
       'cuenta.cerrada_en',
       'abre.nombre as abiertaPor',
@@ -376,6 +383,7 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
         aPagarCentavos: d.aPagarCentavos,
         descuento: desc ? { id: desc.id, tipo: desc.tipo, valor: desc.valor, importeCentavos: desc.importe_centavos, aCuenta: desc.a_cuenta === 1, motivo: desc.motivo } : null,
         pago: d.pagoId ? { id: d.pagoId, numero: numeroPago.get(d.pagoId)! } : null,
+        envase: i.envase,
       };
     });
 
@@ -392,6 +400,7 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
       estado: c.estado,
       version: c.version,
       pidioCuenta: c.pidio_cuenta === 1,
+      deMostrador: c.de_mostrador === 1,
       abiertaEn: c.abierta_en.toISOString(),
       abiertaPor: c.abiertaPor,
       cerradaEn: c.cerrada_en?.toISOString() ?? null,
@@ -420,6 +429,7 @@ export async function detalleCuenta(db: Db, cuentaId: number): Promise<DetalleCu
         anuladoEn: i.anulado_en!.toISOString(),
         usuario: usuarios.get(i.anulado_por ?? 0) ?? '',
         estadoAlAnular: i.estado_al_anular,
+        envase: i.envase,
       })),
     pagos: f.pagos
       .filter((p) => p.anulado === 0)
@@ -481,7 +491,7 @@ export async function cartaPedido(db: Db): Promise<CartaPedido> {
               const marcas = { activo: true, disponible: p.disponible === 1 };
               const ps = pres
                 .filter((x) => x.producto_id === p.id)
-                .map((x) => ({ id: x.id, nombre: x.nombre, precioCentavos: x.precio_centavos, volumenMl: x.volumen_ml, pedible: presentacionPedible(marcas, { activa: true, disponible: x.disponible === 1 }) }));
+                .map((x) => ({ id: x.id, nombre: x.nombre, precioCentavos: x.precio_centavos, volumenMl: x.volumen_ml, pedible: presentacionPedible(marcas, { activa: true, disponible: x.disponible === 1 }), esGrowler: x.es_growler === 1 }));
               return { id: p.id, nombre: p.nombre, descripcion: p.descripcion, sector: p.sector, pedible: ps.some((x) => x.pedible), presentaciones: ps };
             })
             .filter((p) => p.presentaciones.length > 0),
@@ -491,19 +501,144 @@ export async function cartaPedido(db: Db): Promise<CartaPedido> {
   };
 }
 
-export type ItemPedido = { presentacionId: number; cantidad: number; observacion: string | null };
+export type ItemPedido = {
+  presentacionId: number;
+  cantidad: number;
+  observacion: string | null;
+  /** Growlers (RF-GRW-02): cuántas unidades van en envase prestado; las demás, en envase del cliente. Vacío si no es growler. */
+  prestados?: number | null;
+};
+
+/**
+ * Las presentaciones de un pedido, con lo que se congela en el ítem. Si
+ * alguna ya no se puede pedir (RN-11): `PRODUCTO_NO_DISPONIBLE`, con la lista.
+ */
+export async function presentacionesPedibles(trx: Trx, ids: number[]) {
+  const unicos = [...new Set(ids)];
+  const filas = await trx
+    .selectFrom('presentacion')
+    .innerJoin('producto', 'producto.id', 'presentacion.producto_id')
+    .innerJoin('categoria', 'categoria.id', 'producto.categoria_id')
+    .select([
+      'presentacion.id',
+      'presentacion.nombre as presentacion',
+      'presentacion.precio_centavos',
+      'presentacion.volumen_ml',
+      'presentacion.activa',
+      'presentacion.disponible as presDisponible',
+      'presentacion.es_growler',
+      'producto.nombre as producto',
+      'producto.sector',
+      'producto.activo',
+      'producto.disponible as prodDisponible',
+      'categoria.activa as catActiva',
+    ])
+    .where('presentacion.id', 'in', unicos)
+    .execute();
+  const noDisponibles = unicos.filter((id) => {
+    const f = filas.find((x) => x.id === id);
+    return !f || f.catActiva !== 1 || !presentacionPedible({ activo: f.activo === 1, disponible: f.prodDisponible === 1 }, { activa: f.activa === 1, disponible: f.presDisponible === 1 });
+  });
+  if (noDisponibles.length > 0) {
+    const nombres = noDisponibles.map((id) => {
+      const f = filas.find((x) => x.id === id);
+      return f ? `${f.producto} · ${f.presentacion}` : 'Un producto que ya no está en la carta';
+    });
+    throw new ErrorNegocio(
+      409,
+      'PRODUCTO_NO_DISPONIBLE',
+      `${nombres.join(', ')} ya no se ${noDisponibles.length === 1 ? 'puede' : 'pueden'} pedir. Lo quitamos del pedido: revisalo y confirmalo de nuevo.`,
+      { presentaciones: noDisponibles },
+    );
+  }
+  return filas;
+}
+
+export type PresentacionPedible = Awaited<ReturnType<typeof presentacionesPedibles>>[number];
+export type LineaPedido = { pres: PresentacionPedible; cantidad: number; observacion: string | null; envase: Envase | null };
+
+/**
+ * Las líneas que se guardan (RF-GRW-02, 05 §6.3): un growler con unidades en
+ * envase prestado y en envase del cliente queda como dos ítems, uno por tipo
+ * de envase. Si hay envases prestados hace falta el nombre de quien se los
+ * lleva. La venta de mostrador, y una venta de mostrador reabierta, admiten
+ * solo growlers (RN-28).
+ */
+export function lineasDelPedido(items: ItemPedido[], filas: PresentacionPedible[], opciones: { cliente: string | null; soloGrowlers: boolean }): LineaPedido[] {
+  const lineas: LineaPedido[] = [];
+  for (const i of items) {
+    const pres = filas.find((x) => x.id === i.presentacionId)!;
+    const nombre = `${pres.producto} · ${pres.presentacion}`;
+    if (pres.es_growler !== 1) {
+      if (opciones.soloGrowlers) throw new ErrorNegocio(422, 'SOLO_GROWLERS', `${nombre} no es un growler. La venta de mostrador es solo de growlers: para algo más, abrí una mesa con nombre.`);
+      if (i.prestados) throw new ErrorNegocio(422, 'ENVASE_INVALIDO', `${nombre} no es un growler: no lleva envase.`);
+      lineas.push({ pres, cantidad: i.cantidad, observacion: i.observacion, envase: null });
+      continue;
+    }
+    if (i.prestados == null) throw new ErrorNegocio(422, 'ENVASE_REQUERIDO', `Falta indicar el envase de ${nombre}: del cliente o prestado.`);
+    if (i.prestados > i.cantidad) throw new ErrorNegocio(422, 'ENVASE_INVALIDO', `Hay más envases prestados que growlers de ${nombre}.`);
+    if (i.prestados > 0) lineas.push({ pres, cantidad: i.prestados, observacion: i.observacion, envase: 'PRESTADO' });
+    if (i.cantidad > i.prestados) lineas.push({ pres, cantidad: i.cantidad - i.prestados, observacion: i.observacion, envase: 'PROPIO' });
+  }
+  if (lineas.some((l) => l.envase === 'PRESTADO') && !opciones.cliente) {
+    throw new ErrorNegocio(422, 'CLIENTE_REQUERIDO', 'Escribí el nombre y apellido de quien se lleva el envase prestado.', { campo: 'cliente' });
+  }
+  return lineas;
+}
+
+/**
+ * Inserta los ítems de un pedido, con su precio, volumen y nombres congelados
+ * (RN-06, RN-13) y el envase de los growlers, y un préstamo por cada envase
+ * prestado (05 §7.6). Devuelve cuántos envases se prestaron.
+ */
+export async function insertarItems(
+  trx: Trx,
+  autor: AutorRol,
+  d: { pedidoId: number; cuentaId: number; jornadaId: number; lineas: LineaPedido[]; entregado: (sector: 'BARRA' | 'COCINA') => boolean; cliente: string | null; en: Date },
+): Promise<number> {
+  let prestados = 0;
+  for (const l of d.lineas) {
+    const servida = d.entregado(l.pres.sector);
+    const r = await trx
+      .insertInto('item')
+      .values({
+        pedido_id: d.pedidoId,
+        cuenta_id: d.cuentaId,
+        presentacion_id: l.pres.id,
+        cantidad: l.cantidad,
+        precio_unitario_centavos: l.pres.precio_centavos,
+        volumen_ml: l.pres.volumen_ml,
+        nombre_producto: l.pres.producto,
+        nombre_presentacion: l.pres.presentacion,
+        sector: l.pres.sector,
+        observacion: l.observacion,
+        estado: servida ? 'ENTREGADO' : 'PENDIENTE',
+        pendiente_en: d.en,
+        entregado_en: servida ? d.en : null,
+        entregado_por: servida ? autor.usuarioId : null,
+        envase: l.envase,
+      })
+      .executeTakeFirstOrThrow();
+    if (l.envase === 'PRESTADO') {
+      await insertarPrestamos(trx, autor, { itemId: Number(r.insertId), cuentaId: d.cuentaId, jornadaId: d.jornadaId, cantidad: l.cantidad, cliente: d.cliente!, en: d.en });
+      prestados += l.cantidad;
+    }
+  }
+  return prestados;
+}
 
 /**
  * Confirma un pedido (CU-10, 05 §7.3). Es idempotente: si la clave ya se
  * registró, devuelve el mismo pedido sin duplicarlo. Congela precio, volumen
  * y nombres (RN-06, RN-13). Las bebidas nacen Entregadas si se confirmó con
  * "Ya entregado", o Pendientes en la franja "Para preparar en barra" (P-20).
+ * Los growlers llevan su envase, y los prestados, sus préstamos (CU-10 5d).
  */
 export async function confirmarPedido(
   db: Db,
   autor: AutorRol,
   cuentaId: number,
-  datos: { clave: string; yaEntregado: boolean; items: ItemPedido[] },
+  datos: { clave: string; yaEntregado: boolean; items: ItemPedido[]; cliente?: string | null },
 ): Promise<{ pedidoId: number; nuevo: boolean }> {
   const existente = async () => {
     const p = await db.selectFrom('pedido').select(['id', 'cuenta_id']).where('clave_idempotencia', '=', datos.clave).executeTakeFirst();
@@ -512,49 +647,19 @@ export async function confirmarPedido(
   };
   const previo = await existente();
   if (previo) return { pedidoId: previo.id, nuevo: false };
+  const cliente = datos.cliente?.trim() ? limpiarCliente(datos.cliente) : null;
 
   try {
     return await db.transaction().execute(async (trx) => {
       const j = await bloquearJornadaAbierta(trx);
       const c = await bloquearCuenta(trx, cuentaId, j.id);
       await exigirAbierta(trx, c);
-
-      const ids = [...new Set(datos.items.map((i) => i.presentacionId))];
-      const filas = await trx
-        .selectFrom('presentacion')
-        .innerJoin('producto', 'producto.id', 'presentacion.producto_id')
-        .innerJoin('categoria', 'categoria.id', 'producto.categoria_id')
-        .select([
-          'presentacion.id',
-          'presentacion.nombre as presentacion',
-          'presentacion.precio_centavos',
-          'presentacion.volumen_ml',
-          'presentacion.activa',
-          'presentacion.disponible as presDisponible',
-          'producto.nombre as producto',
-          'producto.sector',
-          'producto.activo',
-          'producto.disponible as prodDisponible',
-          'categoria.activa as catActiva',
-        ])
-        .where('presentacion.id', 'in', ids)
-        .execute();
-      const noDisponibles = ids.filter((id) => {
-        const f = filas.find((x) => x.id === id);
-        return !f || f.catActiva !== 1 || !presentacionPedible({ activo: f.activo === 1, disponible: f.prodDisponible === 1 }, { activa: f.activa === 1, disponible: f.presDisponible === 1 });
-      });
-      if (noDisponibles.length > 0) {
-        const nombres = noDisponibles.map((id) => {
-          const f = filas.find((x) => x.id === id);
-          return f ? `${f.producto} · ${f.presentacion}` : 'Un producto que ya no está en la carta';
-        });
-        throw new ErrorNegocio(
-          409,
-          'PRODUCTO_NO_DISPONIBLE',
-          `${nombres.join(', ')} ya no se ${noDisponibles.length === 1 ? 'puede' : 'pueden'} pedir. Lo quitamos del pedido: revisalo y confirmalo de nuevo.`,
-          { presentaciones: noDisponibles },
-        );
-      }
+      const filas = await presentacionesPedibles(
+        trx,
+        datos.items.map((i) => i.presentacionId),
+      );
+      // Una venta de mostrador reabierta acepta solo growlers (respuesta del arquitecto sobre growlers §1).
+      const lineas = lineasDelPedido(datos.items, filas, { cliente, soloGrowlers: c.de_mostrador === 1 });
 
       const ahora = new Date();
       const r = await trx
@@ -562,31 +667,7 @@ export async function confirmarPedido(
         .values({ cuenta_id: cuentaId, usuario_id: autor.usuarioId, rol_activo: autor.rolActivo, confirmado_en: ahora, clave_idempotencia: datos.clave, ya_entregado: datos.yaEntregado ? 1 : 0 })
         .executeTakeFirstOrThrow();
       const pedidoId = Number(r.insertId);
-      await trx
-        .insertInto('item')
-        .values(
-          datos.items.map((i) => {
-            const f = filas.find((x) => x.id === i.presentacionId)!;
-            const servida = f.sector === 'BARRA' && datos.yaEntregado;
-            return {
-              pedido_id: pedidoId,
-              cuenta_id: cuentaId,
-              presentacion_id: f.id,
-              cantidad: i.cantidad,
-              precio_unitario_centavos: f.precio_centavos,
-              volumen_ml: f.volumen_ml,
-              nombre_producto: f.producto,
-              nombre_presentacion: f.presentacion,
-              sector: f.sector,
-              observacion: i.observacion,
-              estado: servida ? ('ENTREGADO' as const) : ('PENDIENTE' as const),
-              pendiente_en: ahora,
-              entregado_en: servida ? ahora : null,
-              entregado_por: servida ? autor.usuarioId : null,
-            };
-          }),
-        )
-        .execute();
+      const prestados = await insertarItems(trx, autor, { pedidoId, cuentaId, jornadaId: j.id, lineas, entregado: (sector) => sector === 'BARRA' && datos.yaEntregado, cliente, en: ahora });
       // Un pedido nuevo cambia el saldo (decisión 12) y apaga "Pidió la cuenta".
       await trx.updateTable('cuenta').set({ version: sql`version + 1`, pidio_cuenta: 0 }).where('id', '=', cuentaId).execute();
       await auditar(trx, autor, {
@@ -596,7 +677,8 @@ export async function confirmarPedido(
         despues: {
           cuenta_id: cuentaId,
           ya_entregado: datos.yaEntregado,
-          items: datos.items.map((i) => ({ presentacion_id: i.presentacionId, cantidad: i.cantidad, observacion: i.observacion })),
+          items: lineas.map((l) => ({ presentacion_id: l.pres.id, cantidad: l.cantidad, observacion: l.observacion, ...(l.envase ? { envase: l.envase } : {}) })),
+          ...(prestados ? { envases_prestados: prestados, cliente } : {}),
         },
       });
       return { pedidoId, nuevo: true };
@@ -719,13 +801,15 @@ export async function itemsListosDeCuenta(db: Db, cuentaId: number): Promise<num
  *   registra una devolución en efectivo; con CREDITO, el importe pasa al
  *   crédito de la cuenta. El importe es lo pagado menos su descuento a cuenta
  *   (QA-36). Su `pago_item` no se toca: el dinero se cobró (05 §7.6).
+ * - Growler con envase prestado (3b, RN-27): el cliente manda cuántos envases
+ *   no se llevó, y esos préstamos se anulan. Los demás siguen Prestados.
  */
 export async function anularItem(
   db: Db,
   autor: AutorRol,
   itemId: number,
-  datos: { cantidad: number; motivo: string; destino: 'DEVOLUCION' | 'CREDITO' | null },
-): Promise<{ devueltoCentavos: number; acreditadoCentavos: number }> {
+  datos: { cantidad: number; motivo: string; destino: 'DEVOLUCION' | 'CREDITO' | null; envasesNoLlevados?: number | null },
+): Promise<{ devueltoCentavos: number; acreditadoCentavos: number; prestamosAnulados: number }> {
   return db.transaction().execute(async (trx) => {
     const j = await bloquearJornadaAbierta(trx);
     const previo = await trx.selectFrom('item').select('cuenta_id').where('id', '=', itemId).executeTakeFirst();
@@ -739,6 +823,10 @@ export async function anularItem(
     const pagado = !!f.dinero.items.get(it.id)?.pagoId;
     if (pagado && !datos.destino) {
       throw new ErrorNegocio(409, 'ITEM_PAGADO', 'Este ítem ya está pagado: elegí si se devuelve en efectivo o queda a cuenta.');
+    }
+    if (it.envase === 'PRESTADO') {
+      if (datos.envasesNoLlevados == null) throw new ErrorNegocio(422, 'ENVASE_PREGUNTA', 'Es un growler con envase prestado: indicá cuántos envases no se llevó el cliente.', { campo: 'envasesNoLlevados' });
+      if (datos.envasesNoLlevados > datos.cantidad) throw new ErrorNegocio(422, 'ENVASE_INVALIDO', `Se anulan ${datos.cantidad}: no pueden quedar más envases sin llevar.`);
     }
 
     const anulado = datos.cantidad === it.cantidad ? it : await separarItem(trx, it, datos.cantidad);
@@ -772,18 +860,27 @@ export async function anularItem(
         }
       } else acreditado = importe;
     }
+    const prestamosAnulados =
+      it.envase === 'PRESTADO'
+        ? await anularPrestamos(trx, { itemRaizId: it.item_raiz_id ?? it.id, cantidad: datos.envasesNoLlevados ?? 0, usuarioId: autor.usuarioId, motivo: datos.motivo, en: ahora })
+        : 0;
     await subirVersion(trx, c.id);
     await auditar(trx, autor, {
       operacion: 'ANULACION_ITEM',
       entidad: 'item',
       entidadId: anulado.id,
       antes: { estado: it.estado, cantidad: it.cantidad, pagado },
-      despues: { estado: 'ANULADO', cantidad_anulada: datos.cantidad, ...(pagado ? { destino: datos.destino, importe_centavos: devuelto || acreditado } : {}) },
+      despues: {
+        estado: 'ANULADO',
+        cantidad_anulada: datos.cantidad,
+        ...(pagado ? { destino: datos.destino, importe_centavos: devuelto || acreditado } : {}),
+        ...(it.envase === 'PRESTADO' ? { envases_no_llevados: datos.envasesNoLlevados, prestamos_anulados: prestamosAnulados } : {}),
+      },
       motivo: datos.motivo,
     });
     // El crédito nunca queda negativo (DA-24).
     const despues = await filasDeCuenta(trx, c.id);
     if (despues.dinero.creditoCentavos < 0) throw new Error(`La cuenta ${c.id} quedaría con crédito negativo: se revierte.`);
-    return { devueltoCentavos: devuelto, acreditadoCentavos: acreditado };
+    return { devueltoCentavos: devuelto, acreditadoCentavos: acreditado, prestamosAnulados };
   });
 }

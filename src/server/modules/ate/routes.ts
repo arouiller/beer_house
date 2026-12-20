@@ -27,7 +27,9 @@ const importe = z.number().int('Importe no válido.').max(99_999_999_99, 'Import
 const descuento = z
   .object({ tipo: z.enum(['PORCENTAJE', 'IMPORTE']), valor: z.number().int('Valor no válido.').positive('El descuento tiene que ser mayor que cero.'), motivo })
   .refine((d) => d.tipo === 'IMPORTE' || d.valor <= 10000, { message: 'No puede superar el 100 %.', path: ['valor'] });
-const medios = z
+/** Nombre y apellido de quien se lleva envases prestados (RF-GRW-02). */
+export const cliente = z.string().trim().max(80, 'Es demasiado largo: hasta 80 caracteres.').nullable().default(null);
+export const medios = z
   .array(
     z.object({
       tipo: z.enum(['MEDIO', 'CREDITO']),
@@ -153,10 +155,13 @@ export function rutasOperacion(db: Kysely<BaseDatos>): Router {
                 .max(200, 'La observación es demasiado larga: hasta 200 caracteres.')
                 .transform((v) => (v === '' ? null : v))
                 .nullable(),
+              // Growlers: cuántas unidades van en envase prestado (RF-GRW-02).
+              prestados: z.number().int().min(0).max(99).nullable().optional(),
             }),
           )
           .min(1, 'El pedido está vacío.')
           .max(60, 'Demasiadas líneas en un pedido.'),
+        cliente,
       }),
       req.body,
     );
@@ -181,7 +186,13 @@ export function rutasOperacion(db: Kysely<BaseDatos>): Router {
   r.post('/api/items/:id/anular', async (req, res) => {
     const a = autor(req, res, 'ANULAR_ITEM');
     const datos = validar(
-      z.object({ cantidad: z.number().int().min(1, 'Anulá al menos 1.'), motivo, destino: z.enum(['DEVOLUCION', 'CREDITO']).nullable().default(null) }),
+      z.object({
+        cantidad: z.number().int().min(1, 'Anulá al menos 1.'),
+        motivo,
+        destino: z.enum(['DEVOLUCION', 'CREDITO']).nullable().default(null),
+        // Growler prestado (CU-13 3b): cuántos envases no se llevó el cliente.
+        envasesNoLlevados: z.number().int().min(0).nullable().default(null),
+      }),
       req.body,
     );
     res.json(await ate.anularItem(db, a, idDeRuta(req.params.id), datos));

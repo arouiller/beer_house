@@ -13,6 +13,7 @@
 | 1.6.0   | 2026-12-03 | Claude (desarrollador) | Etapa B terminada y publicada en testing, con la migración `0005` (DV-12). Ajustes del arquitecto: clave del cierre en la cuenta y contador de ingresos fallidos atómico. VP-02 y VP-05 (parte del servidor) medidos. Decisiones 36 a 43 (§6.2). Lo que sigue: mesas con nombre y valores en 0. |
 | 1.7.0   | 2026-12-03 | Claude (desarrollador) | Mesas con nombre (P-25) terminadas y publicadas en testing, con la migración `0006`. Decisiones 44 a 49 (§7). |
 | 1.8.0   | 2026-12-20 | Claude (desarrollador) | Valores en 0 terminados y publicados en testing, sin cambios en el servidor ni en la base. Decisiones 50 a 53 (§8). Lo que sigue: growlers y préstamo de envases (P-26). |
+| 1.9.0   | 2026-12-20 | Claude (desarrollador) | Growlers (P-26): la base (migración `0007`) y el servidor, terminados y publicados en testing. Las pantallas esperan los prototipos del diseñador. Decisiones 54 a 62 (§9). |
 
 ---
 
@@ -33,7 +34,7 @@ Seguimiento del [pedido de la versión 2.0.0](pedido_version_2_0_beer_house.md) 
 | B. Resto | **Terminada**, publicada en testing para que la valide el dueño | Pasos 8 a 13, 15 y 19, y la prueba completa de los 20 pasos. |
 | Mesas con nombre (P-25) | **Terminada**, publicada en testing | §7.3. |
 | Valores en 0 (pedido del dueño) | **Terminada**, publicada en testing | §8.3. |
-| Growlers y préstamo de envases (P-26) | Pendiente, siguiente. Las pantallas esperan los prototipos del diseñador. | — |
+| Growlers y préstamo de envases (P-26) | **Base y servidor terminados**, publicados en testing. Faltan las pantallas, que esperan los prototipos del diseñador. | Nada en pantalla todavía (§9.3). |
 
 ## 3. Etapa A: núcleo (bloques 1 a 5)
 
@@ -293,3 +294,45 @@ Según el [pedido](pedido_cero_por_defecto_beer_house.md) (1.1.0). Cambian solo 
 - **Descuento:** uno de importe arranca en 0 y no se aplica así.
 - **Cobro:** el recibido arranca en 0, sin vuelto ni error.
 - **Arqueo:** cada medio arranca en 0. Si cerrás con el efectivo en 0 y se esperaba plata, te muestra la diferencia y te pide confirmar.
+
+## 9. Growlers y préstamo de envases (P-26)
+
+Según el [pedido](pedido_growlers_beer_house.md) (1.0.1), la [respuesta del arquitecto](respuestas_arquitecto_growlers_beer_house.md) §1 y §2, y 05 (2.6.0): DA-30, §6.2, §6.3, §7.2 y §7.6.
+
+**Qué se construyó:** la base y el servidor. Las pantallas esperan los prototipos del diseñador (pedido de growlers, §5). Hasta que existan, ninguna presentación se puede marcar como growler desde la carta, y la operación sigue igual que antes.
+
+### 9.1 Pruebas
+
+- **Integración**, una prueba nueva con lo que pide 05 §12:
+  - la marca de growler, solo en cerveza tirada;
+  - la venta de mostrador de punta a punta en una transacción, con un ítem por tipo de envase y un préstamo por envase prestado;
+  - un reintento con la misma clave, que no duplica la venta;
+  - el panel: la venta suma a lo cobrado y se ve aparte, sin contar como cuenta cerrada;
+  - lo que se rechaza: algo que no es growler, prestados sin nombre, más prestados que growlers, medios que no suman;
+  - la reapertura, que pide nombre y deja una mesa con nombre de mostrador que acepta solo growlers;
+  - growlers en la cuenta de una mesa, con la pregunta por el envase;
+  - la anulación parcial de un growler prestado, que anula solo los préstamos de los envases que no se llevó;
+  - devolución y pérdida a la vez del mismo envase (`PRESTAMO_CAMBIO` al segundo), devolver varios, deshacer y su auditoría, y devolver sin jornada abierta;
+  - el inventario derivado, con altas, bajas, pérdidas, la baja que deja disponibles en negativo y la anulación de un movimiento;
+  - la búsqueda sin mayúsculas ni acentos;
+  - el reporte de growlers;
+  - el `CHECK` nuevo de la cuenta y el del envase del ítem.
+- En total: 34 de punta a punta y 246 de integración y unitarias, todas pasan.
+
+### 9.2 Decisiones técnicas
+
+| # | Decisión | Por qué | Afecta a |
+|---|----------|---------|----------|
+| 54 | **API nueva:**<ul><li>`POST /api/mostrador`: `{ clave, items: [{ presentacionId, cantidad, prestados }], cliente, medios }`. Responde el total, el vuelto, los envases prestados y el estado de los envases después de la venta.</li><li>`GET /api/prestamos`: sin `buscar`, los sin devolver, del más antiguo al más nuevo; con `?buscar=`, el historial de ese nombre, el último primero.</li><li>`POST /api/prestamos/devolucion` y `/perdida`, con `{ ids }` (y `observacion` en la pérdida), y `POST /api/prestamos/:id/deshacer`.</li><li>`GET /api/envases`, `POST /api/envases/movimientos` y `POST /api/envases/movimientos/:id/anular`.</li><li>`GET /api/reportes/growlers?desde=AAAA-MM-DD&hasta=AAAA-MM-DD`, solo para el gerente.</li></ul>En el pedido, cada línea suma `prestados` y el pedido, `cliente`. En la anulación de un ítem, `envasesNoLlevados`. Permisos nuevos, para el Gerente y el Mozo: `VENDER_MOSTRADOR`, `GESTIONAR_PRESTAMOS` y `GESTIONAR_ENVASES`. | 01 §4.3. | 05 §6.3, diseñador |
+| 55 | La clave de la venta de mostrador va en `cuenta.clave_cierre`, como pidió el arquitecto, y **también en el pedido**. La reapertura vacía `clave_cierre`; el pedido la conserva, así que un reintento que llega después de reabrir tampoco duplica la venta. | DV-12. | — |
+| 56 | **El envase se indica por línea:** cuántas unidades de ese growler van en envase prestado, y las demás son del cliente. Un pedido lleva **un solo nombre** para todos sus envases prestados. Si dos clientes se llevan envases, son dos pedidos o dos ventas. | RF-GRW-02 pregunta por unidad. El nombre es uno por venta en 02 CU-25. | Diseñador |
+| 57 | Al anular un growler prestado sin decir cuántos envases no se llevó: **`ENVASE_PREGUNTA`**. Se anulan los préstamos más nuevos del ítem raíz, solo si siguen Prestados (05 §7.2). La respuesta dice cuántos se anularon. **Anular la cuenta entera no toca sus préstamos:** siguen Prestados, porque el envase pudo haberse ido igual. | RN-27 dice qué hacer con el ítem. Con la cuenta no dice nada. | Analista |
+| 58 | Una baja que deja menos envases que los prestados responde **`ENVASES_NEGATIVO`** y se registra con `confirmaNegativo`, como un retiro que supera el efectivo (CU-20 2b). Las altas y bajas, las devoluciones y las pérdidas **no piden la jornada abierta**. | CU-27 2a. La devolución es "en cualquier jornada" (P-26). | — |
+| 59 | **El título** de una venta de mostrador es "Venta de mostrador". Al reabrirla, la sugerencia de nombre es "Venta de mostrador (reabierta)". **En el panel de la jornada:** "Ventas de mostrador", con su cantidad y su importe, va aparte; las cuentas cerradas no las cuentan, y la lista de cerradas las incluye, marcadas, para que el gerente pueda reabrirlas. | RF-REP-01, RN-28. | Diseñador |
+| 60 | **Reporte de growlers:** el rango es de fechas de jornada. El importe es precio × cantidad, sin descuentos. Los litros van en ml. Los perdidos se filtran por la fecha de la pérdida, no por la del préstamo. | 04 §3 no dice si el importe lleva descuentos. Una venta de mostrador no los tiene. | Analista |
+| 61 | **Búsqueda por nombre:** sin mayúsculas ni acentos, y con un solo espacio entre palabras. La ñ cuenta como n, así que "Muñoz" se encuentra también escribiendo "munoz". Los signos `%` y `_` se buscan tal cual. | RF-GRW-07. | — |
+| 62 | **Carta:** si al editar un producto no se manda la marca de growler, queda como estaba. Así la pantalla actual, que no la conoce, no la borra. Un producto que deja de ser tirada pierde sus growlers. | RF-CAR-08: solo en cerveza tirada. | — |
+
+### 9.3 Qué se puede probar en testing
+
+Todavía nada en pantalla: la operación tiene que seguir igual que antes. La migración `0007` ya está aplicada en testing, así que la base está lista para cuando lleguen los prototipos.
