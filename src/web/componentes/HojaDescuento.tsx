@@ -36,7 +36,7 @@ export function HojaDescuento({
   const otroInicial = actual && !MOTIVOS.includes(actual.motivo) ? actual.motivo : '';
   const [tipo, setTipo] = useState<DescPantalla['tipo']>(actual?.tipo ?? (esCuenta ? 'PORCENTAJE' : 'INVITAR'));
   const [valor, setValor] = useState(
-    actual && actual.tipo !== 'INVITAR' ? (actual.tipo === 'PORCENTAJE' ? formatearPorcentaje(actual.valor).replace(' %', '') : importeParaEditar(actual.valor)) : esCuenta ? '10' : '',
+    actual && actual.tipo !== 'INVITAR' ? (actual.tipo === 'PORCENTAJE' ? formatearPorcentaje(actual.valor).replace(' %', '') : importeParaEditar(actual.valor)) : esCuenta ? '10' : '0',
   );
   const [motivo, setMotivo] = useState(actual ? (otroInicial ? 'Otro' : actual.motivo) : '');
   const [otro, setOtro] = useState(otroInicial);
@@ -46,7 +46,8 @@ export function HojaDescuento({
   let previa: number | null = null;
   let error = '';
   if (tipo === 'INVITAR') previa = base;
-  else if (v == null || v <= 0) error = tipo === 'PORCENTAJE' ? 'Indicá el porcentaje, hasta 100.' : 'Indicá el importe.';
+  else if (v === 0) error = 'Poné el porcentaje o el importe del descuento.';
+  else if (v == null || v < 0) error = tipo === 'PORCENTAJE' ? 'Indicá el porcentaje, hasta 100.' : 'Indicá el importe.';
   else if (tipo === 'PORCENTAJE') previa = Math.min(base, Math.floor((base * v + 5000) / 10000));
   else if (v > base) error = `Supera la base de ${formatearImporte(base)}.`;
   else previa = v;
@@ -100,7 +101,7 @@ export function HojaDescuento({
                 aria-pressed={tipo === k}
                 onClick={() => {
                   setTipo(k);
-                  setValor(k === 'PORCENTAJE' ? '10' : '');
+                  setValor(k === 'PORCENTAJE' ? '10' : '0');
                 }}
               >
                 {n}

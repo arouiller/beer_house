@@ -43,14 +43,18 @@ export function Jornada({ sesion }: { sesion: EstadoSesion }) {
 function AbrirJornada() {
   const abrir = useAbrirJornada();
   const avisar = useAviso();
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState('0');
   const [falta, setFalta] = useState<string | null>(null);
+  const [sinEfectivo, setSinEfectivo] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const enviar = (e: FormEvent) => {
-    e.preventDefault();
+  const enviar = (e: FormEvent | null, confirmaCero = false) => {
+    e?.preventDefault();
     const centavos = leerImporte(texto);
     if (centavos === null || centavos < 0) return setFalta('Escribí el efectivo con que arranca la caja, por ejemplo 20000. Si no hay, poné 0.');
     setFalta(null);
+    // Pedido de valores en 0: abrir con $ 0 puede ser un olvido, se reconfirma.
+    if (centavos === 0 && !confirmaCero) return setSinEfectivo(true);
+    setSinEfectivo(false);
     abrir.mutate(centavos, {
       onSuccess: () => avisar('Jornada abierta. Ya se pueden abrir cuentas y cargar pedidos.'),
       onError: (err) => (err instanceof ErrorDeApi && err.estado === 400 ? setFalta(err.campos().efectivoInicialCentavos ?? err.message) : setError(err)),
@@ -70,8 +74,10 @@ function AbrirJornada() {
           className={`input grande${falta ? ' error' : ''}`}
           inputMode="decimal"
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="$ 0"
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setSinEfectivo(false);
+          }}
           autoComplete="off"
           aria-describedby={falta ? 'efectivo-ayuda efectivo-error' : 'efectivo-ayuda'}
           aria-invalid={!!falta}
@@ -82,9 +88,23 @@ function AbrirJornada() {
           </span>
         )}
       </div>
-      <button type="submit" className="btn" style={{ minHeight: 58, fontSize: 18 }} disabled={abrir.isPending}>
-        Abrir jornada
-      </button>
+      {sinEfectivo ? (
+        <>
+          <p className="nota acento" role="alert" style={{ margin: 0 }}>
+            Vas a abrir la jornada sin efectivo inicial ($ 0). ¿Confirmás?
+          </p>
+          <button type="button" className="btn" style={{ minHeight: 58, fontSize: 18 }} disabled={abrir.isPending} onClick={() => enviar(null, true)}>
+            Sí, abrir sin efectivo
+          </button>
+          <button type="button" className="btn-gris" onClick={() => setSinEfectivo(false)}>
+            Volver
+          </button>
+        </>
+      ) : (
+        <button type="submit" className="btn" style={{ minHeight: 58, fontSize: 18 }} disabled={abrir.isPending}>
+          Abrir jornada
+        </button>
+      )}
       {error && <AvisoConflicto error={error} onCerrar={() => setError(null)} />}
     </form>
   );
@@ -225,7 +245,7 @@ function DialogoMovimiento({ esperado, onCerrar }: { esperado: number; onCerrar:
   const registrar = useMovimiento();
   const avisar = useAviso();
   const [tipo, setTipo] = useState<'RETIRO' | 'GASTO'>('RETIRO');
-  const [importe, setImporte] = useState('');
+  const [importe, setImporte] = useState('0');
   const [motivo, setMotivo] = useState('');
   const [errores, setErrores] = useState<{ importe?: string; motivo?: string }>({});
   const [supera, setSupera] = useState<string | null>(null);
@@ -234,7 +254,8 @@ function DialogoMovimiento({ esperado, onCerrar }: { esperado: number; onCerrar:
   const enviar = (confirmaSupera: boolean) => {
     const centavos = leerImporte(importe);
     const e: typeof errores = {};
-    if (centavos === null || centavos <= 0) e.importe = 'Escribí un importe mayor que cero.';
+    if (centavos === null) e.importe = 'Escribí el importe, por ejemplo 5000.';
+    else if (centavos <= 0) e.importe = 'El importe tiene que ser mayor que $ 0.';
     if (!motivo.trim()) e.motivo = 'El motivo es obligatorio.';
     setErrores(e);
     if (centavos === null || e.importe || e.motivo) return;

@@ -9,6 +9,7 @@ import { CLAVE_SESION, useSesion } from './api/sesion.js';
 import { ProveedorAvisos } from './componentes/Aviso.js';
 import { Guardia } from './componentes/Guardia.js';
 import { AvisoSinConexion } from './componentes/Operacion.js';
+import { seleccionarNumerosAlTocar } from './componentes/seleccionarNumeros.js';
 import { Carta } from './screens/admin/Carta.js';
 import { CodigoQr } from './screens/admin/CodigoQr.js';
 import { DatosPrueba } from './screens/admin/DatosPrueba.js';
@@ -108,6 +109,7 @@ function App() {
 
 const raiz = document.getElementById('raiz');
 if (!raiz) throw new Error('Falta el elemento #raiz');
+seleccionarNumerosAlTocar();
 
 createRoot(raiz).render(
   <StrictMode>

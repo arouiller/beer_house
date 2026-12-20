@@ -15,7 +15,8 @@ export type EstadoMedios = ReturnType<typeof useMedios>;
 export function useMedios(total: number, medios: MedioPago[], creditoDisponible: number) {
   const efectivoId = medios.find((m) => m.esEfectivo)?.id ?? medios[0]?.id ?? null;
   const [filasElegidas, setFilas] = useState<Fila[] | null>(null);
-  const [recibido, setRecibido] = useState('');
+  // Arranca en 0, que es "no informado": no hay vuelto ni error (pedido de valores en 0).
+  const [recibido, setRecibido] = useState('0');
   const filas: Fila[] = filasElegidas ?? (efectivoId ? [{ tipo: 'MEDIO', medioId: efectivoId, importe: null }] : []);
   const fijado = (f: Fila) => (f.importe != null ? (leerImporte(f.importe) ?? 0) : null);
   const importes = filas.map((f, i) => fijado(f) ?? Math.max(0, total - filas.reduce((s, g, j) => s + (j !== i ? (fijado(g) ?? 0) : 0), 0)));
@@ -46,7 +47,7 @@ export function useMedios(total: number, medios: MedioPago[], creditoDisponible:
     setRecibido,
     reiniciar: () => {
       setFilas(null);
-      setRecibido('');
+      setRecibido('0');
     },
     usarCredito: () => {
       const usar = Math.min(creditoDisponible, total);
@@ -129,7 +130,7 @@ export function EditorMedios({ e, titulo = 'Medios de pago' }: { e: EstadoMedios
                   </span>
                   <span className="prefijo">
                     <span>$</span>
-                    <input className={`input${e.faltaRecibido ? ' error' : ''}`} inputMode="decimal" value={e.recibido} onChange={(ev) => e.setRecibido(ev.target.value)} placeholder="Ej.: 30000" />
+                    <input className={`input${e.faltaRecibido ? ' error' : ''}`} inputMode="decimal" value={e.recibido} onChange={(ev) => e.setRecibido(ev.target.value)} />
                   </span>
                 </label>
                 <div style={{ minWidth: 110, height: 50, padding: '0 12px', borderRadius: 12, background: 'var(--sup-3)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>

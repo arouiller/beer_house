@@ -12,6 +12,7 @@
 | 1.5.0   | 2026-11-29 | Claude (desarrollador) | Pedidos del dueño: código QR de la carta (decisión 34) y PIN numérico con bloqueo (decisión 35). Detalle para el analista y el arquitecto en [pedidos del dueño durante la 2.0.0](pedidos_dueno_2_0_desarrollador.md). |
 | 1.6.0   | 2026-12-03 | Claude (desarrollador) | Etapa B terminada y publicada en testing, con la migración `0005` (DV-12). Ajustes del arquitecto: clave del cierre en la cuenta y contador de ingresos fallidos atómico. VP-02 y VP-05 (parte del servidor) medidos. Decisiones 36 a 43 (§6.2). Lo que sigue: mesas con nombre y valores en 0. |
 | 1.7.0   | 2026-12-03 | Claude (desarrollador) | Mesas con nombre (P-25) terminadas y publicadas en testing, con la migración `0006`. Decisiones 44 a 49 (§7). |
+| 1.8.0   | 2026-12-20 | Claude (desarrollador) | Valores en 0 terminados y publicados en testing, sin cambios en el servidor ni en la base. Decisiones 50 a 53 (§8). Lo que sigue: growlers y préstamo de envases (P-26). |
 
 ---
 
@@ -31,7 +32,8 @@ Seguimiento del [pedido de la versión 2.0.0](pedido_version_2_0_beer_house.md) 
 | A. Núcleo | **Terminada**, publicada en testing para que la valide el dueño | Pasos 1 a 7, 14, 16, 17, 18 y 20. |
 | B. Resto | **Terminada**, publicada en testing para que la valide el dueño | Pasos 8 a 13, 15 y 19, y la prueba completa de los 20 pasos. |
 | Mesas con nombre (P-25) | **Terminada**, publicada en testing | §7.3. |
-| Valores en 0 (pedido del dueño) | Pendiente, siguiente | — |
+| Valores en 0 (pedido del dueño) | **Terminada**, publicada en testing | §8.3. |
+| Growlers y préstamo de envases (P-26) | Pendiente, siguiente. Las pantallas esperan los prototipos del diseñador. | — |
 
 ## 3. Etapa A: núcleo (bloques 1 a 5)
 
@@ -256,3 +258,38 @@ Según el [pedido](pedido_mesas_con_nombre_beer_house.md) (1.0.1), la [respuesta
 - **Cierre:** al cerrar, la mesa queda libre y sin alias, y la pantalla final lo dice.
 - **Reapertura:** el gerente reabre una cuenta cuya mesa ya tiene otra cuenta, y se le pide un nombre.
 
+## 8. Valores en 0
+
+Según el [pedido](pedido_cero_por_defecto_beer_house.md) (1.1.0). Cambian solo las pantallas: el servidor, la base, la API y 05 quedan como estaban.
+
+### 8.1 Pruebas
+
+- **Recorrido automático:** una prueba nueva, en tamaño de celular, recorre cada caso de §3 del pedido:
+  - abrir la jornada con $ 0, con la reconfirmación;
+  - un retiro de $ 0, que no se deja registrar;
+  - un precio en 0, que no se guarda;
+  - un descuento de importe en 0, que no se aplica;
+  - el recibido en 0, que no da vuelto ni error y deja cerrar la cuenta;
+  - el arqueo con el efectivo en 0, que pide reconfirmar con la diferencia; con lo contado cargado, ya no pregunta por los medios en 0 donde no se esperaba nada.
+  En cada campo se toca y se escribe, y lo escrito reemplaza al 0.
+- La prueba de la carta pasa a dejar el volumen de la tirada en 0, en lugar de vacío.
+- En total: 34 de punta a punta y 229 de integración y unitarias, todas pasan.
+
+### 8.2 Decisiones técnicas
+
+| # | Decisión | Por qué | Afecta a |
+|---|----------|---------|----------|
+| 50 | La selección al tocar es **una sola regla para toda la app**, no campo por campo: vale para todo campo de importe o porcentaje, y para el volumen en ml. El PIN no entra. Mientras no se escribió nada, cada toque vuelve a seleccionar todo, también en el importe del movimiento, que se abre con el cursor puesto. | Así la cumple también cualquier campo de importe nuevo, como pide §3 del pedido. | — |
+| 51 | Las dos reconfirmaciones son avisos de la propia pantalla. Al abrir la jornada, el botón pasa a "Sí, abrir sin efectivo", con "Volver". En el arqueo, el diálogo de cierre que ya existía suma la lista de medios en 0 con su diferencia, y el título y el botón cambian a "Quedó un medio en $ 0" y "Sí, cerrar igual". El servidor no recibe nada nuevo: no hacía falta, porque acepta los $ 0 como antes. | Como pide §4 del pedido. Mandar la confirmación en el request habría cambiado la API, y el pedido dice que no cambia. | Para el diseñador |
+| 52 | Volumen de una tirada en 0: "La cerveza tirada necesita el volumen.". Un volumen con coma o con letras: "Volumen no válido: los ml van sin coma, por ejemplo 473.". En un producto que no es tirada, el volumen no se muestra y se guarda vacío, como antes. | §3 del pedido. | — |
+| 53 | Un descuento de porcentaje sigue arrancando en 10 % y uno de importe arranca en 0. El importe de cada medio de pago sigue viniendo calculado, y uno que quedó en 0 se descarta al confirmar, como ya pasaba. | §3 del pedido: no aplica a los campos que ya traen un valor. | — |
+
+### 8.3 Qué se puede probar en testing
+
+- **Abrir la jornada:** el efectivo inicial muestra 0. Con 0, pide reconfirmar.
+- **Tocar un campo de importe:** se selecciona todo, y lo que escribís reemplaza al 0.
+- **Retiro o gasto:** con $ 0 no deja registrar.
+- **Carta:** una presentación nueva arranca con precio 0 y no se guarda así. En una tirada, el volumen en 0 tampoco.
+- **Descuento:** uno de importe arranca en 0 y no se aplica así.
+- **Cobro:** el recibido arranca en 0, sin vuelto ni error.
+- **Arqueo:** cada medio arranca en 0. Si cerrás con el efectivo en 0 y se esperaba plata, te muestra la diferencia y te pide confirmar.

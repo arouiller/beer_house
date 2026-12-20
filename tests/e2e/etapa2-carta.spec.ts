@@ -88,9 +88,9 @@ test('el gerente carga una carta chica (CU-04, paso 2)', async ({ page }) => {
   await expect(panel.getByLabel('Volumen en mililitros').nth(1)).toHaveValue('237');
   await panel.getByLabel('Precio').nth(0).fill('5200');
   await panel.getByLabel('Precio').nth(1).fill('3400,50');
-  await panel.getByLabel('Volumen en mililitros').first().fill('');
+  await panel.getByLabel('Volumen en mililitros').first().fill('0');
   await panel.getByRole('button', { name: 'Agregar a la carta' }).click();
-  await expect(panel.getByText('Falta el volumen en ml: es cerveza tirada.')).toBeVisible();
+  await expect(panel.getByText('La cerveza tirada necesita el volumen.')).toBeVisible();
   await panel.getByLabel('Volumen en mililitros').first().fill('473');
   await panel.getByRole('button', { name: 'Agregar a la carta' }).click();
   await expect(page.getByText('IPA quedó en la carta.')).toBeVisible();

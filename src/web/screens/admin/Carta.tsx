@@ -254,13 +254,13 @@ function sugerencia(carta: CartaGerente, categoriaId: number): { sector: Sector;
  * cambiar o quitar cualquiera de las dos.
  */
 const PRESENTACIONES_TIRADA: FilaPres[] = [
-  { nombre: 'Pinta', precio: '', ml: '473', activa: true, precioAnterior: null },
-  { nombre: '1/2 pinta', precio: '', ml: '237', activa: true, precioAnterior: null },
+  { nombre: 'Pinta', precio: '0', ml: '473', activa: true, precioAnterior: null },
+  { nombre: '1/2 pinta', precio: '0', ml: '237', activa: true, precioAnterior: null },
 ];
-const PRESENTACION_SIMPLE: FilaPres[] = [{ nombre: 'Unidad', precio: '', ml: '', activa: true, precioAnterior: null }];
+const PRESENTACION_SIMPLE: FilaPres[] = [{ nombre: 'Unidad', precio: '0', ml: '0', activa: true, precioAnterior: null }];
 /** Las filas siguen como vinieron precargadas: no hay nada escrito que se pierda al cambiarlas. */
 const sinTocar = (filas: FilaPres[]) =>
-  [PRESENTACIONES_TIRADA, PRESENTACION_SIMPLE].some((p) => p.length === filas.length && p.every((x, i) => x.nombre === filas[i]!.nombre && x.ml === filas[i]!.ml && filas[i]!.precio === '' && !filas[i]!.id));
+  [PRESENTACIONES_TIRADA, PRESENTACION_SIMPLE].some((p) => p.length === filas.length && p.every((x, i) => x.nombre === filas[i]!.nombre && x.ml === filas[i]!.ml && filas[i]!.precio === '0' && !filas[i]!.id));
 
 function leerMl(t: string): number | null {
   return /^\d+$/.test(t.trim()) && Number(t) > 0 ? Number(t) : null;
@@ -290,7 +290,7 @@ function EditorProducto({
   const [activo, setActivo] = useState(producto?.activo ?? true);
   const [pres, setPres] = useState<FilaPres[]>(
     producto
-      ? producto.presentaciones.map((r) => ({ id: r.id, nombre: r.nombre, precio: importeParaEditar(r.precioCentavos), ml: r.volumenMl ? String(r.volumenMl) : '', activa: r.activa, precioAnterior: r.precioCentavos }))
+      ? producto.presentaciones.map((r) => ({ id: r.id, nombre: r.nombre, precio: importeParaEditar(r.precioCentavos), ml: r.volumenMl ? String(r.volumenMl) : '0', activa: r.activa, precioAnterior: r.precioCentavos }))
       : inicial!.esTirada
         ? PRESENTACIONES_TIRADA
         : PRESENTACION_SIMPLE,
@@ -310,8 +310,11 @@ function EditorProducto({
     vistos.add(k);
     if (!r.precio.trim()) return 'Falta el precio.';
     const precio = leerImporte(r.precio);
-    if (precio === null || precio <= 0) return 'Precio no válido. Ejemplos: 4500 o 4500,50.';
-    if (esTirada && leerMl(r.ml) === null) return 'Falta el volumen en ml: es cerveza tirada.';
+    // Pedido de valores en 0: el precio arranca en 0 y con 0 no se guarda (decisión 7 del avance).
+    if (precio === 0) return 'Poné el precio. Para regalar algo, usá un descuento al cobrar.';
+    if (precio === null || precio < 0) return 'Precio no válido. Ejemplos: 4500 o 4500,50.';
+    if (esTirada && Number(r.ml.trim()) === 0) return 'La cerveza tirada necesita el volumen.';
+    if (esTirada && leerMl(r.ml) === null) return 'Volumen no válido: los ml van sin coma, por ejemplo 473.';
     return '';
   });
   const errorNombre = nombre.trim() ? '' : 'Falta el nombre.';
@@ -323,7 +326,7 @@ function EditorProducto({
   const cambiosPrecio = pres.map((r) => {
     if (!r.id || r.precioAnterior === null || !r.activa) return '';
     const n = leerImporte(r.precio);
-    return n !== null && n !== r.precioAnterior ? `${formatearImporte(r.precioAnterior)} → ${formatearImporte(n)}` : '';
+    return n !== null && n > 0 && n !== r.precioAnterior ? `${formatearImporte(r.precioAnterior)} → ${formatearImporte(n)}` : '';
   });
   const hayCambioPrecio = cambiosPrecio.some(Boolean);
   const cambioSector = producto && producto.sector !== sector;
@@ -476,7 +479,6 @@ function EditorProducto({
                         aria-label="Precio"
                         value={r.precio}
                         onChange={(e) => actualizar(i, { precio: e.target.value })}
-                        placeholder="4500"
                         disabled={baja}
                       />
                     </div>
@@ -486,10 +488,10 @@ function EditorProducto({
                           className={`input${err && /ml|olumen/.test(err) ? ' error' : ''}`}
                           type="text"
                           inputMode="numeric"
+                          data-numero
                           aria-label="Volumen en mililitros"
                           value={r.ml}
                           onChange={(e) => actualizar(i, { ml: e.target.value })}
-                          placeholder="473"
                           disabled={baja}
                         />
                         <span>ml</span>
@@ -519,7 +521,7 @@ function EditorProducto({
               type="button"
               className="btn-gris"
               style={{ alignSelf: 'flex-start' }}
-              onClick={() => setPres([...pres, { nombre: '', precio: '', ml: '', activa: true, precioAnterior: null }])}
+              onClick={() => setPres([...pres, { nombre: '', precio: '0', ml: '0', activa: true, precioAnterior: null }])}
             >
               + Agregar presentación
             </button>

@@ -162,7 +162,7 @@ test('paso 12: dividir el saldo entre 3 y marcar "Pidió la cuenta"', async ({ p
   await h.getByRole('button', { name: 'Marcar que pidió la cuenta' }).click();
   await expect(page.getByText('Marcada: pidió la cuenta.')).toBeVisible();
   await page.getByRole('button', { name: '‹ Mesas' }).click();
-  await expect(page.getByText('Pidió la cuenta')).toBeVisible();
+  await expect(page.getByText('Pidió la cuenta', { exact: true })).toBeVisible();
 });
 
 test('paso 13: mover la cuenta a la Mesa 9, con sus pagos', async ({ page }) => {

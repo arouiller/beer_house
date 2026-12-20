@@ -73,9 +73,10 @@ export function Cierre({ sesion }: { sesion: EstadoSesion }) {
   }
 
   const a = vista;
+  // Cada medio arranca en 0 (pedido de valores en 0); borrado del todo, falta completarlo.
   const leer = (id: number) => {
-    const t = contado[id];
-    return t === undefined || t.trim() === '' ? null : leerImporte(t);
+    const t = contado[id] ?? '0';
+    return t.trim() === '' ? null : leerImporte(t);
   };
   const filas = (a?.medios ?? []).map((m) => {
     const c = leer(m.medioPagoId);
@@ -85,6 +86,8 @@ export function Cierre({ sesion }: { sesion: EstadoSesion }) {
   const totalEsperado = filas.reduce((s, f) => s + f.esperadoCentavos, 0);
   const totalContado = filas.reduce((s, f) => s + (f.contado ?? 0), 0);
   const bloqueada = (a?.cuentasAbiertas.length ?? 0) > 0;
+  // Un medio en 0 cuando se esperaba plata puede ser un olvido: se lista al reconfirmar.
+  const enCero = filas.filter((f) => f.contado === 0 && f.esperadoCentavos !== 0);
 
   const confirmar = () => {
     if (!a) return;
@@ -169,7 +172,7 @@ export function Cierre({ sesion }: { sesion: EstadoSesion }) {
                       className={`input${(intento && f.contado === null) || f.invalido ? ' error' : ''}`}
                       inputMode="decimal"
                       aria-label={`${f.esEfectivo ? 'Contado' : 'Verificado'} en ${f.nombre}`}
-                      value={contado[f.medioPagoId] ?? ''}
+                      value={contado[f.medioPagoId] ?? '0'}
                       onChange={(e) => setContado((c) => ({ ...c, [f.medioPagoId]: e.target.value }))}
                       disabled={bloqueada}
                       style={{ fontWeight: 700 }}
@@ -217,13 +220,22 @@ export function Cierre({ sesion }: { sesion: EstadoSesion }) {
         <div className="dialogo-centro">
           <div className="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="cierre-t">
             <h2 className="titulo" id="cierre-t">
-              ¿Cerrar la jornada?
+              {enCero.length ? (enCero.length === 1 ? 'Quedó un medio en $ 0' : `Quedaron ${enCero.length} medios en $ 0`) : '¿Cerrar la jornada?'}
             </h2>
+            {enCero.length > 0 && (
+              <ul className="nota acento" style={{ margin: 0, paddingLeft: 28, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {enCero.map((f) => (
+                  <li key={f.medioPagoId}>
+                    {f.nombre}: {f.esEfectivo ? 'contado' : 'verificado'} $ 0, esperado {formatearImporte(f.esperadoCentavos)}, diferencia {formatearImporte(-f.esperadoCentavos)}.
+                  </li>
+                ))}
+              </ul>
+            )}
             <p style={{ margin: 0, color: 'var(--texto-2)' }}>
               Se registra el arqueo con una diferencia total de <strong style={{ color: 'var(--texto)' }}>{formatearImporte(totalContado - totalEsperado)}</strong>. Una vez cerrada, la jornada no se puede modificar.
             </p>
             <button type="button" className="btn" onClick={confirmar}>
-              Sí, cerrar jornada
+              {enCero.length ? 'Sí, cerrar igual' : 'Sí, cerrar jornada'}
             </button>
             <button type="button" className="btn-gris" onClick={() => setConfirmando(false)}>
               Volver
